@@ -35,7 +35,7 @@ public class SimulatedEcu(
     public fun handle(request: List<Int>, nowMs: Long): Reply {
         val service = request.firstOrNull() ?: return Reply.NoData
         return when (service) {
-            0x01 -> request.getOrNull(1)?.let { mode01(it, nowMs) } ?: Reply.NoData
+            0x01 -> mode01(request.drop(1), nowMs)
             0x02 -> request.getOrNull(1)?.let { mode02(it, frame = request.getOrNull(2) ?: 0) } ?: Reply.NoData
             0x03 -> dtcReply(0x43, storedCodes)
             0x07 -> dtcReply(0x47, pendingCodes(nowMs))
@@ -48,7 +48,17 @@ public class SimulatedEcu(
 
     // ---- Mode 01: live data ----
 
-    private fun mode01(pid: Int, nowMs: Long): Reply {
+    /**
+     * Up to 6 PIDs per request (CAN): the reply holds each supported one, `41 0C 1A F8 0D 39`, and
+     * leaves out the others; NO DATA if none is supported.
+     */
+    private fun mode01(pids: List<Int>, nowMs: Long): Reply {
+        if (pids.isEmpty() || pids.size > 6) return Reply.NoData
+        val data = pids.flatMap { pid -> (mode01Pid(pid, nowMs) as? Reply.Positive)?.bytes?.drop(1).orEmpty() }
+        return if (data.isEmpty()) Reply.NoData else Reply.Positive(listOf(0x41) + data)
+    }
+
+    private fun mode01Pid(pid: Int, nowMs: Long): Reply {
         if (pid % 0x20 == 0) {
             return if (pid == 0 || SUPPORTED_PIDS.any { it > pid }) {
                 Reply.Positive(listOf(0x41, pid) + supportMask(pid))
