@@ -1,7 +1,7 @@
 # Car Scanner
 
 An Android OBD-II scanner app and the open-source Kotlin library it is built on, for cheap
-ELM327-compatible adapters (Bluetooth Classic and Bluetooth LE).
+ELM327-compatible adapters (Bluetooth Classic, Bluetooth LE and Wi-Fi).
 
 > Work in progress. Developed against the built-in simulator; real-car testing is next.
 
@@ -9,7 +9,7 @@ ELM327-compatible adapters (Bluetooth Classic and Bluetooth LE).
 
 | Path | What it is |
 |---|---|
-| [`obd/`](obd/) | The OBD library: `obd-core` (ELM327 driver, client, decoders; Kotlin Multiplatform), `obd-android` (Bluetooth Classic and LE transports) and `obd-simulator` (an in-process ELM327 + engine ECU). See [obd/README.md](obd/README.md). |
+| [`obd/`](obd/) | The OBD library: `obd-core` (ELM327 driver, client, decoders, Wi-Fi transport; Kotlin Multiplatform), `obd-android` (Bluetooth Classic and LE transports) and `obd-simulator` (an in-process ELM327 + engine ECU). See [obd/README.md](obd/README.md). |
 | [`app/`](app/) | The Android app (Jetpack Compose, Material 3), a client of the library. |
 
 `obd/` is self-contained: it never depends on `app/`, so it can be split into its own repository
@@ -17,10 +17,11 @@ later.
 
 ## The app
 
-- **Connect**: paired Bluetooth Classic adapters, a scan for Bluetooth LE adapters, and demo
-  adapters backed by the simulator, so you can try everything without a car. Every connection's
-  adapter traffic is recorded, and "Save session log" saves it (VIN masked) for an adapter report,
-  also after a failed connection. A saved log replays as a test with the library's `ReplayTransport`.
+- **Connect**: paired Bluetooth Classic adapters, a scan for Bluetooth LE adapters, Wi-Fi adapters
+  (192.168.0.10:35000 by default, editable), and demo adapters backed by the simulator, so you can
+  try everything without a car. Every connection's adapter traffic is recorded, and "Save session
+  log" saves it (VIN masked) for an adapter report, also after a failed connection. A saved log
+  replays as a test with the library's `ReplayTransport`.
 - **Live**: a dashboard of live values with round gauges and live charts. Choose and reorder the
   tiles.
 - **Codes**: stored, pending and permanent fault codes, with descriptions; clearing asks for
@@ -29,8 +30,8 @@ later.
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
 
-Requirements: Android 16 (API 36) or later, Bluetooth, and an ELM327-compatible adapter (or a demo
-adapter).
+Requirements: Android 16 (API 36) or later and an ELM327-compatible adapter, Bluetooth or Wi-Fi (or
+a demo adapter).
 
 ## Building
 

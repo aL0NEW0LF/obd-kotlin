@@ -4,7 +4,8 @@ package io.github.al0new0lf.obd
  * A byte pipe to an ELM327-compatible adapter: Bluetooth, Wi-Fi, USB serial, or a simulator.
  *
  * Implementations don't have to be thread-safe: [Elm327] makes one call at a time.
- * See `StreamTransport` (JVM) for a ready-made implementation over an InputStream/OutputStream pair.
+ * Ready-made implementations on the JVM: `StreamTransport` over an InputStream/OutputStream pair, and
+ * `WifiConnector` for Wi-Fi (TCP) adapters.
  */
 public interface ObdTransport : AutoCloseable {
 

@@ -11,8 +11,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * [ObdTransport] over a blocking stream pair: a Bluetooth RFCOMM socket, a TCP socket (Wi-Fi
- * adapters), a USB serial port…
+ * [ObdTransport] over a blocking stream pair: a Bluetooth RFCOMM socket, a USB serial port…
+ * For Wi-Fi adapters (TCP) use [WifiConnector]: when a TCP peer closes the connection,
+ * [InputStream.available] stays 0, so this class would keep waiting instead of reporting it.
  *
  * Reads poll [InputStream.available] every [pollInterval] instead of blocking in
  * [InputStream.read], so they can be cancelled and timed out. An ELM327 typically answers in

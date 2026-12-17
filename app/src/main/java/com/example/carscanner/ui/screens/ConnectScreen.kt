@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -29,12 +31,19 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.al0new0lf.obd.simulator.DemoScenario
@@ -53,6 +62,7 @@ fun ConnectScreen(
     onStartBleScan: () -> Unit,
     onStopBleScan: () -> Unit,
     onConnectBle: (BleAdapter) -> Unit,
+    onConnectWifi: (host: String, port: Int) -> Unit,
     onConnectDemo: (DemoScenario) -> Unit,
     onDisconnect: () -> Unit,
     onSaveSessionLog: (Uri) -> Unit,
@@ -169,6 +179,15 @@ fun ConnectScreen(
         }
 
         item {
+            WifiSection(
+                savedHost = state.wifiHost,
+                savedPort = state.wifiPort,
+                enabled = !connecting,
+                onConnect = onConnectWifi,
+            )
+        }
+
+        item {
             Text(
                 "Demo adapters (no car needed)",
                 style = MaterialTheme.typography.titleMedium,
@@ -224,6 +243,61 @@ private fun LazyListScope.bleSection(
         ) {
             Text(device.name)
         }
+    }
+}
+
+/** Wi-Fi adapters: the phone joins the adapter's own network, then connects over TCP. */
+@Composable
+private fun WifiSection(
+    savedHost: String,
+    savedPort: Int,
+    enabled: Boolean,
+    onConnect: (host: String, port: Int) -> Unit,
+) {
+    val context = LocalContext.current
+    var host by rememberSaveable(savedHost) { mutableStateOf(savedHost) }
+    var port by rememberSaveable(savedPort) { mutableStateOf(savedPort.toString()) }
+    val portNumber = port.toIntOrNull()?.takeIf { it in 1..65535 }
+    val valid = host.isNotBlank() && portNumber != null
+    val connect = { if (host.isNotBlank() && portNumber != null) onConnect(host, portNumber) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Wi-Fi adapters",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = {
+                context.startActivity(Intent(Settings.Panel.ACTION_WIFI))
+            }) { Text("Wi-Fi settings") }
+        }
+        Text(
+            "Join the adapter's Wi-Fi network first (often called \"WiFi_OBDII\" or \"V-LINK\"). " +
+                "Android may warn that it has no internet: stay connected anyway.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = host,
+                onValueChange = { host = it.trim() },
+                label = { Text("Address") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                modifier = Modifier.weight(2f),
+            )
+            OutlinedTextField(
+                value = port,
+                onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                label = { Text("Port") },
+                singleLine = true,
+                isError = port.isNotEmpty() && portNumber == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (enabled) connect() }),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Button(onClick = connect, enabled = enabled && valid) { Text("Connect over Wi-Fi") }
     }
 }
 
