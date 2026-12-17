@@ -3,7 +3,9 @@ package com.example.carscanner.ui.screens
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -29,16 +31,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.al0new0lf.obd.simulator.DemoScenario
+import com.example.carscanner.obd.sessionLogFileName
 import com.example.carscanner.ui.BleAdapter
 import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.PairedDevice
 import com.example.carscanner.ui.UiState
+import java.time.LocalDateTime
 
 @Composable
 fun ConnectScreen(
@@ -50,9 +55,20 @@ fun ConnectScreen(
     onConnectBle: (BleAdapter) -> Unit,
     onConnectDemo: (DemoScenario) -> Unit,
     onDisconnect: () -> Unit,
+    onSaveSessionLog: (Uri) -> Unit,
+    onSessionLogMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val saveLogLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) onSaveSessionLog(uri)
+    }
+    LaunchedEffect(state.sessionLogMessage) {
+        state.sessionLogMessage?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            onSessionLogMessageShown()
+        }
+    }
     val bluetoothPermissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -83,7 +99,14 @@ fun ConnectScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(16.dp),
     ) {
-        item { ConnectionStatusCard(state.connection, onDisconnect) }
+        item {
+            ConnectionStatusCard(
+                connection = state.connection,
+                canSaveLog = state.sessionLogAvailable,
+                onDisconnect = onDisconnect,
+                onSaveLog = { saveLogLauncher.launch(sessionLogFileName(LocalDateTime.now())) },
+            )
+        }
         if (connected) return@LazyColumn
 
         when {
@@ -205,7 +228,12 @@ private fun LazyListScope.bleSection(
 }
 
 @Composable
-private fun ConnectionStatusCard(connection: ConnectionState, onDisconnect: () -> Unit) {
+private fun ConnectionStatusCard(
+    connection: ConnectionState,
+    canSaveLog: Boolean,
+    onDisconnect: () -> Unit,
+    onSaveLog: () -> Unit,
+) {
     val colors = when (connection) {
         is ConnectionState.Failed -> CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -246,7 +274,18 @@ private fun ConnectionStatusCard(connection: ConnectionState, onDisconnect: () -
                 is ConnectionState.Failed -> {
                     Text("Connection failed", style = MaterialTheme.typography.titleMedium)
                     Text(connection.message)
+                    if (canSaveLog) {
+                        Text(
+                            "If your adapter or car should work, save the session log and attach it to an " +
+                                "adapter report. The VIN is masked.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
+            }
+            // Everything the adapter sent and received, for adapter reports and as a test recording.
+            if (canSaveLog && connection !is ConnectionState.Connecting) {
+                OutlinedButton(onClick = onSaveLog) { Text("Save session log") }
             }
         }
     }

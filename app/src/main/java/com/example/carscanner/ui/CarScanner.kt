@@ -6,10 +6,14 @@ import android.app.Application
 import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.example.carscanner.obd.DASHBOARD_PIDS
 import com.example.carscanner.obd.LivePid
+import com.example.carscanner.obd.SESSION_LOG_MAX_EVENTS
+import com.example.carscanner.obd.SessionLogInfo
+import com.example.carscanner.obd.sessionLogText
 import com.example.carscanner.trip.TripCsv
 import com.example.carscanner.trip.TripRecorder
 import com.example.carscanner.trip.TripRecordingService
@@ -26,6 +30,7 @@ import io.github.al0new0lf.obd.ObdOptions
 import io.github.al0new0lf.obd.ObdTransport
 import io.github.al0new0lf.obd.PidValue
 import io.github.al0new0lf.obd.Readiness
+import io.github.al0new0lf.obd.RecordingTransport
 import io.github.al0new0lf.obd.TroubleCodes
 import io.github.al0new0lf.obd.android.BleConnector
 import io.github.al0new0lf.obd.android.BleScanner
@@ -47,6 +52,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
@@ -134,6 +140,10 @@ data class UiState(
     val roundGauges: Boolean = true,
     /** How long the last polling round took, i.e. how often each value refreshes. */
     val roundMs: Long? = null,
+    /** The adapter traffic of the current or last connection can be saved (see [CarScanner.exportSessionLog]). */
+    val sessionLogAvailable: Boolean = false,
+    /** One-shot message for the Connect screen (session log saved/failed). */
+    val sessionLogMessage: String? = null,
 ) {
     /** Supported dashboard PIDs the user chose to show, in display order. */
     val visiblePids: List<LivePid>
@@ -160,6 +170,16 @@ class CarScanner(private val app: Application) {
 
     private var transport: ObdTransport? = null
     private var session: ObdClient? = null
+
+    /** Adapter traffic of the current or last connection; kept after a failure, for adapter reports. */
+    private var sessionLog: SessionLogSource? = null
+
+    private class SessionLogSource(
+        val recorder: RecordingTransport,
+        val adapter: String,
+        val link: String,
+        val date: LocalDate,
+    )
     private var connectJob: Job? = null
     private var pollJob: Job? = null
 
@@ -273,7 +293,7 @@ class CarScanner(private val app: Application) {
     fun connectBluetooth(device: PairedDevice) {
         val bluetooth = bluetooth ?: return
         if (!hasConnectPermission()) return
-        connect(device.name) { bluetooth.connect(device.address) }
+        connect(device.name, link = "Bluetooth Classic") { bluetooth.connect(device.address) }
     }
 
     @SuppressLint("MissingPermission") // checked via hasConnectPermission()
@@ -281,7 +301,7 @@ class CarScanner(private val app: Application) {
         if (!hasConnectPermission()) return
         // A running scan slows the connection down on many phones.
         stopBleScan()
-        connect(device.name) {
+        connect(device.name, link = "Bluetooth LE") {
             try {
                 bleConnector.connect(device.address)
             } catch (e: IOException) {
@@ -292,16 +312,21 @@ class CarScanner(private val app: Application) {
 
     /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
     fun connectDemo(scenario: DemoScenario) {
-        connect(scenario.displayName) { SimulatedElm327(scenario) }
+        connect(scenario.displayName, link = "Demo") { SimulatedElm327(scenario) }
     }
 
-    private fun connect(name: String, open: suspend () -> ObdTransport) {
+    private fun connect(name: String, link: String, open: suspend () -> ObdTransport) {
         if (connectJob?.isActive == true || session != null) return
 
+        sessionLog = null
+        _state.update { it.copy(sessionLogAvailable = false) }
         connectJob = scope.launch {
             setConnection(ConnectionState.Connecting(name, "Opening connection…"))
             try {
-                val newTransport = open().also { transport = it }
+                val newTransport = RecordingTransport(open(), maxEvents = SESSION_LOG_MAX_EVENTS)
+                transport = newTransport
+                sessionLog = SessionLogSource(newTransport, adapter = name, link = link, date = LocalDate.now())
+                _state.update { it.copy(sessionLogAvailable = true) }
                 // Clearing codes is allowed: the Codes tab asks for confirmation first.
                 val newSession = ObdClient(newTransport, ObdOptions(allowWrites = true))
                 val info = newSession.connect { step ->
@@ -560,6 +585,42 @@ class CarScanner(private val app: Application) {
     fun consumeTripMessage() {
         _state.update { it.copy(tripMessage = null) }
     }
+
+    // ---- Session log (adapter traffic) ----
+
+    /** Saves the current or last connection's adapter traffic, VIN masked, to a document the user picked. */
+    fun exportSessionLog(destination: Uri) {
+        val log = sessionLog ?: return
+        scope.launch {
+            val message = try {
+                val info = SessionLogInfo(
+                    appVersion = appVersion(),
+                    phone = "${Build.MANUFACTURER} ${Build.MODEL}",
+                    android = Build.VERSION.RELEASE,
+                    adapter = log.adapter,
+                    link = log.link,
+                    date = log.date,
+                )
+                val transcript = log.recorder.transcript()
+                // Masking the VIN scans every reply: up to a few MB of text.
+                val text = withContext(Dispatchers.Default) { sessionLogText(transcript, info, log.recorder.isTruncated) }
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.openOutputStream(destination)?.use { it.write(text.toByteArray()) }
+                        ?: throw IOException("Destination not writable")
+                }
+                "Session log saved (VIN masked)."
+            } catch (e: IOException) {
+                "Couldn't save the session log: ${e.message}"
+            }
+            _state.update { it.copy(sessionLogMessage = message) }
+        }
+    }
+
+    fun consumeSessionLogMessage() {
+        _state.update { it.copy(sessionLogMessage = null) }
+    }
+
+    private fun appVersion(): String = app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "unknown"
 
     // ---- Diagnostics: fault codes, freeze frame, readiness ----
 
