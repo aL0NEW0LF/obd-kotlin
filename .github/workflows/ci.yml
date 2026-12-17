@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Check, build and docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Gradle daemon and toolchain run on JDK 25 (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Also validates the Gradle wrapper jar and caches dependencies.
+      - uses: gradle/actions/setup-gradle@v5
+
+      # gradlew is committed without the executable bit (created on Windows).
+      - run: chmod +x gradlew
+
+      # check = unit tests (obd-core, obd-simulator, obd-android, app), Android lint,
+      # and the public API check (checkKotlinAbi) of the three obd-* library modules.
+      - name: Check
+        run: ./gradlew check --continue
+
+      - name: Build the app
+        run: ./gradlew :app:assembleDebug
+
+      - name: Build the library API docs
+        run: ./gradlew :dokkaGenerate
+
+      - name: Upload API docs
+        uses: actions/upload-artifact@v5
+        with:
+          name: api-docs
+          path: build/dokka/html
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/

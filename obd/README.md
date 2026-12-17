@@ -93,6 +93,9 @@ breaks users of the library. If the change is intended, run `updateKotlinAbi` an
 standalone binary-compatibility-validator tasks on its release classes, because Kotlin's validation
 doesn't see AGP 9's built-in Kotlin compilation yet. Both produce the same file format.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs `check`, builds the sample app and the API docs
+on every push to `main` and on pull requests. The docs and the debug APK are uploaded as artifacts.
+
 ## Privacy
 
 The library never sends anything anywhere. Be careful with logs: the VIN is personal data in the EU.
