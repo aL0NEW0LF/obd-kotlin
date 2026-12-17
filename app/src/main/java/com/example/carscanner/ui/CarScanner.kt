@@ -64,6 +64,12 @@ import kotlin.time.Duration.Companion.seconds
 /** How much live history is kept per value (the longest chart window). */
 const val HISTORY_WINDOW_MS = 120_000L
 
+/**
+ * PIDs read together while polling: one request on CAN (its limit is 6). The dashboard updates after
+ * each group, so on K-line, where each PID is its own request, values still appear as they come.
+ */
+private const val PIDS_PER_READ = 6
+
 /** PID 1F, run time since engine start: shown as hh:mm:ss, recorded in seconds. */
 private const val RUN_TIME_PID = 0x1F
 
@@ -461,28 +467,27 @@ class CarScanner(private val app: Application) {
                     }
                     val roundStart = SystemClock.elapsedRealtime()
                     val round = HashMap<Int, String?>(pids.size)
-                    for (pid in pids) {
+                    for (group in pids.chunked(PIDS_PER_READ)) {
                         // The user may hide a value while a round is running.
-                        if (!shouldPoll(pid.pid)) continue
-                        val value: PidValue? = try {
-                            session.readPid(pid.pid)
-                        } catch (e: ConnectionLostException) {
-                            throw e
-                        } catch (_: ObdException) {
-                            null // NO DATA / garbled clone reply: show a placeholder and keep polling.
-                        }
+                        val wanted = group.filter { shouldPoll(it.pid) }
+                        if (wanted.isEmpty()) continue
+                        // A PID missing from the result got NO DATA or a garbled reply: show a placeholder.
+                        val values: Map<Int, PidValue> = session.readPids(wanted.map { it.pid })
+                        val now = SystemClock.elapsedRealtime()
                         // …or during the read itself (both run on the main thread, so this check is reliable).
-                        if (!shouldPoll(pid.pid)) continue
-                        val reading = value?.let(::liveReading) ?: LiveReading("—", "", available = false)
-                        val sample = value?.value?.let { Sample(SystemClock.elapsedRealtime(), it.toFloat()) }
-                        _state.update {
-                            it.copy(
-                                live = it.live + (pid.pid to reading),
-                                history = if (sample != null) it.history.withSample(pid.pid, sample) else it.history,
-                            )
+                        val shown = wanted.filter { shouldPoll(it.pid) }
+                        _state.update { state ->
+                            var live = state.live
+                            var history = state.history
+                            for (pid in shown) {
+                                val value = values[pid.pid]
+                                live = live + (pid.pid to (value?.let(::liveReading) ?: LiveReading("—", "", available = false)))
+                                value?.value?.let { history = history.withSample(pid.pid, Sample(now, it.toFloat())) }
+                            }
+                            state.copy(live = live, history = history)
                         }
                         // The CSV gets the plain number (seconds for the run time, not hh:mm:ss).
-                        round[pid.pid] = value?.text
+                        for (pid in shown) round[pid.pid] = values[pid.pid]?.text
                     }
                     recordRound(round)
                     val roundMs = SystemClock.elapsedRealtime() - roundStart
