@@ -32,7 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import io.github.aL0NEW0LF.obd.simulator.DemoScenario
+import io.github.al0new0lf.obd.simulator.DemoScenario
 import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.PairedDevice
 import com.example.carscanner.ui.UiState

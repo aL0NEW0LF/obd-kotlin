@@ -1,6 +1,6 @@
 package com.example.carscanner.obd
 
-import io.github.aL0NEW0LF.obd.Pids
+import io.github.al0new0lf.obd.Pids
 
 /** A standard mode 01 PID shown on the dashboard. [pid] is used to filter against what the ECU supports. */
 class LivePid(val pid: Int, val label: String) {

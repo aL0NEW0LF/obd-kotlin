@@ -25,11 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import io.github.aL0NEW0LF.obd.DtcDescriptions
-import io.github.aL0NEW0LF.obd.DtcInfo
-import io.github.aL0NEW0LF.obd.FreezeFrame
-import io.github.aL0NEW0LF.obd.MonitorStatus
-import io.github.aL0NEW0LF.obd.Readiness
+import io.github.al0new0lf.obd.DtcDescriptions
+import io.github.al0new0lf.obd.DtcInfo
+import io.github.al0new0lf.obd.FreezeFrame
+import io.github.al0new0lf.obd.MonitorStatus
+import io.github.al0new0lf.obd.Readiness
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextAlign
 import com.example.carscanner.ui.DtcState

@@ -6,7 +6,7 @@ plugins {
 description = "Android Bluetooth (SPP) transport for ELM327 adapters, for use with obd-core."
 
 android {
-    namespace = "io.github.aL0NEW0LF.obd.android"
+    namespace = "io.github.al0new0lf.obd.android"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1

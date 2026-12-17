@@ -1,7 +1,7 @@
 # OBD library for ELM327 adapters (Kotlin)
 
 > Work in progress, `0.1.0-SNAPSHOT`, not published yet. Tested against the built-in simulator;
-> real-car testing is next. Maven group and package: `io.github.aL0NEW0LF.obd`.
+> real-car testing is next. Maven group and package: `io.github.al0new0lf.obd`.
 
 A Kotlin library for talking to cars through ELM327-compatible OBD-II adapters (Bluetooth, Wi-Fi,
 USB), built for coroutines and for the quirks of cheap clone adapters.

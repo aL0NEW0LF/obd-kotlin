@@ -1,6 +1,6 @@
 package com.example.carscanner.obd
 
-import io.github.aL0NEW0LF.obd.Pids
+import io.github.al0new0lf.obd.Pids
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
