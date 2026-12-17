@@ -57,6 +57,18 @@ class ObdClientSimulatorTest {
     }
 
     @Test
+    fun severalPidsAreReadTogether() = runBlocking {
+        val client = connected()
+        // 8 PIDs, two of them unsupported (no MAF, no oil temp): two grouped requests, multi-frame replies.
+        val pids = listOf(0x0C, 0x0D, 0x05, 0x10, 0x04, 0x11, 0x42, 0x5C)
+        val values = client.readPids(pids)
+
+        assertEquals(listOf(0x0C, 0x0D, 0x05, 0x04, 0x11, 0x42), values.keys.toList())
+        assertTrue(values.getValue(0x0C).value!! in 600.0..6000.0)
+        assertTrue(values.getValue(0x42).value!! in 13.0..15.0)
+    }
+
+    @Test
     fun readAndClearTroubleCodes() = runBlocking {
         val client = connected()
         val before = client.readTroubleCodes()

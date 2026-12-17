@@ -142,6 +142,7 @@ public final class io/github/al0new0lf/obd/ObdClient : java/lang/AutoCloseable {
 	public final fun readFreezeFrame (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun readFreezeFrame$default (Lio/github/al0new0lf/obd/ObdClient;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun readPid (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readPids (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun readReadiness (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun readTroubleCodes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun readVin (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

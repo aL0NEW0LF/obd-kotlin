@@ -45,6 +45,12 @@ public class ObdClient(
     private var bus = Bus.CAN_11
     private var headers = false
 
+    /** A reply to a multi-PID request held several PIDs: the ECU handles them. */
+    private var groupingWorks = false
+
+    /** Times the ECU answered a PID on its own after leaving it out of a multi-PID reply. */
+    private var groupingStrikes = 0
+
     /** Mode 01 PIDs supported by the car; known after [connect]. */
     public var supportedPids: Set<Int> = emptySet()
         private set
@@ -58,6 +64,8 @@ public class ObdClient(
      */
     public suspend fun connect(onStep: (String) -> Unit = {}): AdapterInfo {
         onStep("Resetting adapter…")
+        groupingWorks = false
+        groupingStrikes = 0
         val version = (sendOrNull("ATZ", RESET_TIMEOUT) ?: sendOrNull("ATI"))
             ?.firstNotNullOfOrNull { ELM_VERSION.find(it)?.value }
             ?: "ELM327 (version unknown)"
@@ -111,6 +119,36 @@ public class ObdClient(
         val spec = Pids[pid] ?: throw IllegalArgumentException("No decoder for PID ${pid.toHex2()}; use request(0x01, pid)")
         val data = primary(request(0x01, pid)).data
         return spec.decode(data.drop(2)) ?: throw AdapterErrorException("01${pid.toHex2()}", "reply too short: $data")
+    }
+
+    /**
+     * Reads several mode 01 PIDs and decodes them (see [Pids]). On CAN, up to 6 PIDs share one
+     * request, so a dashboard refreshes several times faster than with one [readPid] per value;
+     * K-line and J1850 only allow one PID per request.
+     *
+     * The result holds the PIDs that were answered, in the order of [pids]: a PID the car didn't
+     * answer is left out rather than failing the others. With several ECUs answering, the engine
+     * ECU's value is used, as with [readPid].
+     *
+     * PIDs missing from a grouped reply are asked again on their own. Some ECUs only answer the
+     * first PID of a group: if that keeps happening before any reply has held several PIDs, the
+     * client stops grouping until the next [connect].
+     *
+     * @throws IllegalArgumentException if this library has no decoder for one of [pids].
+     * @throws ConnectionLostException if the link fails.
+     */
+    public suspend fun readPids(pids: Collection<Int>): Map<Int, PidValue> {
+        val wanted = pids.distinct()
+        for (pid in wanted) {
+            require(Pids[pid] != null) { "No decoder for PID ${pid.toHex2()}; use request(0x01, pid)" }
+        }
+        val values = HashMap<Int, PidValue>()
+        if (bus.isCan && groupingStrikes < MAX_GROUPING_STRIKES) {
+            for (group in wanted.chunked(MAX_PIDS_PER_REQUEST)) readGroup(group, values)
+        } else {
+            for (pid in wanted) readPidOrNull(pid)?.let { values[pid] = it }
+        }
+        return wanted.mapNotNull { pid -> values[pid]?.let { pid to it } }.toMap()
     }
 
     /** Stored, pending and permanent fault codes from every ECU that answered. */
@@ -287,6 +325,53 @@ public class ObdClient(
             .take(count)
     }
 
+    /** Reads [group] with one request, then each PID missing from the reply on its own. */
+    private suspend fun readGroup(group: List<Int>, into: MutableMap<Int, PidValue>) {
+        if (group.size == 1) {
+            readPidOrNull(group[0])?.let { into[group[0]] = it }
+            return
+        }
+        val answered = requestPids(group)
+        into += answered
+
+        var recovered = false
+        for (pid in group) {
+            if (pid in answered) continue
+            val value = readPidOrNull(pid) ?: continue
+            into[pid] = value
+            recovered = true
+        }
+        // Answered alone but not in a group. Once grouping has worked, it's a dropped reply instead.
+        if (recovered && !groupingWorks) groupingStrikes++
+    }
+
+    /** One mode 01 request for several PIDs: the values in the reply, empty if there were none. */
+    private suspend fun requestPids(group: List<Int>): Map<Int, PidValue> {
+        val lines = sendOrNull("01" + group.joinToString("") { it.toHex2() }) ?: return emptyMap()
+        val values = HashMap<Int, PidValue>()
+        // Lowest address first, so the engine ECU's value wins, as with readPid.
+        for (response in FrameParser.parse(lines, bus, headers).sortedBy { it.ecu }) {
+            if (response.data.firstOrNull() != 0x41) continue
+            val decoded = splitMultiPidReply(response.data, group)
+            if (decoded == null) {
+                // The late reply to an earlier request: this one's reply is still on its way.
+                elm.markDesynchronised()
+                return emptyMap()
+            }
+            if (decoded.size >= 2) groupingWorks = true
+            for ((pid, value) in decoded) if (pid !in values) values[pid] = value
+        }
+        return values
+    }
+
+    private suspend fun readPidOrNull(pid: Int): PidValue? = try {
+        readPid(pid)
+    } catch (e: ConnectionLostException) {
+        throw e
+    } catch (_: ObdException) {
+        null
+    }
+
     /** The data of the main ECU's positive reply, or null on any error except a lost connection. */
     private suspend fun dataOrNull(vararg bytes: Int): List<Int>? = try {
         primary(request(*bytes)).data
@@ -314,6 +399,12 @@ public class ObdClient(
     private companion object {
         val ELM_VERSION = Regex("""ELM327\s*v?[\d.]+""", RegexOption.IGNORE_CASE)
         val RESET_TIMEOUT = 5.seconds
+
+        /** SAE J1979 limit for one mode 01 request on CAN (7 data bytes with the service byte). */
+        const val MAX_PIDS_PER_REQUEST = 6
+
+        /** Grouping is given up after this many PIDs the ECU only answered on their own. */
+        const val MAX_GROUPING_STRIKES = 3
 
         /**
          * Services that change the car's state: OBD clear codes (04) and on-board tests (08); UDS
@@ -350,4 +441,25 @@ public class ObdClient(
             }
         }
     }
+}
+
+/**
+ * Splits a reply to a multi-PID request, `41 0C 1A F8 0D 39 …`, into decoded values, in any order.
+ * Null if its first PID wasn't asked for: a reply to another request. Stops at a byte that isn't a
+ * requested PID (padding from some clones) or at a truncated value.
+ */
+internal fun splitMultiPidReply(data: List<Int>, requested: Collection<Int>): Map<Int, PidValue>? {
+    if (data.size >= 2 && data[1] !in requested) return null
+    val values = LinkedHashMap<Int, PidValue>()
+    var i = 1
+    while (i < data.size) {
+        val pid = data[i]
+        if (pid !in requested) break
+        val spec = Pids[pid] ?: break
+        val end = i + 1 + spec.byteCount
+        if (end > data.size) break
+        values[pid] = spec.decode(data.subList(i + 1, end)) ?: break
+        i = end
+    }
+    return values
 }
