@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
-    `maven-publish`
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 description = "ELM327 / OBD-II client: cancellation-safe command queue, multi-ECU reply parsing, " +

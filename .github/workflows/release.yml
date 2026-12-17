@@ -1,0 +1,99 @@
+name: Release
+
+# Publishes the OBD library (obd-core, obd-android, obd-simulator) to Maven Central when a tag
+# obd-vX.Y.Z is pushed, then deploys its API docs to GitHub Pages. The tag must match OBD_VERSION in
+# gradle.properties. See "Releasing" in CONTRIBUTING.md for the steps and the secrets it needs.
+on:
+  push:
+    tags: ['obd-v*']
+
+# Never cancel a release half way through an upload.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to Maven Central
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the tag matches OBD_VERSION
+        run: |
+          tag_version="${GITHUB_REF_NAME#obd-v}"
+          version="$(sed -n 's/^OBD_VERSION=//p' gradle.properties | tr -d '\r')"
+          if [ "$tag_version" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match OBD_VERSION=$version in gradle.properties."
+            exit 1
+          fi
+          case "$version" in
+            *-SNAPSHOT) echo "::error::$version is a snapshot; Maven Central only takes releases."; exit 1 ;;
+          esac
+
+      # The build signs only when a key is given (so publishToMavenLocal works without one): make
+      # sure nothing reaches Central unsigned or without credentials.
+      - name: Check the secrets are set
+        run: |
+          missing=0
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD SIGNING_KEY SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set."; missing=1; fi
+          done
+          exit "$missing"
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+      # The Gradle daemon and toolchain run on JDK 25 (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Read-only cache: a release build should not write the cache that CI builds reuse.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      # gradlew is committed without the executable bit (created on Windows).
+      - run: chmod +x gradlew
+
+      # Tests, lint and the public API check, as in CI, so a broken tag never reaches Central.
+      - name: Check
+        run: ./gradlew check
+
+      # Uploads the signed artifacts of all three modules as one deployment, waits until Central
+      # has validated it, then releases it. Once released, a version can never be changed or
+      # deleted. The artifacts appear on repo1.maven.org within about 30 minutes.
+      - name: Publish and release
+        run: ./gradlew publishAndReleaseToMavenCentral
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+
+  docs:
+    name: API docs
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml

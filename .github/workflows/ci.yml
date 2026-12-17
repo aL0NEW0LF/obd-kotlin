@@ -45,6 +45,11 @@ jobs:
       - name: Build the library API docs
         run: ./gradlew :dokkaGenerate
 
+      # Builds every artifact, POM and javadoc jar that a release uploads (unsigned, no
+      # credentials), so a broken publishing setup shows up here and not when a tag is pushed.
+      - name: Publish the library to the local Maven repository
+        run: ./gradlew publishToMavenLocal
+
       - name: Upload API docs
         uses: actions/upload-artifact@v5
         with:

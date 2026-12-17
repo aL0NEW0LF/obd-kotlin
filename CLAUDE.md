@@ -1,0 +1,131 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+An Android OBD-II scanner app (`app/`, Compose + Material 3) and the open-source Kotlin library it
+is built on (`obd/`), for ELM327-compatible adapters over Bluetooth Classic and Bluetooth LE. The
+library is published to Maven Central as `io.github.al0new0lf.obd` (version in `gradle.properties`,
+`OBD_VERSION`) and its public repo/docs live under the name `obd-kotlin`.
+
+## Commands
+
+The Gradle daemon runs on JDK 25 (auto-provisioned via `gradle/gradle-daemon-jvm.properties`). On
+Windows use `gradlew.bat`. Configuration cache is on.
+
+```shell
+./gradlew check                 # all unit tests + Android lint + public API check (what CI runs)
+./gradlew :app:assembleDebug    # build the app (CI also does this)
+./gradlew :app:installDebug     # install on a connected device
+./gradlew :dokkaGenerate        # library API docs -> build/dokka/html
+./gradlew publishToMavenLocal   # all library artifacts/POMs/javadoc jars into ~/.m2, unsigned
+./gradlew updateKotlinAbi       # accept an intended public API change in obd/*/api/*.api
+```
+
+Per-module tests (KMP modules only have a JVM target, so their tests run as `jvmTest`):
+
+```shell
+./gradlew :obd-core:jvmTest
+./gradlew :obd-simulator:jvmTest
+./gradlew :obd-android:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
+
+# single class, or a method with ClassName.methodName (wildcards allowed)
+./gradlew :obd-core:jvmTest --tests "io.github.al0new0lf.obd.FrameParserTest"
+./gradlew :app:testDebugUnitTest --tests "com.example.carscanner.trip.TripCsvTest"
+```
+
+## Module layout and boundaries
+
+Gradle project paths don't match directories: `:obd-core` → `obd/core`, `:obd-android` →
+`obd/android`, `:obd-simulator` → `obd/simulator` (see `settings.gradle.kts`).
+
+- **`obd/` must never depend on `app/`.** It is designed to be split out with
+  `git subtree split --prefix=obd` and keeps its own `LICENSE` and `README.md`.
+- **`obd-core`** is Kotlin Multiplatform (JVM target only for now). `commonMain` must not use
+  `java.*` or Android APIs; JVM-only code (e.g. `StreamTransport`) goes in `jvmMain`.
+- **`obd-android`** is an Android library with `minSdk 23` (the app is `minSdk 36`); don't raise it
+  casually. It depends on `obd-core` via `api`.
+- **`obd-simulator`** is KMP and exposes `obd-core` via `api`.
+- All `obd-*` modules use `explicitApi()`, so public declarations need explicit visibility and KDoc.
+- Maven coordinates, POM metadata, Dokka and signing for all `obd-*` modules are configured once in
+  the root `build.gradle.kts` `subprojects {}` block; each module only sets its `description`.
+- AGP 9 with built-in Kotlin (no `kotlin-android` plugin). Because Kotlin's ABI validation and Dokka
+  don't see AGP 9's built-in Kotlin compilation yet, `obd/android/build.gradle.kts` wires both up by
+  hand (standalone binary-compatibility-validator tasks on release classes; manual Dokka source set).
+  Keep the task names (`checkKotlinAbi`, `updateKotlinAbi`) consistent with the KMP modules.
+
+## Library architecture (`obd-core`)
+
+Layers, bottom to top:
+
+1. **`ObdTransport`** — a suspend byte pipe (`write`/`read`/`close`). `read` must be cancellable:
+   timeouts are implemented by cancelling it. Implementations: `BluetoothConnector` (SPP),
+   `BleConnector` (GATT, with known adapter layouts in `BleProfile.KNOWN`, 20-byte write chunks),
+   `StreamTransport` (JVM streams), `SimulatedElm327`.
+2. **`Elm327`** — serialises commands with a `Mutex` and runs each exchange in `NonCancellable`, so
+   a reply is always read to the `>` prompt even if the caller is cancelled. After a timeout it is
+   marked desynchronised and swallows the late reply before the next command. This is what prevents
+   the "replies shifted by one" bug — preserve it when touching this code.
+3. **`FrameParser`** — headers are on (`ATH1`), so replies are split per ECU address; CAN ISO-TP
+   multi-frame reassembly, padding, and `7F xx 78` (response pending) are handled here. Legacy
+   protocols (ISO 9141, KWP, J1850) are parsed but untested on real cars.
+4. **`ObdClient`** — `connect()` (reset, protocol detection trying CAN 11-bit/500k first, then auto;
+   supported PIDs, VIN), `readPid`, `readTroubleCodes`, `readFreezeFrame`, `readReadiness`,
+   `clearTroubleCodes`, low-level `request(...)` and raw `sendRaw`. Decoders/tables live in `Pids`,
+   `Readiness`, `DtcDescriptions`.
+
+**Write guard:** state-changing services (clear codes, mode 08, UDS writes/routines/resets/security
+access) and unsafe AT commands throw `WriteNotAllowedException` unless
+`ObdOptions(allowWrites = true)`. `sendRaw` goes through the same guard. Anything new that changes
+the car's state must stay behind this guard and must ask the user in the app. Bypasses are treated
+as security issues (`SECURITY.md`).
+
+Values are decoded to numbers and formatted locale-independently (always `.` as the decimal
+separator).
+
+## App architecture (`app/`)
+
+- **`CarScanner`** (`ui/CarScanner.kt`) is the single state holder: connection, live polling, trip
+  recording, diagnostics, console. It exposes one `StateFlow<UiState>`. It is **application-scoped**
+  (owned by `CarScannerApplication`), not a ViewModel, so a trip keeps recording after the activity
+  finishes. `CarScannerViewModel` is a thin attach/detach shim; when the last UI detaches and no trip
+  is recording, the adapter is disconnected.
+- The app creates `ObdClient` with `allowWrites = true`; the Codes screen asks for confirmation
+  before clearing.
+- **Polling** runs only while the Live tab is visible *or* a trip is recording. Each round re-reads
+  which PIDs to poll (visible ∪ recorded), so hide/show takes effect immediately. `ObdException`
+  on a single PID shows a placeholder; `ConnectionLostException` tears the session down.
+- Candidate dashboard PIDs are in `obd/LivePids.kt` (`DASHBOARD_PIDS`), filtered by what the ECU
+  reports supported; user order/visibility persists in `DashboardPrefs` (SharedPreferences).
+- **Trips**: `TripRecordingService` is a `connectedDevice` foreground service that only keeps the
+  process alive; `CarScanner` does the polling and writes rows through `TripRecorder`/`TripCsv` into
+  `filesDir/trips` (`TripStore`). Export uses the system "Save as" dialog.
+- Screens are in `ui/screens/`, tabs defined by `AppTab` in `CarScannerApp.kt`. Gauges and charts
+  keep their math in pure files (`GaugeSpec.kt`, `ChartMath.kt`) that have unit tests.
+- Demo adapters on the Connect screen use `SimulatedElm327(DemoScenario...)`, so the whole app works
+  without a car.
+
+## Conventions
+
+- Add tests for behaviour changes. Protocol behaviour can usually be tested against
+  `SimulatedElm327`; when fixing a clone-adapter quirk, add a test using the adapter's actual reply.
+- Public API changes in `obd/` fail `checkKotlinAbi`. If intended, run `updateKotlinAbi` and commit
+  the `.api` file with the change; avoid breaking changes unless agreed. Update `obd/README.md` when
+  user-facing library behaviour changes.
+- Implement from SAE J1979 / ISO 15031-5 and the ELM327 datasheet, but don't copy text or tables;
+  DTC descriptions are written in the project's own words.
+- Out of scope: manufacturer-specific modules (ABS, airbag, coding) and writes beyond what the guard
+  already allows.
+- The VIN is personal data (EU): don't log it or put it in fixtures/screenshots unredacted.
+- Comments explain why, not what. Official Kotlin code style.
+- Conventional Commits: `type(scope): summary`, types `feat fix docs refactor test build ci chore`,
+  scopes `app`, `obd` (several library modules), `obd-core`, `obd-android`, `obd-simulator` (omit for
+  repo-wide). Breaking library changes use `!`. Branch per change (`feat/...`, `fix/...`, `docs/...`,
+  `ci/...`, `chore/...`) off `main`; merge commits read `merge: <branch> into main`. Don't bump
+  versions in feature branches.
+- Releasing the library: set `OBD_VERSION` (no `-SNAPSHOT`) and the version in `obd/README.md` on
+  `main`, then push an annotated tag `obd-vX.Y.Z`; `.github/workflows/release.yml` verifies the tag
+  matches, runs `check`, publishes to Maven Central and deploys docs to GitHub Pages. Released
+  versions are immutable. Details in `CONTRIBUTING.md`.

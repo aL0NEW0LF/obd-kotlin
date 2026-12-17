@@ -79,7 +79,8 @@ sent in 20-byte chunks, so the default ATT MTU is enough.
 | Command | What it does |
 |---|---|
 | `./gradlew check` | Unit tests, Android lint, and the public API check of the `obd-*` modules |
-| `./gradlew :dokkaGenerate` | API docs for the three modules, in `build/dokka/html` |
+| `./gradlew :dokkaGenerate` | API docs for the three modules, in `build/dokka/html` (the latest release's are at <https://al0new0lf.github.io/obd-kotlin/>) |
+| `./gradlew publishToMavenLocal` | All artifacts, POMs and javadoc jars, into `~/.m2` |
 | `./gradlew updateKotlinAbi` | Accepts a public API change (rewrites `obd/*/api/*.api`) |
 
 ### Public API check
@@ -93,8 +94,10 @@ breaks users of the library. If the change is intended, run `updateKotlinAbi` an
 standalone binary-compatibility-validator tasks on its release classes, because Kotlin's validation
 doesn't see AGP 9's built-in Kotlin compilation yet. Both produce the same file format.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `check`, builds the sample app and the API docs
-on every push to `main` and on pull requests. The docs and the debug APK are uploaded as artifacts.
+GitHub Actions (`.github/workflows/ci.yml`) runs `check`, builds the sample app and the API docs,
+and publishes the library to a local Maven repository, on every push to `main` and on pull requests. The docs and the debug APK are uploaded as artifacts.
+Pushing a tag `obd-vX.Y.Z` publishes the three modules to Maven Central and the API docs to GitHub
+Pages (`.github/workflows/release.yml`; see "Releasing" in [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 ## Privacy
 

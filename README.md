@@ -41,6 +41,8 @@ automatically if it is missing (`gradle/gradle-daemon-jvm.properties`).
 ./gradlew :dokkaGenerate      # library API docs, in build/dokka/html
 ```
 
+The API docs of the latest library release are at <https://al0new0lf.github.io/obd-kotlin/>.
+
 On Windows, use `gradlew.bat`. CI (GitHub Actions) runs `check`, builds the debug APK and the API
 docs on every push to `main` and on every pull request.
 
