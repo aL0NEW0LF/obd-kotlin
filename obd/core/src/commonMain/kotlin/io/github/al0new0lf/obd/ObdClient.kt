@@ -170,9 +170,7 @@ public class ObdClient(
 
     /** The VIN (mode 09 PID 02), or null if the car doesn't report it. */
     public suspend fun readVin(): String? {
-        val data = dataOrNull(0x09, 0x02) ?: return null
-        val vin = data.drop(3).filter { it in 0x21..0x7E }.map { it.toChar() }.joinToString("")
-        return vin.takeLast(17).takeIf { it.length == 17 }
+        return decodeVin(dataOrNull(0x09, 0x02) ?: return null)
     }
 
     /**
@@ -350,4 +348,10 @@ public class ObdClient(
             }
         }
     }
+}
+
+/** The VIN in a mode 09 PID 02 reply (`49 02 <count> …`); null if it isn't 17 characters. */
+internal fun decodeVin(data: List<Int>): String? {
+    val vin = data.drop(3).filter { it in 0x21..0x7E }.map { it.toChar() }.joinToString("")
+    return vin.takeLast(17).takeIf { it.length == 17 }
 }
