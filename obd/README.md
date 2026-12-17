@@ -8,7 +8,7 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 
 | Module | What it contains |
 |---|---|
-| `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding. Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
+| `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding, `WifiConnector` (Wi-Fi adapters, JVM). Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
 | `obd-android` | Android transports: `BluetoothConnector` (Bluetooth Classic, SPP) and `BleConnector` + `BleScanner` (Bluetooth LE). |
 | `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. |
 
@@ -16,6 +16,7 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 
 ```kotlin
 val transport = BluetoothConnector(bluetoothAdapter).connect("00:1D:A5:68:98:8B")
+// or, Wi-Fi:         val transport = WifiConnector().connect()  // 192.168.0.10:35000
 // or, without a car: val transport = SimulatedElm327(DemoScenario.IBIZA_RUNNING)
 
 ObdClient(transport).use { client ->
@@ -29,6 +30,22 @@ ObdClient(transport).use { client ->
     codes.stored.forEach { println(DtcDescriptions.describe(it)) }
 }
 ```
+
+### Wi-Fi adapters
+
+Wi-Fi ELM327 adapters create their own access point and listen on TCP, nearly always at
+`192.168.0.10:35000` (the defaults of `connect()`). Join the adapter's network, then:
+
+```kotlin
+val transport = WifiConnector().connect()                  // or connect("192.168.1.10", 23)
+ObdClient(transport).use { client -> /* same as above */ }
+```
+
+`WifiConnector` is in `obd-core` (JVM), so it also works on desktop, e.g. against an ELM327
+emulator. On Android the app needs the `INTERNET` permission. The adapter's network has no internet
+access, so Android may route the connection over mobile data instead: bind it to the Wi-Fi network
+with `WifiConnector(socketFactory = network.socketFactory)`, where `network` comes from a
+`NetworkRequest` with `TRANSPORT_WIFI`.
 
 ### Bluetooth LE adapters
 
