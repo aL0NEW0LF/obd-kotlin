@@ -89,6 +89,8 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onConnectBle = scanner::connectBle,
                 onConnectDemo = scanner::connectDemo,
                 onDisconnect = scanner::disconnect,
+                onSaveSessionLog = scanner::exportSessionLog,
+                onSessionLogMessageShown = scanner::consumeSessionLogMessage,
                 modifier = contentModifier,
             )
             AppTab.Live -> DashboardScreen(
