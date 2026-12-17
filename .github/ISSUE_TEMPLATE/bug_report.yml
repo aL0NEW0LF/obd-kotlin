@@ -1,0 +1,64 @@
+name: Bug report
+description: Something doesn't work as expected in the app or the library.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Redact your VIN** in everything you paste (it is personal data in the EU).
+        For a way to bypass the write guard or another security issue, don't open an issue: see SECURITY.md.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - App
+        - Library (obd-core)
+        - Library (obd-android)
+        - Library (obd-simulator)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Connect to ...
+        2. Open ...
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: e.g. obd 0.1.0, or commit dd23f35
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: e.g. Galaxy S21 FE, Android 16
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter
+      description: Brand or listing name, version it reports (ATI), Bluetooth Classic or LE. "Demo adapter" if you used the simulator.
+      placeholder: e.g. ELM327 v2.1 mini clone, Bluetooth Classic
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Make, model, year, engine, and the protocol shown on the Connect screen.
+      placeholder: e.g. SEAT Ibiza 2012 1.2 petrol, ISO 15765-4 CAN 11/500
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output or logs
+      description: Relevant lines from the Console tab or logcat. Redact the VIN.
+      render: text
