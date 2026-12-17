@@ -1,0 +1,69 @@
+# Car Scanner
+
+An Android OBD-II scanner app and the open-source Kotlin library it is built on, for cheap
+ELM327-compatible adapters (Bluetooth Classic and Bluetooth LE).
+
+> Work in progress. Developed against the built-in simulator; real-car testing is next.
+
+## What's in this repository
+
+| Path | What it is |
+|---|---|
+| [`obd/`](obd/) | The OBD library: `obd-core` (ELM327 driver, client, decoders; Kotlin Multiplatform), `obd-android` (Bluetooth Classic and LE transports) and `obd-simulator` (an in-process ELM327 + engine ECU). See [obd/README.md](obd/README.md). |
+| [`app/`](app/) | The Android app (Jetpack Compose, Material 3), a client of the library. |
+
+`obd/` is self-contained: it never depends on `app/`, so it can be split into its own repository
+later.
+
+## The app
+
+- **Connect**: paired Bluetooth Classic adapters, a scan for Bluetooth LE adapters, and demo
+  adapters backed by the simulator, so you can try everything without a car.
+- **Live**: a dashboard of live values with round gauges and live charts. Choose and reorder the
+  tiles.
+- **Codes**: stored, pending and permanent fault codes, with descriptions; clearing asks for
+  confirmation first.
+- **Trips**: record a trip in the background (foreground service with a Stop button in the
+  notification) and share it as CSV.
+- **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
+
+Requirements: Android 16 (API 36) or later, Bluetooth, and an ELM327-compatible adapter (or a demo
+adapter).
+
+## Building
+
+You need a recent Android Studio. The Gradle daemon runs on JDK 25; Gradle downloads it
+automatically if it is missing (`gradle/gradle-daemon-jvm.properties`).
+
+```shell
+./gradlew :app:installDebug   # build and install the app on a connected device
+./gradlew check               # unit tests, Android lint, public API check of the library
+./gradlew :dokkaGenerate      # library API docs, in build/dokka/html
+```
+
+On Windows, use `gradlew.bat`. CI (GitHub Actions) runs `check`, builds the debug APK and the API
+docs on every push to `main` and on every pull request.
+
+## Safety
+
+Use the app while parked, or let a passenger use it. Requests that change the car's state (such as
+clearing fault codes) are refused by the library unless explicitly enabled; the app asks before
+clearing codes.
+
+## Privacy
+
+Nothing is sent anywhere: the app talks only to the adapter. The VIN is personal data in the EU,
+so redact it when you share logs, screenshots or trip files.
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Everyone taking part is
+expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+Found a way to bypass the write guard, or another security issue? Report it privately, as
+described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE), for the app and the library. The library keeps its own copy in
+[obd/LICENSE](obd/LICENSE), so it stays licensed if it is moved to its own repository.
