@@ -267,9 +267,10 @@ public final class io/github/al0new0lf/obd/ReadinessKt {
 }
 
 public final class io/github/al0new0lf/obd/RecordingTransport : io/github/al0new0lf/obd/ObdTransport {
-	public fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;)V
-	public synthetic fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;I)V
+	public synthetic fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
+	public final fun isTruncated ()Z
 	public fun read ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun transcript (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun write ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;

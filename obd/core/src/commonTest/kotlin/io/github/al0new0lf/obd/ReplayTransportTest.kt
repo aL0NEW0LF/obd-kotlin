@@ -62,6 +62,23 @@ class ReplayTransportTest {
     }
 
     @Test
+    fun recordingStopsAtMaxEvents() = runTest {
+        val recorder = RecordingTransport(
+            ReplayTransport(session, useRecordedTiming = true, timeSource = testScheduler.timeSource),
+            testScheduler.timeSource,
+            maxEvents = 3,
+        )
+        val elm = Elm327(recorder)
+
+        elm.send("ATZ")
+        assertFalse(recorder.isTruncated)
+        assertEquals(listOf("41 00 BE 3F A8 13"), elm.send("0100")) // the session goes on regardless
+
+        assertTrue(recorder.isTruncated)
+        assertEquals(session.events.take(3), recorder.transcript().events)
+    }
+
+    @Test
     fun withoutRecordedTimingTheLateReplyIsImmediate() = runTest {
         val elm = Elm327(ReplayTransport(session))
         elm.send("ATZ")
