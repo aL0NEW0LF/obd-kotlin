@@ -1,0 +1,353 @@
+package io.github.aL0NEW0LF.obd
+
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** What [ObdClient.connect] found out about the adapter and the car. */
+public data class AdapterInfo(
+    /** e.g. "ELM327 v2.1". Clones often claim a version they don't fully implement. */
+    val adapterVersion: String,
+    /** The protocol the adapter is using, as it describes it (ATDP). */
+    val protocol: String,
+    /** Battery voltage measured by the adapter at the OBD port; null if not reported. */
+    val batteryVoltage: Double?,
+    /** Null if the car doesn't report it (mode 09 PID 02). */
+    val vin: String?,
+    /** Mode 01 PIDs supported by at least one ECU, including the range PIDs 20, 40… */
+    val supportedPids: Set<Int>,
+    /** Addresses of the ECUs that answered (e.g. "7E8" engine, "7E9" gearbox); empty if headers are off. */
+    val ecus: List<String>,
+)
+
+/**
+ * OBD-II client for ELM327 adapters.
+ *
+ * ```
+ * val client = ObdClient(transport)
+ * val info = client.connect()
+ * val rpm = client.readPid(0x0C)   // PidValue(name = "Engine speed", text = "812", unit = "rpm")
+ * val codes = client.readTroubleCodes()
+ * client.close()
+ * ```
+ *
+ * All functions can be called concurrently: requests are queued (see [Elm327]).
+ * Errors are [ObdException]s; [ConnectionLostException] means the link is gone and the client
+ * should be closed.
+ */
+public class ObdClient(
+    transport: ObdTransport,
+    private val options: ObdOptions = ObdOptions(),
+) : AutoCloseable {
+
+    /** The underlying driver, for raw adapter access. */
+    public val elm: Elm327 = Elm327(transport)
+
+    private var bus = Bus.CAN_11
+    private var headers = false
+
+    /** Mode 01 PIDs supported by the car; known after [connect]. */
+    public var supportedPids: Set<Int> = emptySet()
+        private set
+
+    /**
+     * Resets and configures the adapter, finds the car's protocol and reads basic vehicle info.
+     * [onStep] receives short progress messages for the UI.
+     *
+     * @throws EcuNotRespondingException if the adapter works but the car doesn't answer.
+     * @throws ConnectionLostException if the link fails.
+     */
+    public suspend fun connect(onStep: (String) -> Unit = {}): AdapterInfo {
+        onStep("Resetting adapter…")
+        val version = (sendOrNull("ATZ", RESET_TIMEOUT) ?: sendOrNull("ATI"))
+            ?.firstNotNullOfOrNull { ELM_VERSION.find(it)?.value }
+            ?: "ELM327 (version unknown)"
+
+        onStep("Configuring adapter…")
+        for (command in listOf("ATE0", "ATL0", "ATS0", "ATAT1")) sendOrNull(command)
+        // Headers show which ECU sent each reply; needed to tell apart engine, gearbox, ABS… replies.
+        headers = sendOrNull("ATH1")?.any { it == "OK" } == true
+
+        var firstReply: List<String>? = null
+        for (protocol in options.protocols) {
+            onStep(
+                if (protocol == ObdProtocol.AUTO) "Searching for the car's protocol…"
+                else "Contacting the car (${protocol.displayName})…",
+            )
+            sendOrNull("ATSP${protocol.elmNumber}")
+            val timeout = if (protocol == ObdProtocol.AUTO) options.searchTimeout else options.commandTimeout
+            firstReply = firstPidRange(timeout)
+            if (firstReply != null) {
+                bus = detectBus(protocol, firstReply)
+                break
+            }
+        }
+        if (firstReply == null) throw EcuNotRespondingException()
+
+        val firstResponses = FrameParser.parse(firstReply, bus, headers).filter { it.isPositiveFor(0x01, 0x00) }
+        supportedPids = readSupportedPids(firstResponses)
+        if (supportedPids.isEmpty()) throw EcuNotRespondingException()
+
+        onStep("Reading vehicle info…")
+        val description = sendOrNull("ATDP")?.firstOrNull() ?: "Unknown"
+        val voltage = sendOrNull("ATRV")?.firstOrNull()?.trim()?.removeSuffix("V")?.toDoubleOrNull()
+        return AdapterInfo(
+            adapterVersion = version,
+            protocol = description,
+            batteryVoltage = voltage,
+            vin = readVin(),
+            supportedPids = supportedPids,
+            ecus = firstResponses.map { it.ecu }.filter { it.isNotEmpty() },
+        )
+    }
+
+    /**
+     * Reads a mode 01 PID and decodes it (see [Pids]). With several ECUs answering, the engine
+     * ECU's reply (lowest address) is used.
+     *
+     * @throws IllegalArgumentException if this library has no decoder for [pid] (use [request]).
+     * @throws NoDataException if the car doesn't answer this PID.
+     */
+    public suspend fun readPid(pid: Int): PidValue {
+        val spec = Pids[pid] ?: throw IllegalArgumentException("No decoder for PID ${pid.toHex2()}; use request(0x01, pid)")
+        val data = primary(request(0x01, pid)).data
+        return spec.decode(data.drop(2)) ?: throw AdapterErrorException("01${pid.toHex2()}", "reply too short: $data")
+    }
+
+    /** Stored, pending and permanent fault codes from every ECU that answered. */
+    public suspend fun readTroubleCodes(): TroubleCodes = TroubleCodes(
+        stored = readCodes(0x03) ?: emptyList(),
+        pending = readCodes(0x07) ?: emptyList(),
+        permanent = readCodes(0x0A),
+    )
+
+    /**
+     * Mode 02 freeze frame [frame] (usually only 0 exists): the code that triggered it and every
+     * decodable PID the ECU stored. Null if the ECU doesn't support mode 02.
+     */
+    public suspend fun readFreezeFrame(frame: Int = 0): FreezeFrame? {
+        val dtcData = dataOrNull(0x02, 0x02, frame) ?: return null
+        if (dtcData.size < 5) return null
+        val dtc = decodeDtc(dtcData[3], dtcData[4]) ?: return FreezeFrame(dtc = null, values = emptyList())
+
+        val stored = mutableSetOf<Int>()
+        var base = 0x00
+        while (base <= 0xE0 && (base == 0 || base in stored)) {
+            val mask = dataOrNull(0x02, base, frame) ?: break
+            stored += SupportedPids.decode(mask.drop(3), base)
+            base += 0x20
+        }
+        // Some ECUs don't answer "02 00": try the PIDs they support live instead.
+        val candidates = stored.ifEmpty { supportedPids }
+
+        val values = Pids.all.filter { it.pid in candidates }.mapNotNull { spec ->
+            dataOrNull(0x02, spec.pid, frame)?.let { spec.decode(it.drop(3)) }
+        }
+        return FreezeFrame(dtc, values)
+    }
+
+    /**
+     * Readiness monitors (mode 01 PID 01) with warm-ups (PID 30) and distance (PID 31) since the
+     * codes were cleared. Null if the ECU didn't answer.
+     */
+    public suspend fun readReadiness(): Readiness? {
+        val status = dataOrNull(0x01, 0x01)?.drop(2)?.takeIf { it.size >= 4 } ?: return null
+        val warmUps = if (0x30 in supportedPids) dataOrNull(0x01, 0x30)?.getOrNull(2) else null
+        val km = if (0x31 in supportedPids) {
+            dataOrNull(0x01, 0x31)?.takeIf { it.size >= 4 }?.let { it[2] * 256 + it[3] }
+        } else {
+            null
+        }
+        return Readiness.parse(status, warmUps, km)
+    }
+
+    /**
+     * Mode 04: clears fault codes, freeze frames and readiness monitors on every ECU.
+     * Requires [ObdOptions.allowWrites].
+     */
+    public suspend fun clearTroubleCodes() {
+        request(0x04, timeout = maxOf(options.commandTimeout, 10.seconds))
+    }
+
+    /** The VIN (mode 09 PID 02), or null if the car doesn't report it. */
+    public suspend fun readVin(): String? {
+        val data = dataOrNull(0x09, 0x02) ?: return null
+        val vin = data.drop(3).filter { it in 0x21..0x7E }.map { it.toChar() }.joinToString("")
+        return vin.takeLast(17).takeIf { it.length == 17 }
+    }
+
+    /**
+     * Sends any OBD / UDS request, e.g. `request(0x01, 0x0C)` or `request(0x22, 0xF1, 0x90)`, and
+     * returns the positive reply of every ECU that answered.
+     *
+     * @throws NoDataException if no ECU answered.
+     * @throws NegativeResponseException if the ECUs only refused.
+     * @throws WriteNotAllowedException for requests that change the car's state, unless
+     *   [ObdOptions.allowWrites] is set.
+     */
+    public suspend fun request(vararg bytes: Int, timeout: Duration = options.commandTimeout): List<EcuResponse> {
+        require(bytes.isNotEmpty() && bytes.all { it in 0..0xFF }) { "Request bytes must be 0..255" }
+        val command = bytes.joinToString("") { it.toHex2() }
+        checkWriteAllowed(bytes.toList(), command)
+
+        val lines = elm.send(command, timeout)
+        val responses = FrameParser.parse(lines, bus, headers)
+        if (responses.isEmpty()) throw errorFor(command, lines)
+
+        val positive = responses.filter { it.isPositiveFor(*bytes) }
+        if (positive.isNotEmpty()) return positive
+        val negative = responses.firstOrNull { it.data.size >= 3 && it.data[0] == 0x7F && it.data[1] == bytes[0] }
+        if (negative != null) throw NegativeResponseException(negative.data[1], negative.data[2])
+        // Probably the late reply to an earlier request: drop whatever follows it before the next command.
+        elm.markDesynchronised()
+        throw AdapterErrorException(command, "unexpected reply: " + lines.joinToString(" / "))
+    }
+
+    /**
+     * Sends a command typed by a user, e.g. `ATRV` or `0902`, and returns the adapter's reply lines
+     * joined with '\n'. Requests that change the car's state need [ObdOptions.allowWrites].
+     *
+     * @throws IllegalArgumentException for AT commands that would change settings this client relies
+     *   on (reset, headers off, protocol, formatting); reconnect instead.
+     */
+    public suspend fun sendRaw(text: String, timeout: Duration = options.commandTimeout): String {
+        val command = text.filterNot { it.isWhitespace() }.uppercase()
+        require(command.isNotEmpty()) { "Empty command" }
+        if (command.startsWith("AT")) {
+            require(command !in UNSAFE_AT && UNSAFE_AT_PREFIXES.none { command.startsWith(it) }) {
+                "$command changes adapter settings this session relies on; reconnect instead"
+            }
+        } else if (command.length >= 2 && command.isHex()) {
+            checkWriteAllowed(hexBytes(command.take(command.length / 2 * 2)).orEmpty(), command)
+        }
+        return elm.send(command, timeout).joinToString("\n")
+    }
+
+    /** Closes the transport. */
+    override fun close() {
+        elm.close()
+    }
+
+    // ---- Internals ----
+
+    /** First "PIDs supported" request; null if no ECU answered. Retried once, clones sometimes miss it. */
+    private suspend fun firstPidRange(timeout: Duration): List<String>? {
+        repeat(2) {
+            val lines = sendOrNull("0100", timeout) ?: return@repeat
+            if (lines.any { line -> line.filterNot { it == ' ' }.let { it.isHex() && it.length >= 6 } }) return lines
+        }
+        return null
+    }
+
+    private suspend fun detectBus(selected: ObdProtocol, firstReply: List<String>): Bus {
+        val number = sendOrNull("ATDPN")?.firstOrNull()?.trim()?.uppercase()
+            ?.let { if (it.length == 2 && it[0] == 'A') it[1] else it.lastOrNull() }
+            ?.takeIf { it.isHexDigit() && it != '0' }
+            ?: selected.elmNumber.takeIf { selected != ObdProtocol.AUTO }
+        if (number != null) return Bus.fromProtocolNumber(number)
+        val line = firstReply.map { line -> line.filterNot { it == ' ' } }.firstOrNull { it.isHex() } ?: return Bus.CAN_11
+        return if (headers) Bus.guess(line) else Bus.CAN_11
+    }
+
+    /** Queries PIDs 00, 20, 40…; the last bit of each range says whether the next range exists. */
+    private suspend fun readSupportedPids(first: List<EcuResponse>): Set<Int> {
+        val result = first.flatMap { SupportedPids.decode(it.data.drop(2), 0x00) }.toMutableSet()
+        var base = 0x20
+        while (base <= 0xE0 && base in result) {
+            val responses = try {
+                request(0x01, base)
+            } catch (e: ConnectionLostException) {
+                throw e
+            } catch (_: ObdException) {
+                break
+            }
+            responses.forEach { result += SupportedPids.decode(it.data.drop(2), base) }
+            base += 0x20
+        }
+        return result
+    }
+
+    private suspend fun readCodes(service: Int): List<String>? {
+        val responses = try {
+            request(service)
+        } catch (_: NoDataException) {
+            return if (service == 0x0A) null else emptyList()
+        } catch (_: NegativeResponseException) {
+            return null // service not supported (typical for mode 0A on cars before ~2010)
+        }
+        return responses.flatMap { decodeCodes(it.data) }.distinct()
+    }
+
+    /** CAN replies carry a count byte after the service byte; older protocols don't. */
+    private fun decodeCodes(data: List<Int>): List<String> {
+        val start = if (bus.isCan) 2 else 1
+        val count = if (bus.isCan) data.getOrNull(1) ?: 0 else Int.MAX_VALUE
+        return data.drop(start).chunked(2)
+            .filter { it.size == 2 }
+            .mapNotNull { decodeDtc(it[0], it[1]) }
+            .take(count)
+    }
+
+    /** The data of the main ECU's positive reply, or null on any error except a lost connection. */
+    private suspend fun dataOrNull(vararg bytes: Int): List<Int>? = try {
+        primary(request(*bytes)).data
+    } catch (e: ConnectionLostException) {
+        throw e
+    } catch (_: ObdException) {
+        null
+    }
+
+    private suspend fun sendOrNull(command: String, timeout: Duration = options.commandTimeout): List<String>? = try {
+        elm.send(command, timeout)
+    } catch (e: ConnectionLostException) {
+        throw e
+    } catch (_: ObdException) {
+        null
+    }
+
+    private fun checkWriteAllowed(bytes: List<Int>, command: String) {
+        if (options.allowWrites) return
+        val service = bytes.firstOrNull() ?: return
+        val programmingSession = service == 0x10 && bytes.getOrNull(1) == 0x02
+        if (service in WRITE_SERVICES || programmingSession) throw WriteNotAllowedException(command)
+    }
+
+    private companion object {
+        val ELM_VERSION = Regex("""ELM327\s*v?[\d.]+""", RegexOption.IGNORE_CASE)
+        val RESET_TIMEOUT = 5.seconds
+
+        /**
+         * Services that change the car's state: OBD clear codes (04) and on-board tests (08); UDS
+         * ECU reset (11), clear DTCs (14), security access (27), communication control (28),
+         * write data (2E), I/O control (2F), routines (31), downloads/uploads (34-37), write memory
+         * (3D) and DTC settings (85).
+         */
+        val WRITE_SERVICES = setOf(0x04, 0x08, 0x11, 0x14, 0x27, 0x28, 0x2E, 0x2F, 0x31, 0x34, 0x35, 0x36, 0x37, 0x3B, 0x3D, 0x85)
+
+        /** AT commands that would break this client's assumptions about the adapter's settings. */
+        val UNSAFE_AT = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATCAF0", "ATR0")
+        val UNSAFE_AT_PREFIXES = listOf("ATSP", "ATTP", "ATPP")
+
+        /** The main ECU's response: the engine has the lowest address (7E8, 18DAF110, 10). */
+        fun primary(responses: List<EcuResponse>): EcuResponse = responses.minBy { it.ecu }
+
+        /** Turns a reply without any ECU data into the right exception. */
+        fun errorFor(command: String, lines: List<String>): ObdException = when {
+            lines.isEmpty() -> AdapterErrorException(command, "(empty reply)")
+            lines.any { it.startsWith("NO DATA") } -> NoDataException(command)
+            else -> AdapterErrorException(command, lines.joinToString(" / "))
+        }
+
+        /**
+         * A positive reply to [request]: service + 0x40, and for modes 01, 02 and 09 the same PID.
+         * Checking the PID also catches a reply that belongs to a different request.
+         */
+        fun EcuResponse.isPositiveFor(vararg request: Int): Boolean {
+            if (data.firstOrNull() != request[0] + 0x40) return false
+            return when (request[0]) {
+                0x01, 0x02, 0x09 -> request.size < 2 || data.getOrNull(1) == request[1]
+                0x22 -> request.size < 3 || (data.getOrNull(1) == request[1] && data.getOrNull(2) == request[2])
+                else -> true
+            }
+        }
+    }
+}

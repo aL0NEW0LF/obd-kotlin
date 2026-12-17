@@ -1,0 +1,71 @@
+# OBD library for ELM327 adapters (Kotlin)
+
+> Work in progress, `0.1.0-SNAPSHOT`, not published yet. Tested against the built-in simulator;
+> real-car testing is next. Maven group and package: `io.github.aL0NEW0LF.obd`.
+
+A Kotlin library for talking to cars through ELM327-compatible OBD-II adapters (Bluetooth, Wi-Fi,
+USB), built for coroutines and for the quirks of cheap clone adapters.
+
+| Module | What it contains |
+|---|---|
+| `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding. Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
+| `obd-android` | `BluetoothConnector`: Bluetooth Classic (SPP) transport for Android. |
+| `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. |
+
+## Quick start
+
+```kotlin
+val transport = BluetoothConnector(bluetoothAdapter).connect("00:1D:A5:68:98:8B")
+// or, without a car: val transport = SimulatedElm327(DemoScenario.IBIZA_RUNNING)
+
+ObdClient(transport).use { client ->
+    val info = client.connect { step -> println(step) }  // "Resetting adapter…", …
+    println("${info.adapterVersion}, ${info.protocol}, VIN ${info.vin}")
+
+    val rpm = client.readPid(0x0C)                        // PidValue(name = "Engine speed", text = "812", unit = "rpm")
+    val codes = client.readTroubleCodes()                 // stored, pending, permanent
+    val readiness = client.readReadiness()                // emissions monitors, MIL
+    val frame = client.readFreezeFrame()                  // engine values when the fault was set
+    codes.stored.forEach { println(DtcDescriptions.describe(it)) }
+}
+```
+
+## What it does differently
+
+- **Cancellation-safe.** Once a request is on the wire, its reply is always read to the `>` prompt,
+  even if the caller is cancelled (e.g. a screen closes). Otherwise every later reply is shifted by
+  one: the classic "my RPM shows the coolant temperature" bug.
+- **Several ECUs.** Headers are on (`ATH1`), so replies from the engine, gearbox, ABS… are kept apart
+  per ECU address, and CAN multi-frame (ISO-TP) messages are reassembled per ECU. Padding bytes and
+  "response pending" (`7F xx 78`) replies are handled.
+- **Clone-friendly.** Tolerates adapters that reject AT commands, send NUL bytes, split replies
+  across packets or ignore `ATH1`. Tries CAN 11-bit / 500 kbps first (most cars from about 2008),
+  then the automatic search.
+- **Locale-independent.** Values are decoded to numbers (`PidValue.value`) and formatted with a `.`
+  separator, whatever the phone's language.
+- **Read-only by default.** Requests that change the car's state (clearing codes, mode 08, UDS
+  writes, routines, resets, security access) throw `WriteNotAllowedException` unless
+  `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way.
+- **Low-level access** when you need it: `client.request(0x22, 0xF1, 0x90)` returns each ECU's
+  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines.
+
+## Protocol support
+
+| Protocol | Status |
+|---|---|
+| ISO 15765-4 CAN (11 / 29 bit, 250 / 500 kbps) | Implemented and tested with the simulator |
+| ISO 9141-2, ISO 14230-4 KWP, SAE J1850 | Parser implemented and unit-tested; not yet tested on a real car |
+
+## Privacy
+
+The library never sends anything anywhere. Be careful with logs: the VIN is personal data in the EU.
+When reporting adapter problems, please redact your VIN.
+
+## Standards
+
+Formulas and encodings follow SAE J1979 / ISO 15031-5 and the ELM327 datasheet. No text or tables
+from those documents are copied; fault code descriptions are written in this library's own words.
+
+## License
+
+[Apache License 2.0](LICENSE)

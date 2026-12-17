@@ -1,0 +1,4 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Window theme only; the UI itself is themed in Compose (ui/theme/Theme.kt). -->
+    <style name="Theme.CarScanner" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>

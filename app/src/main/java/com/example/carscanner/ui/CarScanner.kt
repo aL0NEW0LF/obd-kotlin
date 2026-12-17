@@ -1,0 +1,583 @@
+package com.example.carscanner.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Application
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
+import com.example.carscanner.obd.DASHBOARD_PIDS
+import com.example.carscanner.obd.LivePid
+import com.example.carscanner.trip.TripCsv
+import com.example.carscanner.trip.TripRecorder
+import com.example.carscanner.trip.TripRecordingService
+import com.example.carscanner.trip.TripStore
+import com.example.carscanner.trip.TripSummary
+import com.example.carscanner.ui.chart.Sample
+import io.github.aL0NEW0LF.obd.AdapterInfo
+import io.github.aL0NEW0LF.obd.ConnectionLostException
+import io.github.aL0NEW0LF.obd.EcuNotRespondingException
+import io.github.aL0NEW0LF.obd.FreezeFrame
+import io.github.aL0NEW0LF.obd.ObdClient
+import io.github.aL0NEW0LF.obd.ObdException
+import io.github.aL0NEW0LF.obd.ObdOptions
+import io.github.aL0NEW0LF.obd.ObdTransport
+import io.github.aL0NEW0LF.obd.PidValue
+import io.github.aL0NEW0LF.obd.Readiness
+import io.github.aL0NEW0LF.obd.TroubleCodes
+import io.github.aL0NEW0LF.obd.android.BluetoothConnector
+import io.github.aL0NEW0LF.obd.simulator.DemoScenario
+import io.github.aL0NEW0LF.obd.simulator.SimulatedElm327
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.time.OffsetDateTime
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+
+/** How much live history is kept per value (the longest chart window). */
+const val HISTORY_WINDOW_MS = 120_000L
+
+/** PID 1F, run time since engine start: shown as hh:mm:ss, recorded in seconds. */
+private const val RUN_TIME_PID = 0x1F
+
+data class PairedDevice(val name: String, val address: String) {
+    /** Heuristic so the adapter shows first in the list. */
+    val likelyObd: Boolean
+        get() = OBD_NAME_HINTS.any { name.contains(it, ignoreCase = true) }
+
+    private companion object {
+        val OBD_NAME_HINTS = listOf("OBD", "ELM", "V-LINK", "VLINK", "VGATE", "KONNWEI")
+    }
+}
+
+sealed interface ConnectionState {
+    data object Disconnected : ConnectionState
+    data class Connecting(val deviceName: String, val step: String) : ConnectionState
+    data class Connected(val deviceName: String, val info: AdapterInfo) : ConnectionState
+    data class Failed(val message: String) : ConnectionState
+}
+
+data class LiveReading(val value: String, val unit: String, val available: Boolean = true)
+
+data class DtcState(
+    val loading: Boolean = false,
+    val report: TroubleCodes? = null,
+    /** Null if the ECU doesn't support mode 02. */
+    val freezeFrame: FreezeFrame? = null,
+    /** Null if the ECU didn't answer PID 01. */
+    val readiness: Readiness? = null,
+    val message: String? = null,
+)
+
+data class ConsoleLine(val text: String, val kind: Kind) {
+    enum class Kind { Sent, Reply, Error }
+}
+
+data class UiState(
+    val bluetoothSupported: Boolean = true,
+    val bluetoothEnabled: Boolean = false,
+    val permissionGranted: Boolean = false,
+    val pairedDevices: List<PairedDevice> = emptyList(),
+    val connection: ConnectionState = ConnectionState.Disconnected,
+    /** Supported dashboard PIDs in the user's order. */
+    val dashboardPids: List<LivePid> = emptyList(),
+    val live: Map<Int, LiveReading> = emptyMap(),
+    /** Last [HISTORY_WINDOW_MS] of numeric readings per PID, oldest first. */
+    val history: Map<Int, List<Sample>> = emptyMap(),
+    val dtc: DtcState = DtcState(),
+    val console: List<ConsoleLine> = emptyList(),
+    val consoleBusy: Boolean = false,
+    /** Non-null while a trip is being recorded. */
+    val recording: RecordingState? = null,
+    val trips: List<TripSummary> = emptyList(),
+    /** One-shot message for the Trips screen (export done/failed…). */
+    val tripMessage: String? = null,
+    /** Dashboard PIDs the user switched off (persisted). */
+    val hiddenPids: Set<Int> = emptySet(),
+    /** Show RPM and speed as round gauges instead of tiles (persisted). */
+    val roundGauges: Boolean = true,
+    /** How long the last polling round took, i.e. how often each value refreshes. */
+    val roundMs: Long? = null,
+) {
+    /** Supported dashboard PIDs the user chose to show, in display order. */
+    val visiblePids: List<LivePid>
+        get() = dashboardPids.filter { it.pid !in hiddenPids }
+}
+
+data class RecordingState(val fileName: String, val startedAtElapsedMs: Long, val rows: Int)
+
+/**
+ * The adapter connection, live polling, trip recording and diagnostics.
+ *
+ * Application-scoped (see [com.example.carscanner.CarScannerApplication]) rather than a ViewModel,
+ * so a trip keeps recording when the activity goes away. [CarScannerViewModel] attaches the UI.
+ */
+class CarScanner(private val app: Application) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val bluetoothAdapter = app.getSystemService(BluetoothManager::class.java)?.adapter
+    private val bluetooth = bluetoothAdapter?.let { BluetoothConnector(it) }
+
+    private var transport: ObdTransport? = null
+    private var session: ObdClient? = null
+    private var connectJob: Job? = null
+    private var pollJob: Job? = null
+
+    /** Polling runs while the Live tab is visible OR a trip is being recorded. */
+    private var dashboardVisible = false
+    /** Number of attached UIs (activities); when 0 and not recording, the adapter is released. */
+    private var attachedUis = 0
+    private val tripStore = TripStore(File(app.filesDir, "trips"))
+    private var recorder: TripRecorder? = null
+    /** PIDs written to the trip being recorded; polled even when hidden or off-screen. */
+    private var recordedPids: Set<Int> = emptySet()
+    private val prefs = DashboardPrefs(app)
+
+    private val _state = MutableStateFlow(
+        UiState(
+            bluetoothSupported = bluetoothAdapter != null,
+            hiddenPids = prefs.hiddenPids,
+            roundGauges = prefs.roundGauges,
+        ),
+    )
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        refreshTrips()
+    }
+
+    // ---- UI attachment ----
+
+    fun onUiAttached() {
+        attachedUis++
+    }
+
+    /** The activity is finishing (e.g. swiped away). A recording trip keeps the connection alive. */
+    fun onUiDetached() {
+        attachedUis = (attachedUis - 1).coerceAtLeast(0)
+        if (attachedUis == 0 && recorder == null) disconnect()
+    }
+
+    // ---- Connection ----
+
+    private fun hasConnectPermission(): Boolean =
+        ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Re-reads permission, adapter on/off state and the list of paired devices. */
+    @SuppressLint("MissingPermission") // checked via hasConnectPermission()
+    fun refreshBluetooth() {
+        val adapter = bluetoothAdapter ?: return
+        val granted = hasConnectPermission()
+        val enabled = adapter.isEnabled
+        val devices = if (granted && enabled) {
+            adapter.bondedDevices.orEmpty()
+                .map { PairedDevice(name = it.name ?: it.address, address = it.address) }
+                .sortedWith(compareByDescending<PairedDevice> { it.likelyObd }.thenBy { it.name })
+        } else {
+            emptyList()
+        }
+        _state.update {
+            it.copy(bluetoothEnabled = enabled, permissionGranted = granted, pairedDevices = devices)
+        }
+    }
+
+    @SuppressLint("MissingPermission") // checked via hasConnectPermission()
+    fun connectBluetooth(device: PairedDevice) {
+        val bluetooth = bluetooth ?: return
+        if (!hasConnectPermission()) return
+        connect(device.name) { bluetooth.connect(device.address) }
+    }
+
+    /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
+    fun connectDemo(scenario: DemoScenario) {
+        connect(scenario.displayName) { SimulatedElm327(scenario) }
+    }
+
+    private fun connect(name: String, open: suspend () -> ObdTransport) {
+        if (connectJob?.isActive == true || session != null) return
+
+        connectJob = scope.launch {
+            setConnection(ConnectionState.Connecting(name, "Opening connection…"))
+            try {
+                val newTransport = open().also { transport = it }
+                // Clearing codes is allowed: the Codes tab asks for confirmation first.
+                val newSession = ObdClient(newTransport, ObdOptions(allowWrites = true))
+                val info = newSession.connect { step ->
+                    setConnection(ConnectionState.Connecting(name, step))
+                }
+                session = newSession
+                _state.update {
+                    it.copy(
+                        connection = ConnectionState.Connected(name, info),
+                        dashboardPids = inUserOrder(DASHBOARD_PIDS.filter { pid -> pid.pid in info.supportedPids }),
+                        live = emptyMap(),
+                        history = emptyMap(),
+                        roundMs = null,
+                        dtc = DtcState(),
+                        console = emptyList(),
+                    )
+                }
+            } catch (e: CancellationException) {
+                closeLink()
+                throw e
+            } catch (e: Exception) {
+                closeLink()
+                setConnection(ConnectionState.Failed(connectErrorMessage(name, e)))
+            }
+        }
+    }
+
+    fun disconnect() {
+        connectJob?.cancel()
+        finishRecording()
+        cancelPolling()
+        session = null
+        closeLink()
+        setConnection(ConnectionState.Disconnected)
+    }
+
+    // ---- Live data ----
+
+    /** Called by the Live screen when it is visible and the app is in the foreground. */
+    fun startPolling() {
+        dashboardVisible = true
+        ensurePolling()
+    }
+
+    /** Called when the Live screen leaves or the app goes to the background; a recording keeps polling. */
+    fun stopPolling() {
+        dashboardVisible = false
+        if (recorder == null) cancelPolling()
+    }
+
+    // ---- Dashboard layout ----
+
+    fun setPidVisible(pid: Int, visible: Boolean) {
+        val hidden = if (visible) _state.value.hiddenPids - pid else _state.value.hiddenPids + pid
+        prefs.hiddenPids = hidden
+        _state.update {
+            it.copy(
+                hiddenPids = hidden,
+                // Drop the last reading so a value shown again doesn't display a stale number.
+                live = if (visible || pid in recordedPids) it.live else it.live - pid,
+            )
+        }
+    }
+
+    fun showAllPids() {
+        prefs.hiddenPids = emptySet()
+        _state.update { it.copy(hiddenPids = emptySet()) }
+    }
+
+    fun setRoundGauges(enabled: Boolean) {
+        prefs.roundGauges = enabled
+        _state.update { it.copy(roundGauges = enabled) }
+    }
+
+    /** Drag-to-reorder: puts [fromPid] where [toPid] is. Persisted, also used as poll/CSV order. */
+    fun movePid(fromPid: Int, toPid: Int) {
+        val pids = _state.value.dashboardPids
+        val from = pids.indexOfFirst { it.pid == fromPid }
+        val to = pids.indexOfFirst { it.pid == toPid }
+        if (from < 0 || to < 0 || from == to) return
+        val reordered = pids.toMutableList().apply { add(to, removeAt(from)) }
+        // Keep the position of PIDs this car doesn't support (another car may), after the known ones.
+        val others = prefs.pidOrder.filter { saved -> reordered.none { it.pid == saved } }
+        prefs.pidOrder = reordered.map { it.pid } + others
+        _state.update { it.copy(dashboardPids = reordered) }
+    }
+
+    /** Sorts by the saved order; PIDs never arranged keep their default position, at the end. */
+    private fun inUserOrder(pids: List<LivePid>): List<LivePid> {
+        val order = prefs.pidOrder
+        return pids.sortedBy { pid -> order.indexOf(pid.pid).takeIf { it >= 0 } ?: (order.size + DASHBOARD_PIDS.indexOf(pid)) }
+    }
+
+    /** Visible values while the Live tab is open, plus whatever the current trip records. */
+    private fun pidsToPoll(): List<LivePid> = _state.value.dashboardPids.filter { shouldPoll(it.pid) }
+
+    private fun shouldPoll(pid: Int): Boolean =
+        (dashboardVisible && pid !in _state.value.hiddenPids) || pid in recordedPids
+
+    private fun ensurePolling() {
+        val session = session ?: return
+        if (pollJob?.isActive == true) return
+        if (_state.value.dashboardPids.isEmpty()) return
+
+        pollJob = scope.launch {
+            try {
+                while (isActive) {
+                    // Re-read every round so showing/hiding a value takes effect immediately.
+                    val pids = pidsToPoll()
+                    if (pids.isEmpty()) {
+                        delay(250.milliseconds)
+                        continue
+                    }
+                    val roundStart = SystemClock.elapsedRealtime()
+                    val round = HashMap<Int, String?>(pids.size)
+                    for (pid in pids) {
+                        // The user may hide a value while a round is running.
+                        if (!shouldPoll(pid.pid)) continue
+                        val value: PidValue? = try {
+                            session.readPid(pid.pid)
+                        } catch (e: ConnectionLostException) {
+                            throw e
+                        } catch (_: ObdException) {
+                            null // NO DATA / garbled clone reply: show a placeholder and keep polling.
+                        }
+                        // …or during the read itself (both run on the main thread, so this check is reliable).
+                        if (!shouldPoll(pid.pid)) continue
+                        val reading = value?.let(::liveReading) ?: LiveReading("—", "", available = false)
+                        val sample = value?.value?.let { Sample(SystemClock.elapsedRealtime(), it.toFloat()) }
+                        _state.update {
+                            it.copy(
+                                live = it.live + (pid.pid to reading),
+                                history = if (sample != null) it.history.withSample(pid.pid, sample) else it.history,
+                            )
+                        }
+                        // The CSV gets the plain number (seconds for the run time, not hh:mm:ss).
+                        round[pid.pid] = value?.text
+                    }
+                    recordRound(round)
+                    val roundMs = SystemClock.elapsedRealtime() - roundStart
+                    _state.update { it.copy(roundMs = roundMs) }
+                }
+            } catch (_: ConnectionLostException) {
+                onConnectionLost()
+            }
+        }
+    }
+
+    private fun cancelPolling() {
+        pollJob?.cancel()
+        pollJob = null
+    }
+
+    // ---- Trip recording ----
+
+    private var recordingStartedAt = 0L
+    private var startingRecording = false
+
+    /** Call from a user action (the foreground service can only be started from the foreground). */
+    fun startRecording() {
+        if (session == null || recorder != null || startingRecording) return
+        // The trip records what is on screen when it starts.
+        val pids = _state.value.visiblePids
+        if (pids.isEmpty()) return
+        startingRecording = true
+
+        scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) { tripStore.newTripFile() }
+                val newRecorder = withContext(Dispatchers.IO) { TripRecorder(file, TripCsv.columnsFor(pids)) }
+                if (session == null) { // disconnected meanwhile
+                    newRecorder.close()
+                    return@launch
+                }
+                recorder = newRecorder
+                recordedPids = pids.map { it.pid }.toSet()
+                recordingStartedAt = SystemClock.elapsedRealtime()
+                _state.update {
+                    it.copy(recording = RecordingState(file.name, recordingStartedAt, rows = 0))
+                }
+                // Keeps recording with the screen off or another app in front.
+                TripRecordingService.start(app)
+                ensurePolling()
+            } catch (e: IOException) {
+                _state.update { it.copy(tripMessage = "Couldn't start recording: ${e.message}") }
+            } finally {
+                startingRecording = false
+            }
+        }
+    }
+
+    fun stopRecording() {
+        finishRecording()
+        if (!dashboardVisible) cancelPolling()
+    }
+
+    private suspend fun recordRound(values: Map<Int, String?>) {
+        val active = recorder ?: return
+        val elapsed = SystemClock.elapsedRealtime() - recordingStartedAt
+        try {
+            withContext(Dispatchers.IO) { active.writeRow(OffsetDateTime.now(), elapsed, values) }
+        } catch (e: IOException) {
+            finishRecording(problem = "Recording stopped: ${e.message}")
+            return
+        }
+        _state.update { state -> state.copy(recording = state.recording?.copy(rows = active.rows)) }
+    }
+
+    /** [problem] is set when the recording ended on its own; the driver gets a notification. */
+    private fun finishRecording(problem: String? = null) {
+        val active = recorder ?: return
+        recorder = null
+        recordedPids = emptySet()
+        active.close()
+        TripRecordingService.stop(app)
+        if (problem != null) TripRecordingService.notifyStopped(app, "$problem ${active.rows} rows were saved.")
+        _state.update { it.copy(recording = null, tripMessage = problem ?: it.tripMessage) }
+        refreshTrips()
+        // Recording was the only reason to stay connected (the app was closed meanwhile).
+        if (attachedUis == 0) disconnect()
+    }
+
+    // ---- Saved trips ----
+
+    fun refreshTrips() {
+        scope.launch {
+            val trips = withContext(Dispatchers.IO) { tripStore.list() }
+            _state.update { it.copy(trips = trips) }
+        }
+    }
+
+    fun deleteTrip(trip: TripSummary) {
+        scope.launch {
+            withContext(Dispatchers.IO) { tripStore.delete(trip.file) }
+            refreshTrips()
+        }
+    }
+
+    /** Copies a trip to a document the user picked with the system "Save as" dialog. */
+    fun exportTrip(trip: TripSummary, destination: Uri) {
+        scope.launch {
+            val message = try {
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.openOutputStream(destination)?.use { out ->
+                        trip.file.inputStream().use { it.copyTo(out) }
+                    } ?: throw IOException("Destination not writable")
+                }
+                "Trip saved."
+            } catch (e: IOException) {
+                "Couldn't save the trip: ${e.message}"
+            }
+            _state.update { it.copy(tripMessage = message) }
+        }
+    }
+
+    fun consumeTripMessage() {
+        _state.update { it.copy(tripMessage = null) }
+    }
+
+    // ---- Diagnostics: fault codes, freeze frame, readiness ----
+
+    fun readTroubleCodes() = launchDtcAction { session ->
+        readDiagnostics(session, message = null)
+    }
+
+    fun clearTroubleCodes() = launchDtcAction { session ->
+        session.clearTroubleCodes()
+        readDiagnostics(session, message = "Fault codes cleared. The readiness monitors are reset too.")
+    }
+
+    private suspend fun readDiagnostics(session: ObdClient, message: String?) = DtcState(
+        report = session.readTroubleCodes(),
+        freezeFrame = session.readFreezeFrame(),
+        readiness = session.readReadiness(),
+        message = message,
+    )
+
+    private fun launchDtcAction(action: suspend (ObdClient) -> DtcState) {
+        val session = session ?: return
+        if (_state.value.dtc.loading) return
+        scope.launch {
+            _state.update { it.copy(dtc = it.dtc.copy(loading = true, message = null)) }
+            val result = try {
+                action(session)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ConnectionLostException) {
+                onConnectionLost()
+                DtcState(message = "Connection lost.")
+            } catch (e: ObdException) {
+                _state.value.dtc.copy(loading = false, message = "The car refused the request: ${e.message}")
+            }
+            _state.update { it.copy(dtc = result) }
+        }
+    }
+
+    // ---- Console ----
+
+    fun sendRaw(text: String) {
+        val session = session ?: return
+        val command = text.trim().uppercase()
+        if (command.isEmpty() || _state.value.consoleBusy) return
+
+        scope.launch {
+            appendConsole(ConsoleLine("> $command", ConsoleLine.Kind.Sent), busy = true)
+            val line = try {
+                ConsoleLine(session.sendRaw(command).ifBlank { "(empty reply)" }, ConsoleLine.Kind.Reply)
+            } catch (e: ConnectionLostException) {
+                onConnectionLost()
+                ConsoleLine("Connection lost: ${e.message}", ConsoleLine.Kind.Error)
+            } catch (e: ObdException) {
+                ConsoleLine(e.message ?: e.toString(), ConsoleLine.Kind.Error)
+            } catch (e: IllegalArgumentException) {
+                ConsoleLine(e.message ?: e.toString(), ConsoleLine.Kind.Error)
+            }
+            appendConsole(line, busy = false)
+        }
+    }
+
+    private fun appendConsole(line: ConsoleLine, busy: Boolean) {
+        _state.update { it.copy(console = (it.console + line).takeLast(500), consoleBusy = busy) }
+    }
+
+    // ---- Helpers ----
+
+    private fun onConnectionLost() {
+        finishRecording(problem = "The connection to the adapter was lost.")
+        cancelPolling()
+        session = null
+        closeLink()
+        setConnection(ConnectionState.Failed("Connection to the adapter was lost."))
+    }
+
+    private fun Map<Int, List<Sample>>.withSample(pid: Int, sample: Sample): Map<Int, List<Sample>> {
+        val cutoff = sample.timeMs - HISTORY_WINDOW_MS
+        val samples = (this[pid].orEmpty() + sample).dropWhile { it.timeMs < cutoff }
+        return this + (pid to samples)
+    }
+
+    private fun closeLink() {
+        transport?.close()
+        transport = null
+    }
+
+    private fun setConnection(connection: ConnectionState) {
+        _state.update { it.copy(connection = connection) }
+    }
+
+    private fun connectErrorMessage(deviceName: String, e: Exception): String = when (e) {
+        is EcuNotRespondingException ->
+            "The adapter works, but the car didn't answer. Turn the ignition ON (or start the engine) and retry."
+        is IOException, is ConnectionLostException ->
+            "Couldn't connect to $deviceName. Check that it is plugged in, the ignition is ON, " +
+                "and no other app is connected to it."
+        else -> "Connection failed: ${e.message ?: e.javaClass.simpleName}"
+    }
+}
+
+/** Display text: the library's value, except the run time shown as hh:mm:ss. */
+internal fun liveReading(value: PidValue): LiveReading {
+    if (value.pid != RUN_TIME_PID) return LiveReading(value.text, value.unit)
+    val seconds = value.value?.toLong() ?: 0L
+    val text = "%02d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    return LiveReading(text, "")
+}

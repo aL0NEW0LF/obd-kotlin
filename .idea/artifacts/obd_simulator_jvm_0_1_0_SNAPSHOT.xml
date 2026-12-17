@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="obd-simulator-jvm-0.1.0-SNAPSHOT">
+    <output-path>$PROJECT_DIR$/obd/simulator/build/libs</output-path>
+    <root id="archive" name="obd-simulator-jvm-0.1.0-SNAPSHOT.jar">
+      <element id="module-output" name="car_scanner.obd-simulator.jvmMain" />
+    </root>
+  </artifact>
+</component>
