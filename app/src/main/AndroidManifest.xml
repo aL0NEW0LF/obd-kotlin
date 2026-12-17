@@ -2,9 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Classic Bluetooth (SPP) to talk to the ELM327 adapter. We only use already-paired
-         devices, so BLUETOOTH_SCAN is not needed. -->
+    <!-- Bluetooth to talk to the ELM327 adapter. Classic (SPP) adapters are paired in the system
+         settings and only need BLUETOOTH_CONNECT. Bluetooth LE adapters are found with a scan:
+         BLUETOOTH_SCAN, used only to find the adapter, never to derive location. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
 
     <!-- Background trip recording: a foreground service keeps the Bluetooth link alive with the
          screen off, and its notification shows the recording with a Stop button. -->
@@ -15,6 +19,10 @@
     <uses-feature
         android:name="android.hardware.bluetooth"
         android:required="true" />
+    <!-- BLE adapters are optional: Classic adapters work without it. -->
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
 
     <application
         android:name=".CarScannerApplication"

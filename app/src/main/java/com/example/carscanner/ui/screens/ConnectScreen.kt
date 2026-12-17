@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.al0new0lf.obd.simulator.DemoScenario
+import com.example.carscanner.ui.BleAdapter
 import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.PairedDevice
 import com.example.carscanner.ui.UiState
@@ -42,22 +45,34 @@ fun ConnectScreen(
     state: UiState,
     onRefresh: () -> Unit,
     onConnect: (PairedDevice) -> Unit,
+    onStartBleScan: () -> Unit,
+    onStopBleScan: () -> Unit,
+    onConnectBle: (BleAdapter) -> Unit,
     onConnectDemo: (DemoScenario) -> Unit,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val bluetoothPermissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { onRefresh() }
+    // Asked when the user taps Scan without the scan permission (e.g. granted CONNECT in an older version).
+    val scanPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        onRefresh()
+        if (granted[Manifest.permission.BLUETOOTH_SCAN] == true) onStartBleScan()
+    }
     val enableBluetoothLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { onRefresh() }
 
     // Refresh when coming back from the system Bluetooth settings (e.g. after pairing).
+    // A scan is only useful while this screen is visible.
     LifecycleResumeEffect(Unit) {
         onRefresh()
-        onPauseOrDispose { }
+        onPauseOrDispose { onStopBleScan() }
     }
 
     val connecting = state.connection is ConnectionState.Connecting
@@ -79,7 +94,7 @@ fun ConnectScreen(
             !state.permissionGranted -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Bluetooth permission is needed to talk to the ELM327 adapter.")
-                    Button(onClick = { permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) {
+                    Button(onClick = { permissionLauncher.launch(bluetoothPermissions) }) {
                         Text("Grant Bluetooth permission")
                     }
                 }
@@ -118,6 +133,15 @@ fun ConnectScreen(
                         Text(device.name)
                     }
                 }
+                bleSection(
+                    state = state,
+                    enabled = !connecting,
+                    onScan = {
+                        if (state.scanPermissionGranted) onStartBleScan() else scanPermissionLauncher.launch(bluetoothPermissions)
+                    },
+                    onStopScan = onStopBleScan,
+                    onConnect = onConnectBle,
+                )
             }
         }
 
@@ -135,6 +159,47 @@ fun ConnectScreen(
             ) {
                 Text(scenario.displayName)
             }
+        }
+    }
+}
+
+/** Bluetooth LE adapters: not paired in the settings, found with a scan instead. */
+private fun LazyListScope.bleSection(
+    state: UiState,
+    enabled: Boolean,
+    onScan: () -> Unit,
+    onStopScan: () -> Unit,
+    onConnect: (BleAdapter) -> Unit,
+) {
+    item {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Text(
+                "Bluetooth LE adapters",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.bleScanning) {
+                OutlinedButton(onClick = onStopScan) { Text("Stop") }
+            } else {
+                OutlinedButton(onClick = onScan, enabled = enabled) { Text("Scan") }
+            }
+        }
+    }
+    if (state.bleScanning) {
+        item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+    }
+    state.bleMessage?.let { message -> item { Text(message) } }
+    items(state.bleDevices, key = { "ble-${it.address}" }) { device ->
+        val details = listOfNotNull(
+            device.address,
+            "${device.rssi} dBm",
+            "likely OBD adapter".takeIf { device.likelyObd },
+        ).joinToString(" · ")
+        ListItem(
+            supportingContent = { Text(details) },
+            modifier = Modifier.clickable(enabled = enabled) { onConnect(device) },
+        ) {
+            Text(device.name)
         }
     }
 }
@@ -196,6 +261,11 @@ private fun SetupInstructions() {
             Text("2. Turn the ignition ON (engine running is fine).")
             Text("3. Pair the adapter in Bluetooth settings. It's usually called \"OBDII\", PIN 1234 or 0000.")
             Text("4. Pick it from the list below.")
+            Text(
+                "Bluetooth LE adapters (often sold as iPhone-compatible) don't pair: skip step 3 and use " +
+                    "\"Scan\" under Bluetooth LE adapters.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

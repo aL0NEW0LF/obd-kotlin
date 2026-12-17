@@ -27,6 +27,8 @@ import io.github.al0new0lf.obd.ObdTransport
 import io.github.al0new0lf.obd.PidValue
 import io.github.al0new0lf.obd.Readiness
 import io.github.al0new0lf.obd.TroubleCodes
+import io.github.al0new0lf.obd.android.BleConnector
+import io.github.al0new0lf.obd.android.BleScanner
 import io.github.al0new0lf.obd.android.BluetoothConnector
 import io.github.al0new0lf.obd.simulator.DemoScenario
 import io.github.al0new0lf.obd.simulator.SimulatedElm327
@@ -42,11 +44,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.time.OffsetDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** How much live history is kept per value (the longest chart window). */
 const val HISTORY_WINDOW_MS = 120_000L
@@ -54,15 +58,26 @@ const val HISTORY_WINDOW_MS = 120_000L
 /** PID 1F, run time since engine start: shown as hh:mm:ss, recorded in seconds. */
 private const val RUN_TIME_PID = 0x1F
 
-data class PairedDevice(val name: String, val address: String) {
-    /** Heuristic so the adapter shows first in the list. */
-    val likelyObd: Boolean
-        get() = OBD_NAME_HINTS.any { name.contains(it, ignoreCase = true) }
+/** How long a Bluetooth LE scan runs before stopping by itself. */
+private val BLE_SCAN_DURATION = 15.seconds
 
-    private companion object {
-        val OBD_NAME_HINTS = listOf("OBD", "ELM", "V-LINK", "VLINK", "VGATE", "KONNWEI")
-    }
+private val OBD_NAME_HINTS = listOf("OBD", "ELM", "V-LINK", "VLINK", "VGATE", "ICAR", "VEEPEAK", "KONNWEI")
+
+/** Heuristic so the adapter shows first in device lists. */
+private fun looksLikeObdAdapter(name: String): Boolean = OBD_NAME_HINTS.any { name.contains(it, ignoreCase = true) }
+
+/** A Bluetooth Classic device paired in the system settings. */
+data class PairedDevice(val name: String, val address: String) {
+    val likelyObd: Boolean get() = looksLikeObdAdapter(name)
 }
+
+/** A Bluetooth LE device found by a scan (BLE adapters aren't paired in the settings). */
+data class BleAdapter(val name: String, val address: String, val rssi: Int) {
+    val likelyObd: Boolean get() = looksLikeObdAdapter(name)
+}
+
+/** A BLE connection attempt failed; the cause's message says at which step. */
+private class BleConnectException(cause: IOException) : IOException(cause.message, cause)
 
 sealed interface ConnectionState {
     data object Disconnected : ConnectionState
@@ -92,6 +107,13 @@ data class UiState(
     val bluetoothEnabled: Boolean = false,
     val permissionGranted: Boolean = false,
     val pairedDevices: List<PairedDevice> = emptyList(),
+    /** BLUETOOTH_SCAN, needed only to find Bluetooth LE adapters. */
+    val scanPermissionGranted: Boolean = false,
+    val bleScanning: Boolean = false,
+    /** Named BLE devices from the last scan, likely adapters first, then nearest first. */
+    val bleDevices: List<BleAdapter> = emptyList(),
+    /** Outcome of the last scan when there is nothing to list (no device found, scan failed). */
+    val bleMessage: String? = null,
     val connection: ConnectionState = ConnectionState.Disconnected,
     /** Supported dashboard PIDs in the user's order. */
     val dashboardPids: List<LivePid> = emptyList(),
@@ -132,6 +154,9 @@ class CarScanner(private val app: Application) {
 
     private val bluetoothAdapter = app.getSystemService(BluetoothManager::class.java)?.adapter
     private val bluetooth = bluetoothAdapter?.let { BluetoothConnector(it) }
+    private val bleScanner = BleScanner(app)
+    private val bleConnector = BleConnector(app)
+    private var scanJob: Job? = null
 
     private var transport: ObdTransport? = null
     private var session: ObdClient? = null
@@ -170,14 +195,18 @@ class CarScanner(private val app: Application) {
     /** The activity is finishing (e.g. swiped away). A recording trip keeps the connection alive. */
     fun onUiDetached() {
         attachedUis = (attachedUis - 1).coerceAtLeast(0)
+        if (attachedUis == 0) stopBleScan()
         if (attachedUis == 0 && recorder == null) disconnect()
     }
 
     // ---- Connection ----
 
-    private fun hasConnectPermission(): Boolean =
-        ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT) ==
-            PackageManager.PERMISSION_GRANTED
+    private fun hasConnectPermission(): Boolean = hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
+
+    private fun hasScanPermission(): Boolean = hasPermission(Manifest.permission.BLUETOOTH_SCAN)
+
+    private fun hasPermission(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(app, permission) == PackageManager.PERMISSION_GRANTED
 
     /** Re-reads permission, adapter on/off state and the list of paired devices. */
     @SuppressLint("MissingPermission") // checked via hasConnectPermission()
@@ -193,8 +222,51 @@ class CarScanner(private val app: Application) {
             emptyList()
         }
         _state.update {
-            it.copy(bluetoothEnabled = enabled, permissionGranted = granted, pairedDevices = devices)
+            it.copy(
+                bluetoothEnabled = enabled,
+                permissionGranted = granted,
+                pairedDevices = devices,
+                scanPermissionGranted = hasScanPermission(),
+            )
         }
+    }
+
+    /** Looks for Bluetooth LE adapters for [BLE_SCAN_DURATION]; results go to [UiState.bleDevices]. */
+    @SuppressLint("MissingPermission") // checked via hasScanPermission()
+    fun startBleScan() {
+        if (!hasScanPermission() || scanJob?.isActive == true) return
+        _state.update { it.copy(bleScanning = true, bleDevices = emptyList(), bleMessage = null) }
+        scanJob = scope.launch {
+            val found = LinkedHashMap<String, BleAdapter>()
+            try {
+                withTimeoutOrNull(BLE_SCAN_DURATION) {
+                    bleScanner.scan().collect { device ->
+                        // Nameless advertisers are beacons, headphones' second radio, etc.
+                        val name = device.name ?: return@collect
+                        found[device.address] = BleAdapter(name, device.address, device.rssi)
+                        val sorted = found.values.sortedWith(
+                            compareByDescending<BleAdapter> { it.likelyObd }.thenByDescending { it.rssi },
+                        )
+                        _state.update { it.copy(bleDevices = sorted) }
+                    }
+                }
+                if (found.isEmpty()) {
+                    _state.update {
+                        it.copy(bleMessage = "No Bluetooth LE adapter found. Check it's plugged in and the ignition is on.")
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(bleMessage = "Scan failed: ${e.message ?: e.javaClass.simpleName}") }
+            } finally {
+                _state.update { it.copy(bleScanning = false) }
+            }
+        }
+    }
+
+    fun stopBleScan() {
+        scanJob?.cancel()
     }
 
     @SuppressLint("MissingPermission") // checked via hasConnectPermission()
@@ -202,6 +274,20 @@ class CarScanner(private val app: Application) {
         val bluetooth = bluetooth ?: return
         if (!hasConnectPermission()) return
         connect(device.name) { bluetooth.connect(device.address) }
+    }
+
+    @SuppressLint("MissingPermission") // checked via hasConnectPermission()
+    fun connectBle(device: BleAdapter) {
+        if (!hasConnectPermission()) return
+        // A running scan slows the connection down on many phones.
+        stopBleScan()
+        connect(device.name) {
+            try {
+                bleConnector.connect(device.address)
+            } catch (e: IOException) {
+                throw BleConnectException(e)
+            }
+        }
     }
 
     /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
@@ -567,6 +653,9 @@ class CarScanner(private val app: Application) {
     private fun connectErrorMessage(deviceName: String, e: Exception): String = when (e) {
         is EcuNotRespondingException ->
             "The adapter works, but the car didn't answer. Turn the ignition ON (or start the engine) and retry."
+        is BleConnectException ->
+            "Couldn't connect to $deviceName over Bluetooth LE: ${e.message}. Check that it is plugged in, " +
+                "the ignition is ON, and no other app is connected to it."
         is IOException, is ConnectionLostException ->
             "Couldn't connect to $deviceName. Check that it is plugged in, the ignition is ON, " +
                 "and no other app is connected to it."
