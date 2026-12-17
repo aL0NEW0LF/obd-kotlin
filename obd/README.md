@@ -8,7 +8,7 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 
 | Module | What it contains |
 |---|---|
-| `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding. Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
+| `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding, session recording and replay. Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
 | `obd-android` | Android transports: `BluetoothConnector` (Bluetooth Classic, SPP) and `BleConnector` + `BleScanner` (Bluetooth LE). |
 | `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. |
 
@@ -47,6 +47,40 @@ ObdClient(transport).use { client -> /* same as above */ }
 HM-10, the Vgate/OBDLink 128-bit service, 18F0). For anything else it picks a characteristic that
 can notify and write. Pass your own `BleProfile` list for adapters it doesn't recognise. Writes are
 sent in 20-byte chunks, so the default ATT MTU is enough.
+
+### Recording and replaying sessions
+
+`RecordingTransport` wraps any transport and logs every byte sent and received, with timings.
+The resulting `Transcript` saves as readable text. Attach it to an adapter report, or replay it with
+`ReplayTransport` to turn a real-car session into a test that needs no car:
+
+```kotlin
+val recorder = RecordingTransport(transport)
+ObdClient(recorder).use { client -> client.connect(); client.readTroubleCodes() }
+File("ibiza-2012.txt").writeText(recorder.transcript().withVinRedacted().encode())
+
+// Later, in a test:
+val replay = ReplayTransport(Transcript.parse(File("ibiza-2012.txt").readText()))
+ObdClient(replay).use { client ->
+    assertEquals("ISO 15765-4 (CAN 11/500)", client.connect().protocol)
+    assertEquals(listOf("P0301"), client.readTroubleCodes().stored)
+}
+```
+
+```text
+obd-transcript 1
+# TX: sent to the adapter. RX: received from it. Times in ms from the start.
+  0 TX "ATZ\r"
+602 RX "ATZ\r\rELM327 v2.1\r\r>"
+609 TX "ATE0\r"
+621 RX "ATE0\rOK\r\r>"
+```
+
+Replay is strict: the client must send exactly the recorded requests in order, or it throws
+`TranscriptMismatchException` (not an `ObdException`, so no fallback hides it). A replay can stop
+early: replaying only `connect()` from a longer session is fine. Each reply is readable as soon as
+the request before it is written. Pass `useRecordedTiming = true` to keep the recorded delays, e.g. to
+reproduce a timeout; in `runTest` they run in virtual time.
 
 ## What it does differently
 
@@ -99,7 +133,9 @@ on every push to `main` and on pull requests. The docs and the debug APK are upl
 ## Privacy
 
 The library never sends anything anywhere. Be careful with logs: the VIN is personal data in the EU.
-When reporting adapter problems, please redact your VIN.
+When reporting adapter problems, please redact your VIN. `Transcript.withVinRedacted()` does this for
+transcripts: it finds the VIN the car reported and masks it everywhere except the manufacturer code
+(`VSSXXXXXXXXXXXXXX`), keeping the transcript replayable.
 
 ## Standards
 

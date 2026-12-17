@@ -266,6 +266,24 @@ public final class io/github/al0new0lf/obd/ReadinessKt {
 	public static final fun encodeDtc (Ljava/lang/String;)Ljava/util/List;
 }
 
+public final class io/github/al0new0lf/obd/RecordingTransport : io/github/al0new0lf/obd/ObdTransport {
+	public fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;)V
+	public synthetic fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun read ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun transcript (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/ReplayTransport : io/github/al0new0lf/obd/ObdTransport {
+	public fun <init> (Lio/github/al0new0lf/obd/Transcript;ZLkotlin/time/TimeSource;)V
+	public synthetic fun <init> (Lio/github/al0new0lf/obd/Transcript;ZLkotlin/time/TimeSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public final fun isComplete ()Z
+	public fun read ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class io/github/al0new0lf/obd/StreamTransport : io/github/al0new0lf/obd/ObdTransport {
 	public synthetic fun <init> (Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -277,6 +295,57 @@ public final class io/github/al0new0lf/obd/StreamTransport : io/github/al0new0lf
 public final class io/github/al0new0lf/obd/SupportedPids {
 	public static final field INSTANCE Lio/github/al0new0lf/obd/SupportedPids;
 	public final fun decode (Ljava/util/List;I)Ljava/util/Set;
+}
+
+public final class io/github/al0new0lf/obd/Transcript {
+	public static final field Companion Lio/github/al0new0lf/obd/Transcript$Companion;
+	public static final field FORMAT_VERSION I
+	public fun <init> (Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/List;Ljava/util/Map;)Lio/github/al0new0lf/obd/Transcript;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/Transcript;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Lio/github/al0new0lf/obd/Transcript;
+	public final fun encode ()Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getMetadata ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withVinRedacted ()Lio/github/al0new0lf/obd/Transcript;
+}
+
+public final class io/github/al0new0lf/obd/Transcript$Companion {
+	public final fun parse (Ljava/lang/String;)Lio/github/al0new0lf/obd/Transcript;
+}
+
+public final class io/github/al0new0lf/obd/TranscriptEvent {
+	public synthetic fun <init> (JLio/github/al0new0lf/obd/TranscriptEvent$Kind;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLio/github/al0new0lf/obd/TranscriptEvent$Kind;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun component2 ()Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy-KLykuaI (JLio/github/al0new0lf/obd/TranscriptEvent$Kind;Ljava/lang/String;)Lio/github/al0new0lf/obd/TranscriptEvent;
+	public static synthetic fun copy-KLykuaI$default (Lio/github/al0new0lf/obd/TranscriptEvent;JLio/github/al0new0lf/obd/TranscriptEvent$Kind;Ljava/lang/String;ILjava/lang/Object;)Lio/github/al0new0lf/obd/TranscriptEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-UwyO8pc ()J
+	public final fun getData ()Ljava/lang/String;
+	public final fun getKind ()Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/TranscriptEvent$Kind : java/lang/Enum {
+	public static final field CONNECTION_LOST Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public static final field RECEIVED Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public static final field SENT Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+	public static fun values ()[Lio/github/al0new0lf/obd/TranscriptEvent$Kind;
+}
+
+public final class io/github/al0new0lf/obd/TranscriptMismatchException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;)V
 }
 
 public final class io/github/al0new0lf/obd/TroubleCodes {
