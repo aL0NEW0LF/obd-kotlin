@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-description = "Android Bluetooth (SPP) transport for ELM327 adapters, for use with obd-core."
+description = "Android Bluetooth Classic (SPP) and Bluetooth LE transports for ELM327 adapters, for use with obd-core."
 
 android {
     namespace = "io.github.al0new0lf.obd.android"
@@ -34,6 +34,8 @@ dependencies {
     api(project(":obd-core"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.annotation)
+
+    testImplementation(libs.junit)
 }
 
 publishing {

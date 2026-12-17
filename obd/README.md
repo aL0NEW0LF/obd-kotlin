@@ -9,7 +9,7 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 | Module | What it contains |
 |---|---|
 | `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding. Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
-| `obd-android` | `BluetoothConnector`: Bluetooth Classic (SPP) transport for Android. |
+| `obd-android` | Android transports: `BluetoothConnector` (Bluetooth Classic, SPP) and `BleConnector` + `BleScanner` (Bluetooth LE). |
 | `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. |
 
 ## Quick start
@@ -29,6 +29,24 @@ ObdClient(transport).use { client ->
     codes.stored.forEach { println(DtcDescriptions.describe(it)) }
 }
 ```
+
+### Bluetooth LE adapters
+
+Some adapters (Vgate iCar Pro BLE, Veepeak BLE+, OBDLink CX, many "BLE 4.0" clones) don't use
+Bluetooth Classic and aren't paired in Android settings. Find them with a scan, then connect:
+
+```kotlin
+// Needs BLUETOOTH_SCAN for scanning and BLUETOOTH_CONNECT for connecting (Android 12+).
+val device = BleScanner(context).scan()
+    .first { it.name?.contains("OBD", ignoreCase = true) == true }
+val transport = BleConnector(context).connect(device.address)
+ObdClient(transport).use { client -> /* same as above */ }
+```
+
+`BleConnector` knows the GATT layouts used by common adapters (`BleProfile.KNOWN`: FFF0, FFE0 /
+HM-10, the Vgate/OBDLink 128-bit service, 18F0). For anything else it picks a characteristic that
+can notify and write. Pass your own `BleProfile` list for adapters it doesn't recognise. Writes are
+sent in 20-byte chunks, so the default ATT MTU is enough.
 
 ## What it does differently
 
