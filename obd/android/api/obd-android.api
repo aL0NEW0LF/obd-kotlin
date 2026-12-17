@@ -1,0 +1,43 @@
+public final class io/github/al0new0lf/obd/android/BleConnector {
+	public synthetic fun <init> (Landroid/content/Context;Ljava/util/List;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroid/content/Context;Ljava/util/List;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun connect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/android/BleDevice {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun getAddress ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRssi ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/android/BleProfile {
+	public static final field Companion Lio/github/al0new0lf/obd/android/BleProfile$Companion;
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Ljava/util/UUID;)V
+	public final fun getNotify ()Ljava/util/UUID;
+	public final fun getService ()Ljava/util/UUID;
+	public final fun getWrite ()Ljava/util/UUID;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/android/BleProfile$Companion {
+	public final fun getKNOWN ()Ljava/util/List;
+	public final fun uuid16 (I)Ljava/util/UUID;
+}
+
+public final class io/github/al0new0lf/obd/android/BleScanner {
+	public fun <init> (Landroid/content/Context;)V
+	public final fun scan ()Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class io/github/al0new0lf/obd/android/BluetoothConnector {
+	public static final field Companion Lio/github/al0new0lf/obd/android/BluetoothConnector$Companion;
+	public fun <init> (Landroid/bluetooth/BluetoothAdapter;)V
+	public final fun connect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/android/BluetoothConnector$Companion {
+	public final fun getSPP_UUID ()Ljava/util/UUID;
+}
+

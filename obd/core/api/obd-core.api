@@ -1,0 +1,301 @@
+public final class io/github/al0new0lf/obd/AdapterErrorException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getCommand ()Ljava/lang/String;
+	public final fun getReply ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/AdapterInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Set;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;)Lio/github/al0new0lf/obd/AdapterInfo;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/AdapterInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/AdapterInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdapterVersion ()Ljava/lang/String;
+	public final fun getBatteryVoltage ()Ljava/lang/Double;
+	public final fun getEcus ()Ljava/util/List;
+	public final fun getProtocol ()Ljava/lang/String;
+	public final fun getSupportedPids ()Ljava/util/Set;
+	public final fun getVin ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/ConnectionLostException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class io/github/al0new0lf/obd/DtcDescriptions {
+	public static final field INSTANCE Lio/github/al0new0lf/obd/DtcDescriptions;
+	public final fun describe (Ljava/lang/String;)Lio/github/al0new0lf/obd/DtcInfo;
+}
+
+public final class io/github/al0new0lf/obd/DtcInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lio/github/al0new0lf/obd/DtcInfo;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/DtcInfo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lio/github/al0new0lf/obd/DtcInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getManufacturerSpecific ()Z
+	public final fun getSystem ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/EcuNotRespondingException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> ()V
+}
+
+public final class io/github/al0new0lf/obd/EcuResponse {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lio/github/al0new0lf/obd/EcuResponse;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/EcuResponse;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/EcuResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/util/List;
+	public final fun getEcu ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/Elm327 : java/lang/AutoCloseable {
+	public static final field Companion Lio/github/al0new0lf/obd/Elm327$Companion;
+	public fun <init> (Lio/github/al0new0lf/obd/ObdTransport;)V
+	public fun close ()V
+	public final fun send-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun send-8Mi8wO0$default (Lio/github/al0new0lf/obd/Elm327;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/Elm327$Companion {
+	public final fun getDEFAULT_TIMEOUT-UwyO8pc ()J
+}
+
+public final class io/github/al0new0lf/obd/FreezeFrame {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lio/github/al0new0lf/obd/FreezeFrame;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/FreezeFrame;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/FreezeFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDtc ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/Monitor {
+	public fun <init> (Ljava/lang/String;Lio/github/al0new0lf/obd/MonitorStatus;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lio/github/al0new0lf/obd/MonitorStatus;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Lio/github/al0new0lf/obd/MonitorStatus;Z)Lio/github/al0new0lf/obd/Monitor;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/Monitor;Ljava/lang/String;Lio/github/al0new0lf/obd/MonitorStatus;ZILjava/lang/Object;)Lio/github/al0new0lf/obd/Monitor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContinuous ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getStatus ()Lio/github/al0new0lf/obd/MonitorStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/MonitorStatus : java/lang/Enum {
+	public static final field Complete Lio/github/al0new0lf/obd/MonitorStatus;
+	public static final field Incomplete Lio/github/al0new0lf/obd/MonitorStatus;
+	public static final field NotSupported Lio/github/al0new0lf/obd/MonitorStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/al0new0lf/obd/MonitorStatus;
+	public static fun values ()[Lio/github/al0new0lf/obd/MonitorStatus;
+}
+
+public final class io/github/al0new0lf/obd/NegativeResponseException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> (II)V
+	public final fun getCode ()I
+	public final fun getService ()I
+}
+
+public final class io/github/al0new0lf/obd/NoDataException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getCommand ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/ObdClient : java/lang/AutoCloseable {
+	public fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lio/github/al0new0lf/obd/ObdOptions;)V
+	public synthetic fun <init> (Lio/github/al0new0lf/obd/ObdTransport;Lio/github/al0new0lf/obd/ObdOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clearTroubleCodes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close ()V
+	public final fun connect (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun connect$default (Lio/github/al0new0lf/obd/ObdClient;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getElm ()Lio/github/al0new0lf/obd/Elm327;
+	public final fun getSupportedPids ()Ljava/util/Set;
+	public final fun readFreezeFrame (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun readFreezeFrame$default (Lio/github/al0new0lf/obd/ObdClient;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun readPid (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readReadiness (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readTroubleCodes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readVin (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun request-8Mi8wO0 ([IJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun request-8Mi8wO0$default (Lio/github/al0new0lf/obd/ObdClient;[IJLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun sendRaw-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun sendRaw-8Mi8wO0$default (Lio/github/al0new0lf/obd/ObdClient;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public class io/github/al0new0lf/obd/ObdException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class io/github/al0new0lf/obd/ObdOptions {
+	public fun <init> ()V
+	public synthetic fun <init> (Ljava/util/List;ZJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/List;ZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAllowWrites ()Z
+	public final fun getCommandTimeout-UwyO8pc ()J
+	public final fun getProtocols ()Ljava/util/List;
+	public final fun getSearchTimeout-UwyO8pc ()J
+}
+
+public final class io/github/al0new0lf/obd/ObdProtocol : java/lang/Enum {
+	public static final field AUTO Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_14230_4_KWP_5BAUD Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_14230_4_KWP_FAST Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_15765_4_CAN_11_250 Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_15765_4_CAN_11_500 Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_15765_4_CAN_29_250 Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_15765_4_CAN_29_500 Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field ISO_9141_2 Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field SAE_J1850_PWM Lio/github/al0new0lf/obd/ObdProtocol;
+	public static final field SAE_J1850_VPW Lio/github/al0new0lf/obd/ObdProtocol;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getElmNumber ()C
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/al0new0lf/obd/ObdProtocol;
+	public static fun values ()[Lio/github/al0new0lf/obd/ObdProtocol;
+}
+
+public final class io/github/al0new0lf/obd/ObdTimeoutException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getCommand ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/al0new0lf/obd/ObdTransport : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun read ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/PidValue {
+	public fun <init> (ILjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Double;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)Lio/github/al0new0lf/obd/PidValue;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/PidValue;ILjava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/al0new0lf/obd/PidValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPid ()I
+	public final fun getText ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/Pids {
+	public static final field INSTANCE Lio/github/al0new0lf/obd/Pids;
+	public final fun decode (ILjava/util/List;)Lio/github/al0new0lf/obd/PidValue;
+	public final fun fuelSystemStatus (I)Ljava/lang/String;
+	public final fun get (I)Lio/github/al0new0lf/obd/Pids$Spec;
+	public final fun getAll ()Ljava/util/List;
+}
+
+public final class io/github/al0new0lf/obd/Pids$Spec {
+	public final fun decode (Ljava/util/List;)Lio/github/al0new0lf/obd/PidValue;
+	public final fun getByteCount ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPid ()I
+	public final fun getUnit ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/Readiness {
+	public static final field Companion Lio/github/al0new0lf/obd/Readiness$Companion;
+	public fun <init> (ZIZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ZIZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun copy (ZIZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)Lio/github/al0new0lf/obd/Readiness;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/Readiness;ZIZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lio/github/al0new0lf/obd/Readiness;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllComplete ()Z
+	public final fun getCompressionIgnition ()Z
+	public final fun getIncomplete ()Ljava/util/List;
+	public final fun getKmSinceClear ()Ljava/lang/Integer;
+	public final fun getMilOn ()Z
+	public final fun getMonitors ()Ljava/util/List;
+	public final fun getStoredCodeCount ()I
+	public final fun getSupported ()Ljava/util/List;
+	public final fun getWarmUpsSinceClear ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/Readiness$Companion {
+	public final fun parse (Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)Lio/github/al0new0lf/obd/Readiness;
+	public static synthetic fun parse$default (Lio/github/al0new0lf/obd/Readiness$Companion;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lio/github/al0new0lf/obd/Readiness;
+}
+
+public final class io/github/al0new0lf/obd/ReadinessKt {
+	public static final fun decodeDtc (II)Ljava/lang/String;
+	public static final fun encodeDtc (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class io/github/al0new0lf/obd/StreamTransport : io/github/al0new0lf/obd/ObdTransport {
+	public synthetic fun <init> (Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun read ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/SupportedPids {
+	public static final field INSTANCE Lio/github/al0new0lf/obd/SupportedPids;
+	public final fun decode (Ljava/util/List;I)Ljava/util/Set;
+}
+
+public final class io/github/al0new0lf/obd/TroubleCodes {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lio/github/al0new0lf/obd/TroubleCodes;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/TroubleCodes;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/TroubleCodes;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPending ()Ljava/util/List;
+	public final fun getPermanent ()Ljava/util/List;
+	public final fun getStored ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/WriteNotAllowedException : io/github/al0new0lf/obd/ObdException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getCommand ()Ljava/lang/String;
+}
+

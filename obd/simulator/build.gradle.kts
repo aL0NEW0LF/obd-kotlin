@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -9,6 +10,9 @@ description = "Simulated ELM327 adapter and petrol engine ECU, to develop and te
 
 kotlin {
     explicitApi()
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation { referenceDumpDir.set(layout.projectDirectory.dir("api")) }
 
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_11) }

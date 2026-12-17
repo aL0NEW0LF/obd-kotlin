@@ -74,6 +74,25 @@ sent in 20-byte chunks, so the default ATT MTU is enough.
 | ISO 15765-4 CAN (11 / 29 bit, 250 / 500 kbps) | Implemented and tested with the simulator |
 | ISO 9141-2, ISO 14230-4 KWP, SAE J1850 | Parser implemented and unit-tested; not yet tested on a real car |
 
+## Building
+
+| Command | What it does |
+|---|---|
+| `./gradlew check` | Unit tests, Android lint, and the public API check of the `obd-*` modules |
+| `./gradlew :dokkaGenerate` | API docs for the three modules, in `build/dokka/html` |
+| `./gradlew updateKotlinAbi` | Accepts a public API change (rewrites `obd/*/api/*.api`) |
+
+### Public API check
+
+Each module's public API is recorded in `obd/<module>/api/<module>.api`. `checkKotlinAbi` (run by
+`check`) fails when the compiled API no longer matches that file. A removed or changed declaration
+breaks users of the library. If the change is intended, run `updateKotlinAbi` and commit the updated
+`.api` file with the change; the diff makes API changes visible in review.
+
+`obd-core` and `obd-simulator` use Kotlin's built-in ABI validation. `obd-android` uses the
+standalone binary-compatibility-validator tasks on its release classes, because Kotlin's validation
+doesn't see AGP 9's built-in Kotlin compilation yet. Both produce the same file format.
+
 ## Privacy
 
 The library never sends anything anywhere. Be careful with logs: the VIN is personal data in the EU.

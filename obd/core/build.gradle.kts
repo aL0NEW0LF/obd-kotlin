@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -10,6 +11,10 @@ description = "ELM327 / OBD-II client: cancellation-safe command queue, multi-EC
 
 kotlin {
     explicitApi()
+
+    // Public API snapshot in api/: `checkKotlinAbi` fails when the API changes without an update.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation { referenceDumpDir.set(layout.projectDirectory.dir("api")) }
 
     // Only the JVM target for now (Android, desktop). The code in commonMain uses no java.* APIs,
     // so iOS / native targets can be added without changing it.
