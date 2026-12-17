@@ -87,6 +87,7 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onStartBleScan = scanner::startBleScan,
                 onStopBleScan = scanner::stopBleScan,
                 onConnectBle = scanner::connectBle,
+                onConnectWifi = scanner::connectWifi,
                 onConnectDemo = scanner::connectDemo,
                 onDisconnect = scanner::disconnect,
                 modifier = contentModifier,

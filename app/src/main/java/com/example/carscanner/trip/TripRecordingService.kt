@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Keeps the app process alive (and Bluetooth connected) while a trip is recorded with the screen off
+ * Keeps the app process alive (and the adapter connected) while a trip is recorded with the screen off
  * or another app in front. The recording itself runs in [com.example.carscanner.ui.CarScanner];
  * this service only holds the foreground notification, with a live row count and a Stop action.
  */
@@ -58,7 +58,7 @@ class TripRecordingService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
             )
         } catch (_: RuntimeException) {
-            // SecurityException (no Bluetooth permission, e.g. demo adapter) or start not allowed:
+            // Start not allowed (e.g. from the background) or SecurityException:
             // the trip still records while the app is on screen.
             stopSelf()
             return START_NOT_STICKY
@@ -77,7 +77,7 @@ class TripRecordingService : Service() {
                 }
             }
         }
-        // Not sticky: after a process kill there is no Bluetooth session to resume.
+        // Not sticky: after a process kill there is no adapter session to resume.
         return START_NOT_STICKY
     }
 

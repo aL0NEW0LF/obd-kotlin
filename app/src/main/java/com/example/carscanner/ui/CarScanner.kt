@@ -10,6 +10,9 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.example.carscanner.obd.DASHBOARD_PIDS
 import com.example.carscanner.obd.LivePid
+import com.example.carscanner.obd.NoWifiNetworkException
+import com.example.carscanner.obd.WifiAdapterUnreachableException
+import com.example.carscanner.obd.connectWifiAdapter
 import com.example.carscanner.trip.TripCsv
 import com.example.carscanner.trip.TripRecorder
 import com.example.carscanner.trip.TripRecordingService
@@ -114,6 +117,9 @@ data class UiState(
     val bleDevices: List<BleAdapter> = emptyList(),
     /** Outcome of the last scan when there is nothing to list (no device found, scan failed). */
     val bleMessage: String? = null,
+    /** Address of the Wi-Fi adapter, last used or the usual default (persisted). */
+    val wifiHost: String = "",
+    val wifiPort: Int = 0,
     val connection: ConnectionState = ConnectionState.Disconnected,
     /** Supported dashboard PIDs in the user's order. */
     val dashboardPids: List<LivePid> = emptyList(),
@@ -172,12 +178,15 @@ class CarScanner(private val app: Application) {
     /** PIDs written to the trip being recorded; polled even when hidden or off-screen. */
     private var recordedPids: Set<Int> = emptySet()
     private val prefs = DashboardPrefs(app)
+    private val wifiPrefs = WifiAdapterPrefs(app)
 
     private val _state = MutableStateFlow(
         UiState(
             bluetoothSupported = bluetoothAdapter != null,
             hiddenPids = prefs.hiddenPids,
             roundGauges = prefs.roundGauges,
+            wifiHost = wifiPrefs.host,
+            wifiPort = wifiPrefs.port,
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -288,6 +297,16 @@ class CarScanner(private val app: Application) {
                 throw BleConnectException(e)
             }
         }
+    }
+
+    /** Connects to a Wi-Fi adapter; the phone must already be on the adapter's Wi-Fi network. */
+    fun connectWifi(host: String, port: Int) {
+        val address = host.trim()
+        if (address.isEmpty() || port !in 1..65535) return
+        wifiPrefs.host = address
+        wifiPrefs.port = port
+        _state.update { it.copy(wifiHost = address, wifiPort = port) }
+        connect("Wi-Fi adapter $address:$port") { connectWifiAdapter(app, address, port) }
     }
 
     /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
@@ -656,6 +675,13 @@ class CarScanner(private val app: Application) {
         is BleConnectException ->
             "Couldn't connect to $deviceName over Bluetooth LE: ${e.message}. Check that it is plugged in, " +
                 "the ignition is ON, and no other app is connected to it."
+        is NoWifiNetworkException ->
+            "The phone isn't connected to Wi-Fi. Join the adapter's Wi-Fi network (often called " +
+                "\"WiFi_OBDII\" or \"V-LINK\") and retry."
+        is WifiAdapterUnreachableException ->
+            "No adapter answered at ${e.host}:${e.port}. Check that the phone is on the adapter's Wi-Fi " +
+                "network, the adapter is plugged in with the ignition ON, no other app is connected to it, " +
+                "and the address (usually 192.168.0.10, port 35000)."
         is IOException, is ConnectionLostException ->
             "Couldn't connect to $deviceName. Check that it is plugged in, the ignition is ON, " +
                 "and no other app is connected to it."
