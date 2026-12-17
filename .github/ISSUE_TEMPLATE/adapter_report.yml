@@ -1,0 +1,56 @@
+name: Adapter or car test report
+description: Tell us how the app or library worked with your car and adapter, including "it works".
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Results from real cars and adapters help a lot, good or bad. **Redact your VIN.**
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works
+        - Partly works
+        - Doesn't connect
+    validations:
+      required: true
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter
+      description: Brand or listing name, Bluetooth Classic or LE.
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Make, model, year, engine.
+    validations:
+      required: true
+  - type: input
+    id: protocol
+    attributes:
+      label: Protocol
+      description: As shown on the Connect screen.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+  - type: textarea
+    id: replies
+    attributes:
+      label: Adapter replies
+      description: From the Console tab, the replies to ATZ, ATI and 0100 (and ATDP if connected).
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: What worked and what didn't
+      description: Live values, fault codes, readiness, freeze frame, trip recording...

@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new feature or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Out of scope for now: manufacturer-specific modules (ABS, airbag, transmission coding and similar)
+        and writes to the car beyond what the library already allows.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - App
+        - Library
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you're trying to do, and why it's hard or impossible today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you'd like to happen. For library changes, a sketch of the API helps.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you considered, or how you work around it now.
