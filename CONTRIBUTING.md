@@ -96,6 +96,48 @@ Don't bump versions in your pull request; that is done when changes are merged a
 - CI must pass: `./gradlew check` and the app build.
 - Keep pull requests focused. Unrelated clean-ups go in a separate pull request.
 
+## Releasing (maintainers)
+
+The library (`obd-core`, `obd-android`, `obd-simulator`) is released to Maven Central under
+`io.github.al0new0lf.obd`, by `.github/workflows/release.yml`. Pushing a tag starts it:
+
+1. On `main`, set `OBD_VERSION` in `gradle.properties` to the release version (no `-SNAPSHOT`) and
+   update the version in `obd/README.md`.
+2. Tag that commit and push the tag:
+
+   ```shell
+   git tag -a obd-v0.1.2 -m "obd 0.1.2"
+   git push origin obd-v0.1.2
+   ```
+
+The workflow checks that the tag matches `OBD_VERSION`, runs `./gradlew check`, signs the three
+modules and uploads them to the Central Portal as one deployment, waits for validation and releases
+it. The artifacts show up on Maven Central about 30 minutes later. A released version can't be
+changed or deleted; fix mistakes with a new version. The workflow then deploys the API docs to
+<https://al0new0lf.github.io/obd-kotlin/>. To redeploy them, run the Docs workflow by hand from the
+release tag.
+
+### One-time setup
+
+Repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `MAVEN_CENTRAL_USERNAME` | Username of a user token generated at <https://central.sonatype.com/usertoken> |
+| `MAVEN_CENTRAL_PASSWORD` | Password of that user token |
+| `SIGNING_KEY` | The ASCII-armored private GPG key: `gpg --armor --export-secret-keys <key id>` |
+| `SIGNING_KEY_PASSWORD` | The key's passphrase |
+
+The public half of the signing key must be on a keyserver that Central checks, for example
+`gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`.
+
+GitHub Pages: in Settings → Pages, set the source to "GitHub Actions". Then in Settings →
+Environments → `github-pages`, add a deployment tag rule `obd-v*`: by default that environment only
+accepts deployments from `main`, and the docs are deployed from the release tag.
+
+To try the publishing setup locally, `./gradlew publishToMavenLocal` builds every artifact, POM and
+javadoc jar into `~/.m2` without credentials or signing.
+
 ## License
 
 The whole repository, app and library, is licensed under the Apache License 2.0. By contributing,
