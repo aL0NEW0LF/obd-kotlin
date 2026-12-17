@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
-    `maven-publish`
+    alias(libs.plugins.vanniktech.maven.publish)
 }
 
 description = "Simulated ELM327 adapter and petrol engine ECU, to develop and test OBD apps without a car."

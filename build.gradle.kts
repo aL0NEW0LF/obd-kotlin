@@ -9,6 +9,8 @@ plugins {
     // Applied here too: `./gradlew :dokkaGenerate` builds one API site for all obd-* modules,
     // in build/dokka/html.
     alias(libs.plugins.dokka)
+    // Applied by the obd-* modules; configured for all of them below.
+    alias(libs.plugins.vanniktech.maven.publish) apply false
 }
 
 dependencies {
@@ -19,6 +21,8 @@ dependencies {
 
 dokka {
     moduleName.set("OBD library")
+    // Shown in the header of the site (published at https://al0new0lf.github.io/obd-kotlin/).
+    moduleVersion.set(providers.gradleProperty("OBD_VERSION"))
 }
 
 // Shared Maven coordinates, POM metadata and docs for the OBD library modules (obd/*).
@@ -37,31 +41,48 @@ subprojects {
         }
     }
 
-    pluginManager.withPlugin("maven-publish") {
-        extensions.configure<PublishingExtension> {
-            publications.withType<MavenPublication>().configureEach {
-                // Maven Central wants a -javadoc.jar next to each artifact: package the Dokka
-                // HTML. One jar task per publication, so signing later doesn't trip over a file
-                // shared between publications.
-                val publicationName = name
-                val javadocJar = tasks.register<Jar>("${publicationName}JavadocJar") {
-                    description = "Dokka HTML docs packaged as the -javadoc.jar of the $publicationName publication."
-                    group = "documentation"
-                    archiveClassifier.set("javadoc")
-                    destinationDirectory.set(layout.buildDirectory.dir("javadoc/$publicationName"))
-                    from(tasks.named("dokkaGeneratePublicationHtml"))
-                }
-                artifact(javadocJar)
+    // Publishing to Maven Central (com.vanniktech.maven.publish, applied by each obd module). The
+    // plugin picks what to publish from the module's plugins (Kotlin Multiplatform, or the Android
+    // release variant) and adds a sources jar and a -javadoc.jar packaged from the Dokka HTML.
+    // `./gradlew publishToMavenLocal` needs no credentials or key. A release (.github/workflows/release.yml)
+    // passes the Central Portal token and the signing key as Gradle properties: mavenCentralUsername,
+    // mavenCentralPassword, signingInMemoryKey and signingInMemoryKeyPassword.
+    pluginManager.withPlugin("com.vanniktech.maven.publish") {
+        extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
+            publishToMavenCentral()
+            // Central rejects unsigned artifacts. Sign whenever a key is given, so publishing to
+            // mavenLocal still works without one; release.yml fails before the build when the key
+            // secret is missing.
+            if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
 
-                pom {
-                    name.set(project.name)
-                    description.set(project.description)
-                    licenses {
-                        license {
-                            name.set("The Apache License, Version 2.0")
-                            url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                        }
+            pom {
+                name.set(project.name)
+                // Read late: the module script sets its description after applying the plugin.
+                description.set(provider { project.description })
+                inceptionYear.set("2026")
+                url.set("https://github.com/aL0NEW0LF/obd-kotlin")
+                licenses {
+                    license {
+                        name.set("The Apache License, Version 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                        distribution.set("repo")
                     }
+                }
+                developers {
+                    developer {
+                        id.set("aL0NEW0LF")
+                        name.set("aL0NEW0LF")
+                        url.set("https://github.com/aL0NEW0LF")
+                    }
+                }
+                scm {
+                    url.set("https://github.com/aL0NEW0LF/obd-kotlin")
+                    connection.set("scm:git:https://github.com/aL0NEW0LF/obd-kotlin.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/aL0NEW0LF/obd-kotlin.git")
+                }
+                issueManagement {
+                    system.set("GitHub Issues")
+                    url.set("https://github.com/aL0NEW0LF/obd-kotlin/issues")
                 }
             }
         }
