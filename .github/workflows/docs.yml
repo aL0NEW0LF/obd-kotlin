@@ -1,0 +1,62 @@
+name: Docs
+
+# Builds the Dokka API site of the OBD library and deploys it to GitHub Pages:
+# https://al0new0lf.github.io/obd-kotlin/
+#
+# Called by release.yml after a release is published, so the site shows the latest release.
+# Run it by hand ("Run workflow", choosing a tag such as obd-v0.1.2) to redeploy a release's docs.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the API docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Gradle daemon and toolchain run on JDK 25 (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # gradlew is committed without the executable bit (created on Windows).
+      - run: chmod +x gradlew
+
+      - name: Build the library API docs
+        run: ./gradlew :dokkaGenerate
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/dokka/html
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One deployment at a time; a newer one waits instead of cancelling the running one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
