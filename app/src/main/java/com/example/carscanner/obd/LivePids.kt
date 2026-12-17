@@ -10,7 +10,8 @@ class LivePid(val pid: Int, val label: String) {
 
 /**
  * Candidate dashboard PIDs, in default display order. Only the ones the ECU reports as supported are
- * polled. Every extra PID slows the refresh rate (roughly 50–150 ms each with an ELM327 clone).
+ * polled. On CAN they are read 6 per request (roughly 50–150 ms each with an ELM327 clone); on K-line
+ * every PID is its own request, so each one slows the refresh rate.
  */
 val DASHBOARD_PIDS: List<LivePid> = listOf(
     LivePid(0x0C, "Engine speed"),
