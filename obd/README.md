@@ -24,6 +24,7 @@ ObdClient(transport).use { client ->
     println("${info.adapterVersion}, ${info.protocol}, VIN ${info.vin}")
 
     val rpm = client.readPid(0x0C)                        // PidValue(name = "Engine speed", text = "812", unit = "rpm")
+    val live = client.readPids(listOf(0x0C, 0x0D, 0x05)) // one request on CAN (up to 6 PIDs): much faster
     val codes = client.readTroubleCodes()                 // stored, pending, permanent
     val readiness = client.readReadiness()                // emissions monitors, MIL
     val frame = client.readFreezeFrame()                  // engine values when the fault was set
