@@ -48,8 +48,9 @@ body:
     attributes:
       label: Session log
       description: >-
-        On the Connect tab, tap "Save session log" (also shown after a failed connection) and drag
-        the .txt file here. It holds everything the adapter sent and received, with the VIN masked.
+        On the Connect tab, "Send diagnostics" then "Report on GitHub" saves it and opens this form
+        filled in; or tap "Save session log". Drag the .txt file here. It holds everything the
+        adapter sent and received, with the VIN masked.
   - type: textarea
     id: replies
     attributes:

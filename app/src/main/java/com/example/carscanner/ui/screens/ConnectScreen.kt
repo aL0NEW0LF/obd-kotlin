@@ -2,6 +2,8 @@ package com.example.carscanner.ui.screens
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -23,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,13 +49,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.al0new0lf.obd.simulator.DemoScenario
+import com.example.carscanner.obd.DiagnosticsReport
 import com.example.carscanner.obd.sessionLogFileName
 import com.example.carscanner.ui.BleAdapter
 import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.PairedDevice
 import com.example.carscanner.ui.UiState
+import java.io.File
 import java.time.LocalDateTime
 
 @Composable
@@ -67,11 +75,25 @@ fun ConnectScreen(
     onDisconnect: () -> Unit,
     onSaveSessionLog: (Uri) -> Unit,
     onSessionLogMessageShown: () -> Unit,
+    onPrepareDiagnosticsLog: () -> Unit,
+    onDiagnosticsLogShared: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // "Report on GitHub" saves the log first, so it can be attached to the form it then opens.
+    var reportUrlAfterSave by rememberSaveable { mutableStateOf<String?>(null) }
     val saveLogLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) onSaveSessionLog(uri)
+        if (uri != null) {
+            onSaveSessionLog(uri)
+            reportUrlAfterSave?.let { openUrl(context, it) }
+        }
+        reportUrlAfterSave = null
+    }
+    var showDiagnosticsDialog by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.diagnosticsLog) {
+        val log = state.diagnosticsLog ?: return@LaunchedEffect
+        state.diagnostics?.let { shareDiagnostics(context, it, log) }
+        onDiagnosticsLogShared()
     }
     LaunchedEffect(state.sessionLogMessage) {
         state.sessionLogMessage?.let {
@@ -104,6 +126,28 @@ fun ConnectScreen(
     val connecting = state.connection is ConnectionState.Connecting
     val connected = state.connection is ConnectionState.Connected
 
+    val report = state.diagnostics
+    if (showDiagnosticsDialog && report != null && !connecting) {
+        SendDiagnosticsDialog(
+            report = report,
+            onShare = {
+                showDiagnosticsDialog = false
+                // With a log, sharing waits for it to be written (state.diagnosticsLog).
+                if (report.hasLog) onPrepareDiagnosticsLog() else shareDiagnostics(context, report, log = null)
+            },
+            onReportOnGitHub = {
+                showDiagnosticsDialog = false
+                if (report.hasLog) {
+                    reportUrlAfterSave = report.issueUrl()
+                    saveLogLauncher.launch(sessionLogFileName(LocalDateTime.now()))
+                } else {
+                    openUrl(context, report.issueUrl())
+                }
+            },
+            onDismiss = { showDiagnosticsDialog = false },
+        )
+    }
+
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -113,8 +157,10 @@ fun ConnectScreen(
             ConnectionStatusCard(
                 connection = state.connection,
                 canSaveLog = state.sessionLogAvailable,
+                canSendDiagnostics = state.diagnostics != null,
                 onDisconnect = onDisconnect,
                 onSaveLog = { saveLogLauncher.launch(sessionLogFileName(LocalDateTime.now())) },
+                onSendDiagnostics = { showDiagnosticsDialog = true },
             )
         }
         if (connected) return@LazyColumn
@@ -305,8 +351,10 @@ private fun WifiSection(
 private fun ConnectionStatusCard(
     connection: ConnectionState,
     canSaveLog: Boolean,
+    canSendDiagnostics: Boolean,
     onDisconnect: () -> Unit,
     onSaveLog: () -> Unit,
+    onSendDiagnostics: () -> Unit,
 ) {
     val colors = when (connection) {
         is ConnectionState.Failed -> CardDefaults.cardColors(
@@ -348,20 +396,85 @@ private fun ConnectionStatusCard(
                 is ConnectionState.Failed -> {
                     Text("Connection failed", style = MaterialTheme.typography.titleMedium)
                     Text(connection.message)
-                    if (canSaveLog) {
+                    if (canSendDiagnostics) {
                         Text(
-                            "If your adapter or car should work, save the session log and attach it to an " +
-                                "adapter report. The VIN is masked.",
+                            "If your adapter or car should work, send diagnostics so it can be fixed. " +
+                                "The VIN is masked.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
             }
-            // Everything the adapter sent and received, for adapter reports and as a test recording.
-            if (canSaveLog && connection !is ConnectionState.Connecting) {
-                OutlinedButton(onClick = onSaveLog) { Text("Save session log") }
+            if (connection !is ConnectionState.Connecting && (canSendDiagnostics || canSaveLog)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canSendDiagnostics) OutlinedButton(onClick = onSendDiagnostics) { Text("Send diagnostics") }
+                    // Everything the adapter sent and received, also usable as a test recording.
+                    if (canSaveLog) OutlinedButton(onClick = onSaveLog) { Text("Save session log") }
+                }
             }
         }
+    }
+}
+
+/** Says what leaves the phone before anything does: the user picks where it goes. */
+@Composable
+private fun SendDiagnosticsDialog(
+    report: DiagnosticsReport,
+    onShare: () -> Unit,
+    onReportOnGitHub: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Send diagnostics") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Diagnostics help get your adapter and car working. They contain:")
+                if (report.hasLog) {
+                    Text("• the session log: everything the adapter sent and received, with the VIN masked")
+                }
+                Text("• the result (${report.result.replaceFirstChar { it.lowercase() }}) and any error")
+                Text("• the adapter's name, your phone model, Android and app version")
+                Text(
+                    "No Bluetooth address, no location. Nothing is sent until you choose where it goes. " +
+                        if (report.hasLog) {
+                            "\"Report on GitHub\" saves the log, then opens the adapter report form with these " +
+                                "details filled in: add your car and attach the log there."
+                        } else {
+                            "\"Report on GitHub\" opens the adapter report form with these details filled in."
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = {
+            Row {
+                TextButton(onClick = onReportOnGitHub) { Text("Report on GitHub") }
+                TextButton(onClick = onShare) { Text("Share…") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Opens the share sheet (mail, chat, Drive…) with the report as text and the session log attached. */
+private fun shareDiagnostics(context: Context, report: DiagnosticsReport, log: File?) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, report.subject)
+        .putExtra(Intent.EXTRA_TEXT, report.text())
+    if (log != null) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", log)
+        send.putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, "Send diagnostics"))
+}
+
+private fun openUrl(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No browser found to open the report form.", Toast.LENGTH_LONG).show()
     }
 }
 

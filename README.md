@@ -19,9 +19,10 @@ later.
 
 - **Connect**: paired Bluetooth Classic adapters, a scan for Bluetooth LE adapters, Wi-Fi adapters
   (192.168.0.10:35000 by default, editable), and demo adapters backed by the simulator, so you can
-  try everything without a car. Every connection's adapter traffic is recorded, and "Save session
-  log" saves it (VIN masked) for an adapter report, also after a failed connection. A saved log
-  replays as a test with the library's `ReplayTransport`.
+  try everything without a car. Every connection's adapter traffic is recorded. "Send diagnostics"
+  shares it (VIN masked) with the result, adapter and phone details, through the share sheet or as
+  a pre-filled adapter report on GitHub, also after a failed connection. "Save session log" saves
+  just the log, which replays as a test with the library's `ReplayTransport`.
 - **Live**: a dashboard of live values with round gauges and live charts. Choose and reorder the
   tiles.
 - **Codes**: stored, pending and permanent fault codes, with descriptions; clearing asks for
@@ -57,9 +58,10 @@ clearing codes.
 
 ## Privacy
 
-Nothing is sent anywhere: the app talks only to the adapter. The VIN is personal data in the EU,
-so redact it when you share logs, screenshots or trip files. Saved session logs already have it
-masked (only the manufacturer code is kept); they hold no Bluetooth address.
+Nothing is sent anywhere on its own: the app talks only to the adapter, and diagnostics go only
+where you send them. The VIN is personal data in the EU, so redact it when you share logs,
+screenshots or trip files. Session logs and diagnostics already have it masked (only the
+manufacturer code is kept); they hold no Bluetooth address.
 
 ## Contributing
 
