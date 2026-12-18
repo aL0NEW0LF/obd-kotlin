@@ -10,9 +10,12 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.example.carscanner.obd.AdapterLink
+import com.example.carscanner.obd.BATTERY_VOLTAGE
 import com.example.carscanner.obd.DASHBOARD_PIDS
-import com.example.carscanner.obd.LivePid
 import com.example.carscanner.obd.LinkSession
+import com.example.carscanner.obd.LivePid
+import com.example.carscanner.obd.availableDashboardPids
+import com.example.carscanner.obd.batteryVoltageValue
 import com.example.carscanner.obd.NoWifiNetworkException
 import com.example.carscanner.obd.ReconnectFailedException
 import com.example.carscanner.obd.ReconnectPolicy
@@ -397,7 +400,7 @@ class CarScanner(private val app: Application) {
     }
 
     private fun supportedDashboardPids(connected: LinkSession): List<LivePid> =
-        inUserOrder(DASHBOARD_PIDS.filter { it.pid in connected.info.supportedPids })
+        inUserOrder(availableDashboardPids(connected.info))
 
     fun disconnect() {
         connectJob?.cancel()
@@ -488,12 +491,19 @@ class CarScanner(private val app: Application) {
                     }
                     val roundStart = SystemClock.elapsedRealtime()
                     val round = HashMap<Int, String?>(pids.size)
-                    for (group in pids.chunked(PIDS_PER_READ)) {
+                    // The battery voltage is an AT command answered by the adapter: it doesn't take a
+                    // place in a CAN request, so it is read on its own.
+                    val (fromAdapter, fromEcu) = pids.partition { it.fromAdapter }
+                    for (group in fromEcu.chunked(PIDS_PER_READ) + listOf(fromAdapter).filter { it.isNotEmpty() }) {
                         // The user may hide a value while a round is running.
                         val wanted = group.filter { shouldPoll(it.pid) }
                         if (wanted.isEmpty()) continue
-                        // A PID missing from the result got NO DATA or a garbled reply: show a placeholder.
-                        val values: Map<Int, PidValue> = session.readPids(wanted.map { it.pid })
+                        // A value missing from the result got NO DATA or a garbled reply: show a placeholder.
+                        val values: Map<Int, PidValue> = if (wanted.first().fromAdapter) {
+                            readBatteryVoltage(session)
+                        } else {
+                            session.readPids(wanted.map { it.pid })
+                        }
                         val now = SystemClock.elapsedRealtime()
                         // …or during the read itself (both run on the main thread, so this check is reliable).
                         val shown = wanted.filter { shouldPoll(it.pid) }
@@ -518,6 +528,18 @@ class CarScanner(private val app: Application) {
                 onConnectionLost(session)
             }
         }
+    }
+
+    /** Empty if the adapter didn't give a voltage this time; only a lost connection is thrown. */
+    private suspend fun readBatteryVoltage(session: ObdClient): Map<Int, PidValue> {
+        val volts = try {
+            session.readBatteryVoltage()
+        } catch (e: ConnectionLostException) {
+            throw e
+        } catch (_: ObdException) {
+            null
+        }
+        return volts?.let { mapOf(BATTERY_VOLTAGE to batteryVoltageValue(it)) }.orEmpty()
     }
 
     private fun cancelPolling() {
