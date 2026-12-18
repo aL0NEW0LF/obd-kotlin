@@ -56,7 +56,7 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
-        <!-- Lets other apps (mail, Drive…) read a trip CSV we share with them. -->
+        <!-- Lets other apps (mail, Drive…) read a trip CSV or session log we share with them. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

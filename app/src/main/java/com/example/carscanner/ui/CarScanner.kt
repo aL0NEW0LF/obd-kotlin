@@ -20,10 +20,14 @@ import com.example.carscanner.obd.NoWifiNetworkException
 import com.example.carscanner.obd.ReconnectFailedException
 import com.example.carscanner.obd.ReconnectPolicy
 import com.example.carscanner.obd.ReconnectProgress
+import com.example.carscanner.obd.DiagnosticsReport
 import com.example.carscanner.obd.SESSION_LOG_MAX_EVENTS
 import com.example.carscanner.obd.SessionLogInfo
+import com.example.carscanner.obd.SessionOutcome
 import com.example.carscanner.obd.WifiAdapterUnreachableException
 import com.example.carscanner.obd.connectWifiAdapter
+import com.example.carscanner.obd.errorDetail
+import com.example.carscanner.obd.sessionLogFileName
 import com.example.carscanner.obd.sessionLogText
 import com.example.carscanner.trip.TripCsv
 import com.example.carscanner.trip.TripRecorder
@@ -64,6 +68,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
@@ -169,6 +174,10 @@ data class UiState(
     val sessionLogAvailable: Boolean = false,
     /** One-shot message for the Connect screen (session log saved/failed). */
     val sessionLogMessage: String? = null,
+    /** What "Send diagnostics" reports about the current or last connection attempt; null before any. */
+    val diagnostics: DiagnosticsReport? = null,
+    /** One-shot: the session log, VIN masked, ready to attach to the diagnostics share. */
+    val diagnosticsLog: File? = null,
 ) {
     /** Supported dashboard PIDs the user chose to show, in display order. */
     val visiblePids: List<LivePid>
@@ -199,15 +208,14 @@ class CarScanner(private val app: Application) {
     private var deviceName = ""
     private var reconnectJob: Job? = null
 
-    /** Adapter traffic of the current or last connection; kept after a failure, for adapter reports. */
-    private var sessionLog: SessionLogSource? = null
+    /** The current or last connection attempt; kept after a failure, for adapter reports. */
+    private var attempt: ConnectionAttempt? = null
 
-    private class SessionLogSource(
-        val recorder: RecordingTransport,
-        val adapter: String,
-        val link: String,
-        val date: LocalDate,
-    )
+    private class ConnectionAttempt(val adapter: String, val link: String, val date: LocalDate) {
+        /** The adapter traffic; null while (or if) the link to the adapter can't be opened. */
+        var recorder: RecordingTransport? = null
+        var outcome: SessionOutcome = SessionOutcome.Unfinished
+    }
     private var connectJob: Job? = null
     private var pollJob: Job? = null
 
@@ -359,8 +367,9 @@ class CarScanner(private val app: Application) {
     private fun connect(name: String, link: String, open: suspend () -> ObdTransport) {
         if (connectJob?.isActive == true || this.link != null) return
 
-        sessionLog = null
-        _state.update { it.copy(sessionLogAvailable = false) }
+        val attempt = ConnectionAttempt(adapter = name, link = link, date = LocalDate.now())
+        this.attempt = attempt
+        publishAttempt()
         // Clearing codes is allowed: the Codes tab asks for confirmation first.
         val newLink = AdapterLink(ObdOptions(allowWrites = true), maxLogEvents = SESSION_LOG_MAX_EVENTS, open = open)
         this.link = newLink
@@ -368,8 +377,10 @@ class CarScanner(private val app: Application) {
         connectJob = scope.launch {
             try {
                 val connected = newLink.connect { step -> setConnection(ConnectionState.Connecting(name, step)) }
-                keepSessionLog(newLink, name, link)
+                keepSessionLog(attempt, newLink)
                 session = connected.client
+                attempt.outcome = SessionOutcome.Connected(connected.info.adapterVersion, connected.info.protocol)
+                publishAttempt()
                 _state.update {
                     it.copy(
                         connection = ConnectionState.Connected(name, connected.info),
@@ -385,18 +396,22 @@ class CarScanner(private val app: Application) {
                 closeLink(newLink)
                 throw e
             } catch (e: Exception) {
-                keepSessionLog(newLink, name, link)
+                keepSessionLog(attempt, newLink)
                 closeLink(newLink)
-                setConnection(ConnectionState.Failed(connectErrorMessage(name, e)))
+                val message = connectErrorMessage(name, e)
+                attempt.outcome = SessionOutcome.Failed(problem = message, error = errorDetail(e))
+                publishAttempt()
+                setConnection(ConnectionState.Failed(message))
             }
         }
     }
 
-    /** The adapter's traffic is worth saving once the link was opened, also if the handshake failed. */
-    private fun keepSessionLog(link: AdapterLink, name: String, linkType: String) {
-        if (!link.wasOpened) return
-        sessionLog = SessionLogSource(link.recorder, adapter = name, link = linkType, date = LocalDate.now())
-        _state.update { it.copy(sessionLogAvailable = true) }
+    /**
+     * The adapter's traffic is worth saving once the link was opened, also if the handshake failed. The
+     * recorder spans reconnections, so the log also shows a drop and what followed. Callers publish.
+     */
+    private fun keepSessionLog(attempt: ConnectionAttempt, link: AdapterLink) {
+        if (link.wasOpened) attempt.recorder = link.recorder
     }
 
     private fun supportedDashboardPids(connected: LinkSession): List<LivePid> =
@@ -653,24 +668,15 @@ class CarScanner(private val app: Application) {
         _state.update { it.copy(tripMessage = null) }
     }
 
-    // ---- Session log (adapter traffic) ----
+    // ---- Session log (adapter traffic) and diagnostics ----
 
     /** Saves the current or last connection's adapter traffic, VIN masked, to a document the user picked. */
     fun exportSessionLog(destination: Uri) {
-        val log = sessionLog ?: return
+        val attempt = attempt ?: return
+        val recorder = attempt.recorder ?: return
         scope.launch {
             val message = try {
-                val info = SessionLogInfo(
-                    appVersion = appVersion(),
-                    phone = "${Build.MANUFACTURER} ${Build.MODEL}",
-                    android = Build.VERSION.RELEASE,
-                    adapter = log.adapter,
-                    link = log.link,
-                    date = log.date,
-                )
-                val transcript = log.recorder.transcript()
-                // Masking the VIN scans every reply: up to a few MB of text.
-                val text = withContext(Dispatchers.Default) { sessionLogText(transcript, info, log.recorder.isTruncated) }
+                val text = maskedSessionLog(attempt, recorder)
                 withContext(Dispatchers.IO) {
                     app.contentResolver.openOutputStream(destination)?.use { it.write(text.toByteArray()) }
                         ?: throw IOException("Destination not writable")
@@ -683,8 +689,59 @@ class CarScanner(private val app: Application) {
         }
     }
 
+    /** Writes the session log, VIN masked, where the share sheet can read it; see [UiState.diagnosticsLog]. */
+    fun prepareDiagnosticsLog() {
+        val attempt = attempt ?: return
+        val recorder = attempt.recorder ?: return
+        scope.launch {
+            try {
+                val text = maskedSessionLog(attempt, recorder)
+                val file = withContext(Dispatchers.IO) {
+                    // Only the latest one: it is only needed until the receiving app has read it.
+                    val dir = File(app.cacheDir, "diagnostics")
+                    dir.deleteRecursively()
+                    if (!dir.mkdirs()) throw IOException("Can't create $dir")
+                    File(dir, sessionLogFileName(LocalDateTime.now())).apply { writeText(text) }
+                }
+                _state.update { it.copy(diagnosticsLog = file) }
+            } catch (e: IOException) {
+                _state.update { it.copy(sessionLogMessage = "Couldn't prepare the session log: ${e.message}") }
+            }
+        }
+    }
+
+    fun consumeDiagnosticsLog() {
+        _state.update { it.copy(diagnosticsLog = null) }
+    }
+
     fun consumeSessionLogMessage() {
         _state.update { it.copy(sessionLogMessage = null) }
+    }
+
+    private suspend fun maskedSessionLog(attempt: ConnectionAttempt, recorder: RecordingTransport): String {
+        val transcript = recorder.transcript()
+        // Masking the VIN scans every reply: up to a few MB of text.
+        return withContext(Dispatchers.Default) { sessionLogText(transcript, sessionLogInfo(attempt), recorder.isTruncated) }
+    }
+
+    private fun sessionLogInfo(attempt: ConnectionAttempt) = SessionLogInfo(
+        appVersion = appVersion(),
+        phone = "${Build.MANUFACTURER} ${Build.MODEL}",
+        android = Build.VERSION.RELEASE,
+        adapter = attempt.adapter,
+        link = attempt.link,
+        date = attempt.date,
+    )
+
+    /** Refreshes what the Connect screen offers to save and report after [attempt] changed. */
+    private fun publishAttempt() {
+        val attempt = attempt
+        _state.update {
+            it.copy(
+                sessionLogAvailable = attempt?.recorder != null,
+                diagnostics = attempt?.let { a -> DiagnosticsReport(sessionLogInfo(a), a.outcome, hasLog = a.recorder != null) },
+            )
+        }
     }
 
     private fun appVersion(): String = app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "unknown"
@@ -764,6 +821,10 @@ class CarScanner(private val app: Application) {
         if (lost !== session) return
         val link = link ?: return
         val name = deviceName
+        attempt?.let { a ->
+            (a.outcome as? SessionOutcome.Connected)?.let { a.outcome = it.copy(lost = true) }
+        }
+        publishAttempt()
         session = null
         cancelPolling()
         _state.update { state ->
@@ -780,6 +841,9 @@ class CarScanner(private val app: Application) {
                     setConnection(ConnectionState.Reconnecting(name, reconnectStep(progress)))
                 }
                 session = restored.client
+                // A report describes the connection in use; the drop stays visible in the session log.
+                attempt?.outcome = SessionOutcome.Connected(restored.info.adapterVersion, restored.info.protocol)
+                publishAttempt()
                 _state.update {
                     it.copy(
                         connection = ConnectionState.Connected(name, restored.info),
