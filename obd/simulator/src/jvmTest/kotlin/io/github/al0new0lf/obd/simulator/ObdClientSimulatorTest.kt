@@ -155,6 +155,12 @@ class ObdClientSimulatorTest {
     }
 
     @Test
+    fun batteryVoltageIsReadWithoutConnectingToTheCar() = runBlocking {
+        // The adapter measures it itself: no handshake needed, and the ignition can be off.
+        assertEquals(12.4, client(DemoScenario.IGNITION_OFF).readBatteryVoltage())
+    }
+
+    @Test
     fun flakyCloneStillConnects() = runBlocking {
         val info = client(DemoScenario.FLAKY_CLONE, seed = 7).connect()
         assertTrue(0x0C in info.supportedPids)

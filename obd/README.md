@@ -28,6 +28,7 @@ ObdClient(transport).use { client ->
     val codes = client.readTroubleCodes()                 // stored, pending, permanent
     val readiness = client.readReadiness()                // emissions monitors, MIL
     val frame = client.readFreezeFrame()                  // engine values when the fault was set
+    val volts = client.readBatteryVoltage()               // 14.1, measured by the adapter (also works before connect())
     codes.stored.forEach { println(DtcDescriptions.describe(it)) }
 }
 ```

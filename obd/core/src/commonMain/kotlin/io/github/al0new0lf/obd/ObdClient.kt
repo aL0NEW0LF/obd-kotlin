@@ -9,7 +9,7 @@ public data class AdapterInfo(
     val adapterVersion: String,
     /** The protocol the adapter is using, as it describes it (ATDP). */
     val protocol: String,
-    /** Battery voltage measured by the adapter at the OBD port; null if not reported. */
+    /** Battery voltage at the OBD port ([ObdClient.readBatteryVoltage]); null if not reported. */
     val batteryVoltage: Double?,
     /** Null if the car doesn't report it (mode 09 PID 02). */
     val vin: String?,
@@ -97,7 +97,13 @@ public class ObdClient(
 
         onStep("Reading vehicle info…")
         val description = sendOrNull("ATDP")?.firstOrNull() ?: "Unknown"
-        val voltage = sendOrNull("ATRV")?.firstOrNull()?.trim()?.removeSuffix("V")?.toDoubleOrNull()
+        val voltage = try {
+            readBatteryVoltage()
+        } catch (e: ConnectionLostException) {
+            throw e
+        } catch (_: ObdException) {
+            null
+        }
         return AdapterInfo(
             adapterVersion = version,
             protocol = description,
@@ -210,6 +216,19 @@ public class ObdClient(
     public suspend fun readVin(): String? {
         return decodeVin(dataOrNull(0x09, 0x02) ?: return null)
     }
+
+    /**
+     * The battery voltage at the OBD port in volts, as the adapter measures it (`ATRV`), e.g. 12.6
+     * with the engine off or about 14 while the alternator charges. The adapter measures it itself,
+     * so this works before [connect] and with the ignition off. It is not a precise measurement:
+     * expect it to be a few tenths of a volt off.
+     *
+     * Null if the adapter doesn't measure it: it rejects `ATRV` or answers something else.
+     *
+     * @throws ObdTimeoutException if the adapter doesn't answer in time.
+     * @throws ConnectionLostException if the link fails.
+     */
+    public suspend fun readBatteryVoltage(): Double? = parseVoltage(elm.send("ATRV", options.commandTimeout))
 
     /**
      * Sends any OBD / UDS request, e.g. `request(0x01, 0x0C)` or `request(0x22, 0xF1, 0x90)`, and
@@ -440,6 +459,14 @@ public class ObdClient(
         }
     }
 }
+
+/** The voltage in an `ATRV` reply, `12.6V`; null if no line is one. */
+internal fun parseVoltage(lines: List<String>): Double? = lines.firstNotNullOfOrNull { line ->
+    VOLTAGE.matchEntire(line.trim())?.groupValues?.get(1)?.toDoubleOrNull()
+}
+
+/** `12.6V`; whole volts and a space before the unit are tolerated. */
+private val VOLTAGE = Regex("""(\d{1,2}(?:\.\d{1,2})?) ?V""", RegexOption.IGNORE_CASE)
 
 /** The VIN in a mode 09 PID 02 reply (`49 02 <count> …`); null if it isn't 17 characters. */
 internal fun decodeVin(data: List<Int>): String? {
