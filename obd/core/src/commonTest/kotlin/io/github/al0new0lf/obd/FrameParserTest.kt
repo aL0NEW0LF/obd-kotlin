@@ -51,6 +51,19 @@ class FrameParserTest {
     }
 
     @Test
+    fun garbledFirstFrameDoesNotReplaceAnEarlierAnswer() {
+        // Found by ParserFuzzTest: a first frame with length 0 turned the next frame into an empty
+        // message, which replaced the ECU's real answer.
+        assertEquals(listOf(0x41, 0x0D, 0x39), can("7E8 03 41 0D 39", "7E8 10 00 41 00", "7E8 21 01 02").single().data)
+        assertEquals(listOf(0x41, 0x0D, 0x39), can("7E8 03 41 0D 39", "7E8 10 05 41 00 BE 3F A8", "7E8 21 13").single().data)
+    }
+
+    @Test
+    fun headersOffShortLengthLineIsIgnored() {
+        assertTrue(FrameParser.parse(listOf("000", "0: 41 00"), Bus.CAN_11, headers = false).isEmpty())
+    }
+
+    @Test
     fun responsePendingIsSkipped() {
         val responses = can("7E8 03 7F 22 78", "7E8 05 62 F1 90 41 42")
         assertEquals(listOf(0x62, 0xF1, 0x90, 0x41, 0x42), responses.single().data)

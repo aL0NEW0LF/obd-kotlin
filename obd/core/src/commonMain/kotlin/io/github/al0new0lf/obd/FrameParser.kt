@@ -58,6 +58,9 @@ internal object FrameParser {
     private val LENGTH_LINE = Regex("[0-9A-F]{3}")
     private val INDEXED_LINE = Regex("[0-9A-F]:(.*)")
 
+    /** Up to 7 bytes fit in a single frame, so a longer length is the only valid one for a multi-frame message. */
+    private const val MIN_MULTI_FRAME_LENGTH = 8
+
     fun parse(lines: List<String>, bus: Bus, headers: Boolean): List<EcuResponse> {
         val compact = lines.map { line -> line.filterNot { it == ' ' }.uppercase() }
         var messages = when {
@@ -96,8 +99,13 @@ internal object FrameParser {
                     if (length in 1 until bytes.size) messages += Message(ecu, bytes.subList(1, 1 + length))
                 }
                 0x1 -> { // first frame of a multi-frame message
-                    if (bytes.size < 2) continue
-                    val frame = MultiFrame(((pci and 0x0F) shl 8) or bytes[1])
+                    val length = if (bytes.size < 2) 0 else ((pci and 0x0F) shl 8) or bytes[1]
+                    // A garbled first frame: don't let it swallow the frames that follow it.
+                    if (length < MIN_MULTI_FRAME_LENGTH) {
+                        partial.remove(ecu)
+                        continue
+                    }
+                    val frame = MultiFrame(length)
                     frame.data += bytes.drop(2)
                     partial[ecu] = frame
                 }
@@ -141,7 +149,7 @@ internal object FrameParser {
         val multi = mutableListOf<Int>()
         for (line in lines) {
             if (LENGTH_LINE.matches(line)) { // "014": a 20-byte multi-frame message follows
-                expected = line.toInt(16)
+                expected = line.toInt(16).takeIf { it >= MIN_MULTI_FRAME_LENGTH } ?: -1
                 multi.clear()
                 continue
             }
