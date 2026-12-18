@@ -102,7 +102,7 @@ fun ConnectScreen(
     }
 
     val connecting = state.connection is ConnectionState.Connecting
-    val connected = state.connection is ConnectionState.Connected
+    val inSession = state.connection is ConnectionState.Connected || state.connection is ConnectionState.Reconnecting
 
     LazyColumn(
         modifier = modifier,
@@ -117,7 +117,7 @@ fun ConnectScreen(
                 onSaveLog = { saveLogLauncher.launch(sessionLogFileName(LocalDateTime.now())) },
             )
         }
-        if (connected) return@LazyColumn
+        if (inSession) return@LazyColumn
 
         when {
             !state.bluetoothSupported -> item {
@@ -333,6 +333,22 @@ private fun ConnectionStatusCard(
                     }
                 }
 
+                is ConnectionState.Reconnecting -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Reconnecting to ${connection.deviceName}", style = MaterialTheme.typography.titleMedium)
+                            Text(connection.step, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    Text(
+                        "The connection dropped. A trip being recorded continues once the adapter is back.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(onClick = onDisconnect) { Text("Stop and disconnect") }
+                }
+
                 is ConnectionState.Connected -> {
                     val info = connection.info
                     Text("Connected to ${connection.deviceName}", style = MaterialTheme.typography.titleMedium)
@@ -358,7 +374,7 @@ private fun ConnectionStatusCard(
                 }
             }
             // Everything the adapter sent and received, for adapter reports and as a test recording.
-            if (canSaveLog && connection !is ConnectionState.Connecting) {
+            if (canSaveLog && connection !is ConnectionState.Connecting && connection !is ConnectionState.Reconnecting) {
                 OutlinedButton(onClick = onSaveLog) { Text("Save session log") }
             }
         }

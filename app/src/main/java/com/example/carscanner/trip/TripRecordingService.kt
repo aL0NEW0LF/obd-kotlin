@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.carscanner.CarScannerApplication
 import com.example.carscanner.R
+import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.RecordingState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,16 @@ class TripRecordingService : Service() {
         super.onDestroy()
     }
 
+    private fun contentText(recording: RecordingState): String {
+        // Rows stop while the adapter is away: say why, so the trip doesn't look stuck.
+        val reconnecting = scanner.state.value.connection is ConnectionState.Reconnecting
+        return if (reconnecting) {
+            "Adapter connection lost, reconnecting… · ${recording.rows} rows saved"
+        } else {
+            "${recording.rows} rows saved · tap to open"
+        }
+    }
+
     private fun buildNotification(recording: RecordingState?): Notification {
         val stop = PendingIntent.getService(
             this, 1,
@@ -95,7 +106,7 @@ class TripRecordingService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_RECORDING)
             .setSmallIcon(R.drawable.ic_stat_trip)
             .setContentTitle("Recording trip")
-            .setContentText(recording?.let { "${it.rows} rows saved · tap to open" } ?: "Starting…")
+            .setContentText(recording?.let { contentText(it) } ?: "Starting…")
             .setContentIntent(openAppIntent(this))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

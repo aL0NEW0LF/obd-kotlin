@@ -96,7 +96,12 @@ separator).
   before clearing.
 - **Polling** runs only while the Live tab is visible *or* a trip is recording. Each round re-reads
   which PIDs to poll (visible ∪ recorded), so hide/show takes effect immediately. `ObdException`
-  on a single PID shows a placeholder; `ConnectionLostException` tears the session down.
+  on a single PID shows a placeholder; `ConnectionLostException` starts an automatic reconnect.
+- **Reconnect**: `AdapterLink` (`obd/AdapterLink.kt`, no Android dependencies, unit-tested against
+  `SimulatedElm327` and `ReplayTransport`) reopens the same adapter with a fresh `ObdClient` and full
+  handshake, backing off per `ReconnectPolicy`. Clients of a dropped connection are cut off so a
+  late request can't land in the new handshake. One `RecordingTransport` spans all reconnections,
+  so the session log shows the `LOST` and what followed. A recording trip stays open across the gap.
 - Candidate dashboard PIDs are in `obd/LivePids.kt` (`DASHBOARD_PIDS`), filtered by what the ECU
   reports supported; user order/visibility persists in `DashboardPrefs` (SharedPreferences).
 - **Trips**: `TripRecordingService` is a `connectedDevice` foreground service that only keeps the
