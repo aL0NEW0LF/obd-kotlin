@@ -1,10 +1,13 @@
 name: Docs
 
-# Builds the Dokka API site of the OBD library and deploys it to GitHub Pages:
-# https://al0new0lf.github.io/obd-kotlin/
+# Builds the Dokka API site of the OBD library and deploys it to GitHub Pages, together with the
+# library's Maven repository:
+#   https://al0new0lf.github.io/obd-kotlin/        API docs
+#   https://al0new0lf.github.io/obd-kotlin/maven/  Maven repository (copied from the maven-repo branch)
 #
 # Called by release.yml after a release is published, so the site shows the latest release.
-# Run it by hand ("Run workflow", choosing a tag such as obd-v0.1.2) to redeploy a release's docs.
+# Run it by hand ("Run workflow", choosing a tag such as obd-v0.3.0) to redeploy a release's docs.
+# A deployment replaces the whole site, so it always includes the whole Maven repository.
 on:
   workflow_call:
   workflow_dispatch:
@@ -34,6 +37,16 @@ jobs:
 
       - name: Build the library API docs
         run: ./gradlew :dokkaGenerate
+
+      # Leaving it out would delete every released version from the site.
+      - name: Add the Maven repository
+        run: |
+          if git fetch --depth=1 origin maven-repo; then
+            mkdir -p build/dokka/html/maven
+            git archive FETCH_HEAD | tar -x -C build/dokka/html/maven
+          else
+            echo "::warning::No maven-repo branch yet (nothing released): deploying the docs only."
+          fi
 
       - uses: actions/configure-pages@v6
 

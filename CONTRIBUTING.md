@@ -98,24 +98,27 @@ Don't bump versions in your pull request; that is done when changes are merged a
 
 ## Releasing (maintainers)
 
-The library (`obd-core`, `obd-android`, `obd-simulator`) is released to Maven Central under
-`io.github.al0new0lf.obd`, by `.github/workflows/release.yml`. Pushing a tag starts it:
+The library (`obd-core`, `obd-android`, `obd-simulator`) is released under
+`io.github.al0new0lf.obd` to a Maven repository on GitHub Pages,
+<https://al0new0lf.github.io/obd-kotlin/maven>, by `.github/workflows/release.yml`. (Only `0.2.0` is
+on Maven Central: Central's free tier allows too few releases a month.) Pushing a tag starts it:
 
 1. On `main`, set `OBD_VERSION` in `gradle.properties` to the release version (no `-SNAPSHOT`) and
    update the version in `obd/README.md`.
 2. Tag that commit and push the tag:
 
    ```shell
-   git tag -a obd-v0.1.2 -m "obd 0.1.2"
-   git push origin obd-v0.1.2
+   git tag -a obd-v0.3.0 -m "obd 0.3.0"
+   git push origin obd-v0.3.0
    ```
 
-The workflow checks that the tag matches `OBD_VERSION`, runs `./gradlew check`, signs the three
-modules and uploads them to the Central Portal as one deployment, waits for validation and releases
-it. The artifacts show up on Maven Central about 30 minutes later. A released version can't be
-changed or deleted; fix mistakes with a new version. The workflow then deploys the API docs to
-<https://al0new0lf.github.io/obd-kotlin/>. To redeploy them, run the Docs workflow by hand from the
-release tag.
+The workflow checks that the tag matches `OBD_VERSION` and that the version isn't released yet, runs
+`./gradlew check`, signs the three modules and commits them to the `maven-repo` branch, which holds
+the repository's files. It then deploys GitHub Pages: the API docs at
+<https://al0new0lf.github.io/obd-kotlin/> and the whole `maven-repo` branch under `/maven`. The new
+version can be downloaded a few minutes later. A released version must never be changed or deleted;
+fix mistakes with a new version. Don't push to `maven-repo` by hand. To redeploy the site, run the
+Docs workflow by hand from the release tag; it always includes the whole repository.
 
 ### One-time setup
 
@@ -123,20 +126,21 @@ Repository secrets (Settings → Secrets and variables → Actions):
 
 | Secret | Value |
 |---|---|
-| `MAVEN_CENTRAL_USERNAME` | Username of a user token generated at <https://central.sonatype.com/usertoken> |
-| `MAVEN_CENTRAL_PASSWORD` | Password of that user token |
 | `SIGNING_KEY` | The ASCII-armored private GPG key: `gpg --armor --export-secret-keys <key id>` |
 | `SIGNING_KEY_PASSWORD` | The key's passphrase |
 
-The public half of the signing key must be on a keyserver that Central checks, for example
+Publish the public half of the signing key so users can verify the artifacts, for example
 `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`.
 
 GitHub Pages: in Settings → Pages, set the source to "GitHub Actions". Then in Settings →
 Environments → `github-pages`, add a deployment tag rule `obd-v*`: by default that environment only
-accepts deployments from `main`, and the docs are deployed from the release tag.
+accepts deployments from `main`, and the site is deployed from the release tag. The first release
+creates the `maven-repo` branch; if branch rules restrict who can push, allow GitHub Actions to push
+to it.
 
-To try the publishing setup locally, `./gradlew publishToMavenLocal` builds every artifact, POM and
-javadoc jar into `~/.m2` without credentials or signing.
+To try the publishing setup locally, `./gradlew publishAllPublicationsToGithubPagesRepository` writes
+the repository into `build/maven-repo`, unsigned (CI runs it too). `./gradlew publishToMavenLocal`
+puts the artifacts in `~/.m2` to try them in another project.
 
 ## License
 
