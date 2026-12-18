@@ -33,6 +33,15 @@ later.
 Requirements: Android 16 (API 36) or later and an ELM327-compatible adapter, Bluetooth or Wi-Fi (or
 a demo adapter).
 
+### Installing
+
+Download `carscanner-X.Y.Z.apk` from the [latest release](https://github.com/aL0NEW0LF/obd-kotlin/releases/latest)
+on the phone and open it; Android asks you to allow installs from your browser or file manager
+first. Updates install over the previous version. The release notes give the signing certificate's
+SHA-256 digest, so you can check the APK comes from this project (`apksigner verify --print-certs`).
+To be notified of new versions, you can follow the repository's releases, or add it to an app such
+as Obtainium.
+
 ## Building
 
 You need a recent Android Studio. The Gradle daemon runs on JDK 25; Gradle downloads it

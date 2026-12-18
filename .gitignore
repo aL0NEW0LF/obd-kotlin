@@ -22,3 +22,6 @@ local.properties
 build/
 # Standards documents are copyrighted: keep them out of the repo
 *.pdf
+# App signing keys: never commit them (the release key is a repository secret)
+*.jks
+*.keystore
