@@ -1,12 +1,21 @@
 package com.example.carscanner.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,8 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.carscanner.ui.screens.ConnectScreen
@@ -37,22 +48,24 @@ private enum class AppTab(val title: String, val needsConnection: Boolean) {
 fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
     val scanner = viewModel.scanner
     val state by scanner.state.collectAsStateWithLifecycle()
-    val connected = state.connection is ConnectionState.Connected
+    val reconnecting = state.connection as? ConnectionState.Reconnecting
+    // While reconnecting, the user stays where they are: the dashboard comes back by itself.
+    val inSession = state.connection is ConnectionState.Connected || reconnecting != null
 
     var tab by rememberSaveable { mutableStateOf(AppTab.Connect) }
-    var wasConnected by rememberSaveable { mutableStateOf(false) }
+    var wasInSession by rememberSaveable { mutableStateOf(false) }
 
-    // Jump to the dashboard when a connection is established, back to Connect when it drops.
-    LaunchedEffect(connected) {
-        if (connected != wasConnected) {
-            tab = if (connected) AppTab.Live else AppTab.Connect
-            wasConnected = connected
+    // Jump to the dashboard when a connection is established, back to Connect when it ends.
+    LaunchedEffect(inSession) {
+        if (inSession != wasInSession) {
+            tab = if (inSession) AppTab.Live else AppTab.Connect
+            wasInSession = inSession
         }
     }
 
     // Keep the display on while watching live data or recording a trip (phone in its car mount).
     val view = LocalView.current
-    val keepScreenOn = state.recording != null || (connected && tab == AppTab.Live)
+    val keepScreenOn = state.recording != null || (inSession && tab == AppTab.Live)
     DisposableEffect(keepScreenOn) {
         view.keepScreenOn = keepScreenOn
         onDispose { view.keepScreenOn = false }
@@ -67,10 +80,14 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                         Tab(
                             selected = tab == item,
                             onClick = { tab = item },
-                            enabled = connected || !item.needsConnection,
+                            enabled = inSession || !item.needsConnection,
                             text = { Text(item.title) },
                         )
                     }
+                }
+                // The Connect tab shows this in its status card.
+                if (reconnecting != null && tab != AppTab.Connect) {
+                    ReconnectingBanner(reconnecting, onStop = scanner::disconnect)
                 }
             }
         },
@@ -128,6 +145,25 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onSend = scanner::sendRaw,
                 modifier = contentModifier,
             )
+        }
+    }
+}
+
+@Composable
+private fun ReconnectingBanner(state: ConnectionState.Reconnecting, onStop: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Reconnecting to ${state.deviceName}", style = MaterialTheme.typography.titleSmall)
+                Text(state.step, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = onStop) { Text("Stop") }
         }
     }
 }

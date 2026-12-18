@@ -22,6 +22,8 @@ later.
   try everything without a car. Every connection's adapter traffic is recorded, and "Save session
   log" saves it (VIN masked) for an adapter report, also after a failed connection. A saved log
   replays as a test with the library's `ReplayTransport`.
+  If the connection drops, the app reconnects by itself, retrying for up to two minutes; a trip
+  being recorded continues in the same file.
 - **Live**: a dashboard of live values with round gauges and live charts. Choose and reorder the
   tiles.
 - **Codes**: stored, pending and permanent fault codes, with descriptions; clearing asks for

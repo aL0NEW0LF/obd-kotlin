@@ -9,9 +9,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.example.carscanner.obd.AdapterLink
 import com.example.carscanner.obd.DASHBOARD_PIDS
 import com.example.carscanner.obd.LivePid
+import com.example.carscanner.obd.LinkSession
 import com.example.carscanner.obd.NoWifiNetworkException
+import com.example.carscanner.obd.ReconnectFailedException
+import com.example.carscanner.obd.ReconnectPolicy
+import com.example.carscanner.obd.ReconnectProgress
 import com.example.carscanner.obd.SESSION_LOG_MAX_EVENTS
 import com.example.carscanner.obd.SessionLogInfo
 import com.example.carscanner.obd.WifiAdapterUnreachableException
@@ -73,6 +78,9 @@ private const val PIDS_PER_READ = 6
 /** PID 1F, run time since engine start: shown as hh:mm:ss, recorded in seconds. */
 private const val RUN_TIME_PID = 0x1F
 
+/** When to try again after the adapter connection drops. */
+private val RECONNECT_POLICY = ReconnectPolicy()
+
 /** How long a Bluetooth LE scan runs before stopping by itself. */
 private val BLE_SCAN_DURATION = 15.seconds
 
@@ -98,6 +106,8 @@ sealed interface ConnectionState {
     data object Disconnected : ConnectionState
     data class Connecting(val deviceName: String, val step: String) : ConnectionState
     data class Connected(val deviceName: String, val info: AdapterInfo) : ConnectionState
+    /** The connection dropped and is being restored; a trip being recorded stays open meanwhile. */
+    data class Reconnecting(val deviceName: String, val step: String) : ConnectionState
     data class Failed(val message: String) : ConnectionState
 }
 
@@ -180,8 +190,11 @@ class CarScanner(private val app: Application) {
     private val bleConnector = BleConnector(app)
     private var scanJob: Job? = null
 
-    private var transport: ObdTransport? = null
+    /** Set from the start of a connection until it is closed, also while reconnecting. */
+    private var link: AdapterLink? = null
     private var session: ObdClient? = null
+    private var deviceName = ""
+    private var reconnectJob: Job? = null
 
     /** Adapter traffic of the current or last connection; kept after a failure, for adapter reports. */
     private var sessionLog: SessionLogSource? = null
@@ -341,27 +354,23 @@ class CarScanner(private val app: Application) {
     }
 
     private fun connect(name: String, link: String, open: suspend () -> ObdTransport) {
-        if (connectJob?.isActive == true || session != null) return
+        if (connectJob?.isActive == true || this.link != null) return
 
         sessionLog = null
         _state.update { it.copy(sessionLogAvailable = false) }
+        // Clearing codes is allowed: the Codes tab asks for confirmation first.
+        val newLink = AdapterLink(ObdOptions(allowWrites = true), maxLogEvents = SESSION_LOG_MAX_EVENTS, open = open)
+        this.link = newLink
+        deviceName = name
         connectJob = scope.launch {
-            setConnection(ConnectionState.Connecting(name, "Opening connection…"))
             try {
-                val newTransport = RecordingTransport(open(), maxEvents = SESSION_LOG_MAX_EVENTS)
-                transport = newTransport
-                sessionLog = SessionLogSource(newTransport, adapter = name, link = link, date = LocalDate.now())
-                _state.update { it.copy(sessionLogAvailable = true) }
-                // Clearing codes is allowed: the Codes tab asks for confirmation first.
-                val newSession = ObdClient(newTransport, ObdOptions(allowWrites = true))
-                val info = newSession.connect { step ->
-                    setConnection(ConnectionState.Connecting(name, step))
-                }
-                session = newSession
+                val connected = newLink.connect { step -> setConnection(ConnectionState.Connecting(name, step)) }
+                keepSessionLog(newLink, name, link)
+                session = connected.client
                 _state.update {
                     it.copy(
-                        connection = ConnectionState.Connected(name, info),
-                        dashboardPids = inUserOrder(DASHBOARD_PIDS.filter { pid -> pid.pid in info.supportedPids }),
+                        connection = ConnectionState.Connected(name, connected.info),
+                        dashboardPids = supportedDashboardPids(connected),
                         live = emptyMap(),
                         history = emptyMap(),
                         roundMs = null,
@@ -370,17 +379,29 @@ class CarScanner(private val app: Application) {
                     )
                 }
             } catch (e: CancellationException) {
-                closeLink()
+                closeLink(newLink)
                 throw e
             } catch (e: Exception) {
-                closeLink()
+                keepSessionLog(newLink, name, link)
+                closeLink(newLink)
                 setConnection(ConnectionState.Failed(connectErrorMessage(name, e)))
             }
         }
     }
 
+    /** The adapter's traffic is worth saving once the link was opened, also if the handshake failed. */
+    private fun keepSessionLog(link: AdapterLink, name: String, linkType: String) {
+        if (!link.wasOpened) return
+        sessionLog = SessionLogSource(link.recorder, adapter = name, link = linkType, date = LocalDate.now())
+        _state.update { it.copy(sessionLogAvailable = true) }
+    }
+
+    private fun supportedDashboardPids(connected: LinkSession): List<LivePid> =
+        inUserOrder(DASHBOARD_PIDS.filter { it.pid in connected.info.supportedPids })
+
     fun disconnect() {
         connectJob?.cancel()
+        reconnectJob?.cancel()
         finishRecording()
         cancelPolling()
         session = null
@@ -494,7 +515,7 @@ class CarScanner(private val app: Application) {
                     _state.update { it.copy(roundMs = roundMs) }
                 }
             } catch (_: ConnectionLostException) {
-                onConnectionLost()
+                onConnectionLost(session)
             }
         }
     }
@@ -674,7 +695,7 @@ class CarScanner(private val app: Application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ConnectionLostException) {
-                onConnectionLost()
+                onConnectionLost(session)
                 DtcState(message = "Connection lost.")
             } catch (e: ObdException) {
                 _state.value.dtc.copy(loading = false, message = "The car refused the request: ${e.message}")
@@ -695,7 +716,7 @@ class CarScanner(private val app: Application) {
             val line = try {
                 ConsoleLine(session.sendRaw(command).ifBlank { "(empty reply)" }, ConsoleLine.Kind.Reply)
             } catch (e: ConnectionLostException) {
-                onConnectionLost()
+                onConnectionLost(session)
                 ConsoleLine("Connection lost: ${e.message}", ConsoleLine.Kind.Error)
             } catch (e: ObdException) {
                 ConsoleLine(e.message ?: e.toString(), ConsoleLine.Kind.Error)
@@ -712,12 +733,65 @@ class CarScanner(private val app: Application) {
 
     // ---- Helpers ----
 
-    private fun onConnectionLost() {
-        finishRecording(problem = "The connection to the adapter was lost.")
-        cancelPolling()
+    /**
+     * [lost] failed with [ConnectionLostException]: tries to get the connection back. Polling resumes
+     * afterwards and a trip being recorded continues in the same file; rows are missing for the gap.
+     */
+    private fun onConnectionLost(lost: ObdClient) {
+        // Several requests may fail at once, and one from before a reconnection may fail late.
+        if (lost !== session) return
+        val link = link ?: return
+        val name = deviceName
         session = null
-        closeLink()
-        setConnection(ConnectionState.Failed("Connection to the adapter was lost."))
+        cancelPolling()
+        _state.update { state ->
+            state.copy(
+                connection = ConnectionState.Reconnecting(name, "Connection lost."),
+                // Values from before the drop would look current.
+                live = state.live.mapValues { LiveReading("—", "", available = false) },
+                roundMs = null,
+            )
+        }
+        reconnectJob = scope.launch {
+            try {
+                val restored = link.reconnect(RECONNECT_POLICY) { progress ->
+                    setConnection(ConnectionState.Reconnecting(name, reconnectStep(progress)))
+                }
+                session = restored.client
+                _state.update {
+                    it.copy(
+                        connection = ConnectionState.Connected(name, restored.info),
+                        dashboardPids = supportedDashboardPids(restored),
+                    )
+                }
+                if (dashboardVisible || recorder != null) ensurePolling()
+            } catch (e: ReconnectFailedException) {
+                closeLink(link)
+                setConnection(ConnectionState.Failed(reconnectFailedMessage(name, e)))
+                finishRecording(problem = "The connection to the adapter was lost and couldn't be restored.")
+            }
+        }
+    }
+
+    private fun reconnectStep(progress: ReconnectProgress): String = when (progress) {
+        is ReconnectProgress.Waiting -> {
+            val seconds = progress.delay.inWholeSeconds.coerceAtLeast(1)
+            val previous = progress.lastError?.let { "Attempt ${progress.attempt - 1} failed: ${shortReason(it)}. " }
+            (previous ?: "Connection lost. ") + "Trying again in $seconds s…"
+        }
+        is ReconnectProgress.Trying -> "Attempt ${progress.attempt}: ${progress.step}"
+    }
+
+    private fun reconnectFailedMessage(deviceName: String, e: ReconnectFailedException): String {
+        val last = (e.cause as? Exception)?.let { " Last error: ${shortReason(it)}." } ?: ""
+        return "The connection to $deviceName was lost and ${e.attempts} attempts to reconnect failed.$last " +
+            "Check that the adapter is plugged in and the ignition is ON, then connect again."
+    }
+
+    private fun shortReason(e: Exception): String = when (e) {
+        is EcuNotRespondingException -> "the car didn't answer (ignition off?)"
+        is ConnectionLostException -> "the connection dropped again"
+        else -> e.message ?: e.javaClass.simpleName
     }
 
     private fun Map<Int, List<Sample>>.withSample(pid: Int, sample: Sample): Map<Int, List<Sample>> {
@@ -726,9 +800,10 @@ class CarScanner(private val app: Application) {
         return this + (pid to samples)
     }
 
-    private fun closeLink() {
-        transport?.close()
-        transport = null
+    /** Closes [which]; a cancelled attempt passes its own, so it can't close a newer connection. */
+    private fun closeLink(which: AdapterLink? = link) {
+        which?.close()
+        if (link === which) link = null
     }
 
     private fun setConnection(connection: ConnectionState) {
