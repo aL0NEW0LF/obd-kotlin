@@ -6,8 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 An Android OBD-II scanner app (`app/`, Compose + Material 3) and the open-source Kotlin library it
 is built on (`obd/`), for ELM327-compatible adapters over Bluetooth Classic and Bluetooth LE. The
-library is published to Maven Central as `io.github.al0new0lf.obd` (version in `gradle.properties`,
-`OBD_VERSION`) and its public repo/docs live under the name `obd-kotlin`.
+library is published as `io.github.al0new0lf.obd` (version in `gradle.properties`, `OBD_VERSION`) to
+a Maven repository on GitHub Pages (`https://al0new0lf.github.io/obd-kotlin/maven`, files on the
+`maven-repo` branch), not Maven Central: Central's free tier allows too few releases a month, so
+only `0.2.0` is there. Its public repo/docs live under the name `obd-kotlin`.
 
 ## Commands
 
@@ -20,6 +22,7 @@ Windows use `gradlew.bat`. Configuration cache is on.
 ./gradlew :app:installDebug     # install on a connected device
 ./gradlew :dokkaGenerate        # library API docs -> build/dokka/html
 ./gradlew publishToMavenLocal   # all library artifacts/POMs/javadoc jars into ~/.m2, unsigned
+./gradlew publishAllPublicationsToGithubPagesRepository  # the release's repo layout into build/maven-repo
 ./gradlew updateKotlinAbi       # accept an intended public API change in obd/*/api/*.api
 ```
 
@@ -132,5 +135,6 @@ separator).
   versions in feature branches.
 - Releasing the library: set `OBD_VERSION` (no `-SNAPSHOT`) and the version in `obd/README.md` on
   `main`, then push an annotated tag `obd-vX.Y.Z`; `.github/workflows/release.yml` verifies the tag
-  matches, runs `check`, publishes to Maven Central and deploys docs to GitHub Pages. Released
-  versions are immutable. Details in `CONTRIBUTING.md`.
+  matches, runs `check`, commits the signed artifacts to the `maven-repo` branch and deploys Pages
+  (docs plus that whole branch under `/maven`: a deployment replaces the site, so never deploy Pages
+  without it). Released versions are immutable; never edit `maven-repo` by hand. Details in `CONTRIBUTING.md`.

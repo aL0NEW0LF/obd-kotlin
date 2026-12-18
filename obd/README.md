@@ -1,6 +1,6 @@
 # OBD library for ELM327 adapters (Kotlin)
 
-> Work in progress, `0.2.0`, not published yet. Tested against the built-in simulator;
+> Work in progress, `0.2.0` (see [Installation](#installation)). Tested against the built-in simulator;
 > real-car testing is next. Maven group and package: `io.github.al0new0lf.obd`.
 
 A Kotlin library for talking to cars through ELM327-compatible OBD-II adapters (Bluetooth, Wi-Fi,
@@ -11,6 +11,36 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 | `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding, session recording and replay, `WifiConnector` (Wi-Fi adapters, JVM). Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
 | `obd-android` | Android transports: `BluetoothConnector` (Bluetooth Classic, SPP) and `BleConnector` + `BleScanner` (Bluetooth LE). |
 | `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. |
+
+## Installation
+
+Releases are published to a Maven repository on GitHub Pages, not to Maven Central (only `0.2.0` is
+on Central). Add the repository, restricted to the library's group so Gradle doesn't look there for
+anything else:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://al0new0lf.github.io/obd-kotlin/maven") {
+            content { includeGroup("io.github.al0new0lf.obd") }
+        }
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+dependencies {
+    implementation("io.github.al0new0lf.obd:obd-core:0.2.0")
+    implementation("io.github.al0new0lf.obd:obd-android:0.2.0")     // Android Bluetooth transports
+    testImplementation("io.github.al0new0lf.obd:obd-simulator:0.2.0")
+}
+```
+
+The artifacts are signed with the maintainer's GPG key (`.asc` files next to each artifact).
 
 ## Quick start
 
@@ -134,6 +164,7 @@ reproduce a timeout; in `runTest` they run in virtual time.
 | `./gradlew check` | Unit tests, Android lint, and the public API check of the `obd-*` modules |
 | `./gradlew :dokkaGenerate` | API docs for the three modules, in `build/dokka/html` (the latest release's are at <https://al0new0lf.github.io/obd-kotlin/>) |
 | `./gradlew publishToMavenLocal` | All artifacts, POMs and javadoc jars, into `~/.m2` |
+| `./gradlew publishAllPublicationsToGithubPagesRepository` | The release's Maven repository layout, unsigned, into `build/maven-repo` |
 | `./gradlew updateKotlinAbi` | Accepts a public API change (rewrites `obd/*/api/*.api`) |
 
 ### Public API check
@@ -149,8 +180,8 @@ doesn't see AGP 9's built-in Kotlin compilation yet. Both produce the same file 
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `check`, builds the sample app and the API docs,
 and publishes the library to a local Maven repository, on every push to `main` and on pull requests. The docs and the debug APK are uploaded as artifacts.
-Pushing a tag `obd-vX.Y.Z` publishes the three modules to Maven Central and the API docs to GitHub
-Pages (`.github/workflows/release.yml`; see "Releasing" in [CONTRIBUTING.md](../CONTRIBUTING.md)).
+Pushing a tag `obd-vX.Y.Z` publishes the three modules to the Maven repository and the API docs on
+GitHub Pages (`.github/workflows/release.yml`; see "Releasing" in [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 ## Privacy
 

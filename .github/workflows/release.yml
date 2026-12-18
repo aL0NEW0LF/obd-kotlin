@@ -1,25 +1,36 @@
 name: Release
 
-# Publishes the OBD library (obd-core, obd-android, obd-simulator) to Maven Central when a tag
-# obd-vX.Y.Z is pushed, then deploys its API docs to GitHub Pages. The tag must match OBD_VERSION in
+# Publishes the OBD library (obd-core, obd-android, obd-simulator) to the Maven repository on GitHub
+# Pages (https://al0new0lf.github.io/obd-kotlin/maven) when a tag obd-vX.Y.Z is pushed, then
+# redeploys the Pages site: the API docs plus that repository. The tag must match OBD_VERSION in
 # gradle.properties. See "Releasing" in CONTRIBUTING.md for the steps and the secrets it needs.
+#
+# The repository's files live on the `maven-repo` branch. A Pages deployment replaces the whole
+# site, so the branch is what keeps earlier versions: every deployment (docs.yml) copies all of it.
 on:
   push:
     tags: ['obd-v*']
 
-# Never cancel a release half way through an upload.
+# One release at a time, across tags: each one pushes to the maven-repo branch. Never cancel a
+# release half way through.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
   contents: read
 
+env:
+  MAVEN_REPO_BRANCH: maven-repo
+
 jobs:
   publish:
-    name: Publish to Maven Central
+    name: Publish to the Maven repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      # To push the new version to the maven-repo branch.
+      contents: write
 
     steps:
       - uses: actions/checkout@v5
@@ -33,23 +44,42 @@ jobs:
             exit 1
           fi
           case "$version" in
-            *-SNAPSHOT) echo "::error::$version is a snapshot; Maven Central only takes releases."; exit 1 ;;
+            *-SNAPSHOT) echo "::error::$version is a snapshot; the repository only takes releases."; exit 1 ;;
           esac
+          echo "OBD_VERSION=$version" >> "$GITHUB_ENV"
 
-      # The build signs only when a key is given (so publishToMavenLocal works without one): make
-      # sure nothing reaches Central unsigned or without credentials.
+      # The build signs only when a key is given (so local and CI publishing work without one): make
+      # sure no release goes out unsigned.
       - name: Check the secrets are set
         run: |
           missing=0
-          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD SIGNING_KEY SIGNING_KEY_PASSWORD; do
+          for name in SIGNING_KEY SIGNING_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set."; missing=1; fi
           done
           exit "$missing"
         env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+      # Outside the workspace, so the build never sees it. The first release creates the branch.
+      - name: Check out the Maven repository
+        run: |
+          repo="$RUNNER_TEMP/maven-repo"
+          if git fetch --depth=1 origin "$MAVEN_REPO_BRANCH"; then
+            git worktree add --detach "$repo" FETCH_HEAD
+          else
+            echo "No $MAVEN_REPO_BRANCH branch yet: creating it."
+            git worktree add --orphan -b "$MAVEN_REPO_BRANCH" "$repo"
+          fi
+          echo "MAVEN_REPO=$repo" >> "$GITHUB_ENV"
+
+      # Released versions are immutable: users and their lock files rely on the bytes never changing.
+      - name: Check the version is not released yet
+        run: |
+          if [ -e "$MAVEN_REPO/io/github/al0new0lf/obd/obd-core/$OBD_VERSION" ]; then
+            echo "::error::$OBD_VERSION is already in the repository. Release a new version instead."
+            exit 1
+          fi
 
       # The Gradle daemon and toolchain run on JDK 25 (gradle/gradle-daemon-jvm.properties).
       - uses: actions/setup-java@v5
@@ -65,20 +95,26 @@ jobs:
       # gradlew is committed without the executable bit (created on Windows).
       - run: chmod +x gradlew
 
-      # Tests, lint and the public API check, as in CI, so a broken tag never reaches Central.
+      # Tests, lint and the public API check, as in CI, so a broken tag is never released.
       - name: Check
         run: ./gradlew check
 
-      # Uploads the signed artifacts of all three modules as one deployment, waits until Central
-      # has validated it, then releases it. Once released, a version can never be changed or
-      # deleted. The artifacts appear on repo1.maven.org within about 30 minutes.
-      - name: Publish and release
-        run: ./gradlew publishAndReleaseToMavenCentral
+      # Writes the signed artifacts, checksums and updated maven-metadata.xml of all three modules
+      # into the checked-out branch.
+      - name: Publish
+        run: ./gradlew publishAllPublicationsToGithubPagesRepository -PobdMavenRepo="$MAVEN_REPO"
         env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+      - name: Push the new version
+        working-directory: ${{ env.MAVEN_REPO }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "obd $OBD_VERSION"
+          git push origin "HEAD:refs/heads/$MAVEN_REPO_BRANCH"
 
       - name: Upload reports
         if: failure()
@@ -89,8 +125,8 @@ jobs:
             **/build/reports/
             **/build/test-results/
 
-  docs:
-    name: API docs
+  pages:
+    name: Docs and Maven repository
     needs: publish
     permissions:
       contents: read

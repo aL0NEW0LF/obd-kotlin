@@ -41,18 +41,32 @@ subprojects {
         }
     }
 
-    // Publishing to Maven Central (com.vanniktech.maven.publish, applied by each obd module). The
-    // plugin picks what to publish from the module's plugins (Kotlin Multiplatform, or the Android
-    // release variant) and adds a sources jar and a -javadoc.jar packaged from the Dokka HTML.
-    // `./gradlew publishToMavenLocal` needs no credentials or key. A release (.github/workflows/release.yml)
-    // passes the Central Portal token and the signing key as Gradle properties: mavenCentralUsername,
-    // mavenCentralPassword, signingInMemoryKey and signingInMemoryKeyPassword.
+    // Releases go to a static Maven repository served from GitHub Pages
+    // (https://al0new0lf.github.io/obd-kotlin/maven), not to Maven Central: Central's free tier
+    // allows only a few releases a month. Its files live on the `maven-repo` branch; release.yml
+    // checks that branch out and passes its path as `obdMavenRepo`, so Gradle adds the new version
+    // next to the old ones and updates maven-metadata.xml. Without the property the repository is
+    // build/maven-repo, which is what CI publishes to as a dry run.
+    pluginManager.withPlugin("maven-publish") {
+        extensions.configure<PublishingExtension> {
+            repositories {
+                maven {
+                    name = "githubPages"
+                    url = rootProject.uri(providers.gradleProperty("obdMavenRepo").orElse("build/maven-repo").get())
+                }
+            }
+        }
+    }
+
+    // com.vanniktech.maven.publish (applied by each obd module) picks what to publish from the
+    // module's plugins (Kotlin Multiplatform, or the Android release variant) and adds a sources jar
+    // and a -javadoc.jar packaged from the Dokka HTML. A release passes the signing key as the Gradle
+    // properties signingInMemoryKey and signingInMemoryKeyPassword.
     pluginManager.withPlugin("com.vanniktech.maven.publish") {
         extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
-            publishToMavenCentral()
-            // Central rejects unsigned artifacts. Sign whenever a key is given, so publishing to
-            // mavenLocal still works without one; release.yml fails before the build when the key
-            // secret is missing.
+            // Signed so users can check the artifacts came from this project. Only when a key is
+            // given, so local and CI publishing work without one; release.yml fails before the build
+            // when the key secret is missing.
             if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
 
             pom {
