@@ -3,6 +3,19 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release APKs are built by .github/workflows/app-release.yml from a tag app-vX.Y.Z that must match
+// APP_VERSION in gradle.properties.
+val appVersion = providers.gradleProperty("APP_VERSION").get()
+
+// Android only installs an update whose versionCode is higher, so derive it from the version instead
+// of keeping a second number in step by hand: 1.2.3 -> 1_002_003.
+fun versionCodeOf(version: String): Int {
+    val match = Regex("""(\d+)\.(\d{1,3})\.(\d{1,3})""").matchEntire(version)
+        ?: error("APP_VERSION must look like 1.2.3, not $version")
+    val (major, minor, patch) = match.destructured
+    return major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
+}
+
 android {
     namespace = "com.example.carscanner"
     compileSdk {
@@ -15,14 +28,27 @@ android {
         applicationId = "io.github.al0new0lf.carscanner"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The release key comes from Gradle properties (app-release.yml passes them from secrets), so it
+    // never sits in the repository. Without them the release APK is built unsigned.
+    val releaseStoreFile = providers.gradleProperty("appSigningStoreFile")
+    if (releaseStoreFile.isPresent) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseStoreFile.get())
+            storePassword = providers.gradleProperty("appSigningStorePassword").get()
+            keyAlias = providers.gradleProperty("appSigningKeyAlias").get()
+            keyPassword = providers.gradleProperty("appSigningKeyPassword").get()
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

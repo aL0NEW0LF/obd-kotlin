@@ -114,6 +114,9 @@ separator).
   keep their math in pure files (`GaugeSpec.kt`, `ChartMath.kt`) that have unit tests.
 - Demo adapters on the Connect screen use `SimulatedElm327(DemoScenario...)`, so the whole app works
   without a car.
+- **Releases**: signed APKs on GitHub Releases, built by `.github/workflows/app-release.yml` from a
+  tag `app-vX.Y.Z` matching `APP_VERSION` in `gradle.properties` (`versionCode` is derived from it).
+  The signing key only comes from secrets / Gradle properties; never commit a keystore.
 
 ## Conventions
 

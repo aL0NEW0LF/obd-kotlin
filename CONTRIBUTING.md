@@ -96,6 +96,53 @@ Don't bump versions in your pull request; that is done when changes are merged a
 - CI must pass: `./gradlew check` and the app build.
 - Keep pull requests focused. Unrelated clean-ups go in a separate pull request.
 
+## Releasing the app (maintainers)
+
+The app is released as a signed APK on GitHub Releases by `.github/workflows/app-release.yml`.
+Pushing a tag starts it:
+
+1. On `main`, set `APP_VERSION` in `gradle.properties` to the release version (`X.Y.Z`). The
+   `versionCode` is derived from it (`1.2.3` → `1002003`), so it always goes up with the version.
+2. Tag that commit and push the tag:
+
+   ```shell
+   git tag -a app-v1.0.0 -m "Car Scanner 1.0.0"
+   git push origin app-v1.0.0
+   ```
+
+The workflow checks that the tag matches `APP_VERSION`, runs `./gradlew check`, builds and signs the
+release APK, verifies the signature, and creates the GitHub Release with `carscanner-X.Y.Z.apk`, its
+SHA-256 checksum, the signing certificate's SHA-256 digest, and notes generated from the changes
+since the previous release.
+
+### One-time setup
+
+Create the release key once and keep it safe:
+
+```shell
+keytool -genkeypair -v -keystore carscanner-release.jks -alias carscanner \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Back the keystore and its passwords up somewhere outside the repository (`*.jks` is ignored by
+git). **Every release must be signed with this same key**: Android refuses an update signed with a
+different one, so losing the key means users have to uninstall the app, and lose its data, to move
+to a new one.
+
+Repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `APP_KEYSTORE_BASE64` | The keystore, base64-encoded: `base64 -w0 carscanner-release.jks` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("carscanner-release.jks"))`) |
+| `APP_KEYSTORE_PASSWORD` | The keystore password |
+| `APP_KEY_ALIAS` | The key alias (`carscanner` above) |
+| `APP_KEY_PASSWORD` | The key password |
+
+To build a signed release APK locally, pass the same values as Gradle properties:
+`./gradlew :app:assembleRelease -PappSigningStoreFile=<path> -PappSigningStorePassword=...
+-PappSigningKeyAlias=... -PappSigningKeyPassword=...` (or put them in `~/.gradle/gradle.properties`,
+never in the repository). Without them, `assembleRelease` builds an unsigned APK.
+
 ## Releasing (maintainers)
 
 The library (`obd-core`, `obd-android`, `obd-simulator`) is released under
