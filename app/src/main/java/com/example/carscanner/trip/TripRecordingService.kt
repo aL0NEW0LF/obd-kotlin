@@ -111,7 +111,7 @@ class TripRecordingService : Service() {
     }
 
     companion object {
-        private const val ACTION_STOP = "com.example.carscanner.action.STOP_RECORDING"
+        private const val ACTION_STOP = "io.github.al0new0lf.carscanner.action.STOP_RECORDING"
         private const val CHANNEL_RECORDING = "trip_recording"
         private const val CHANNEL_EVENTS = "trip_events"
         private const val NOTIFICATION_ID = 1

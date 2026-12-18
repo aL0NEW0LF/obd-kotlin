@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.carscanner"
+        applicationId = "io.github.al0new0lf.carscanner"
         minSdk = 36
         targetSdk = 37
         versionCode = 1
