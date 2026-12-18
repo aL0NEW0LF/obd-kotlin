@@ -2,6 +2,7 @@ package io.github.al0new0lf.obd
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,6 +53,15 @@ class DecodersTest {
         assertEquals(listOf(0x03, 0x01), encodeDtc("P0301"))
         assertEquals(listOf(0xD1, 0x00), encodeDtc("U1100"))
         listOf("P0171", "B1234", "C0035", "U0100", "P2A00").forEach { assertEquals(it, decodeDtc(encodeDtc(it)[0], encodeDtc(it)[1])) }
+    }
+
+    @Test
+    fun encodeDtcRejectsSignsAndNonAsciiDigits() {
+        // Found by ParserFuzzTest: "P0-12" used to encode to [-1, 0xEE], "P0+12" to P0012's bytes.
+        for (code in listOf("P0-12", "P0+12", "P\u0663012", "P4012", "P0 12", "P012", "P03011")) {
+            assertFailsWith<IllegalArgumentException>(code) { encodeDtc(code) }
+        }
+        assertEquals(listOf(0x2A, 0xBC), encodeDtc("p2abc"))
     }
 
     @Test

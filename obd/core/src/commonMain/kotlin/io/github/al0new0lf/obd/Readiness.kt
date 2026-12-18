@@ -102,9 +102,11 @@ public fun decodeDtc(high: Int, low: Int): String? {
 /** "P0301" -> [0x03, 0x01]. The inverse of [decodeDtc]. */
 public fun encodeDtc(code: String): List<Int> {
     val letter = "PCBU".indexOf(code.firstOrNull()?.uppercaseChar() ?: ' ')
-    require(letter >= 0 && code.length == 5) { "Invalid DTC $code" }
-    val firstDigit = code[1].digitToInt()
-    require(firstDigit in 0..3) { "Invalid DTC $code" }
+    // Checked by hand: digitToInt and toInt(16) would also take a sign or a non-ASCII digit.
+    require(letter >= 0 && code.length == 5 && code[1] in '0'..'3' && code.drop(2).all { it.isHexDigit() }) {
+        "Invalid DTC $code"
+    }
+    val firstDigit = code[1] - '0'
     val rest = code.substring(2).toInt(16)
     return listOf((letter shl 6) or (firstDigit shl 4) or (rest shr 8), rest and 0xFF)
 }
