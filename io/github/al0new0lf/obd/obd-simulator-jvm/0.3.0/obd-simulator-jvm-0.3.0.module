@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../obd-simulator/0.3.0/obd-simulator-0.3.0.module",
+    "group": "io.github.al0new0lf.obd",
+    "module": "obd-simulator",
+    "version": "0.3.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "jvmApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.al0new0lf.obd",
+          "module": "obd-core",
+          "version": {
+            "requires": "0.3.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "obd-simulator-jvm-0.3.0.jar",
+          "url": "obd-simulator-jvm-0.3.0.jar",
+          "size": 41954,
+          "sha512": "32030fc9efc5d9b761abee4c691bb4310daf2128fbb099a678ebd6dc6039fc1f08c1bbcef1c863651e25c15712ccf654e7efcd049fbae90ecb434f2ee629adf9",
+          "sha256": "a92e5ce83148f8050c05bcde1cb2fb6fb24416fb62325d52d95f671b5292f804",
+          "sha1": "531794cb6b138da1ed9f33d5bcf24b0cc520e5fc",
+          "md5": "af2e4bc7740ed78acef7ab63455320df"
+        }
+      ]
+    },
+    {
+      "name": "jvmRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "io.github.al0new0lf.obd",
+          "module": "obd-core",
+          "version": {
+            "requires": "0.3.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "obd-simulator-jvm-0.3.0.jar",
+          "url": "obd-simulator-jvm-0.3.0.jar",
+          "size": 41954,
+          "sha512": "32030fc9efc5d9b761abee4c691bb4310daf2128fbb099a678ebd6dc6039fc1f08c1bbcef1c863651e25c15712ccf654e7efcd049fbae90ecb434f2ee629adf9",
+          "sha256": "a92e5ce83148f8050c05bcde1cb2fb6fb24416fb62325d52d95f671b5292f804",
+          "sha1": "531794cb6b138da1ed9f33d5bcf24b0cc520e5fc",
+          "md5": "af2e4bc7740ed78acef7ab63455320df"
+        }
+      ]
+    },
+    {
+      "name": "jvmSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "obd-simulator-jvm-0.3.0-sources.jar",
+          "url": "obd-simulator-jvm-0.3.0-sources.jar",
+          "size": 10359,
+          "sha512": "16c817895276fa4c50deecba36ed2dc9f5e64704ef3168a871f44da6bc99d352da51614cb0ba9c5104454d15c6e83790834c9d291fde0166d2996ae704dadba6",
+          "sha256": "18d92a23a867f4ecaf10d8c377f43940c8ff2af5a06ce3c4d36704ea6407079a",
+          "sha1": "f258e9c5579a5391668b935a5dd6104a0a582207",
+          "md5": "4d6390e49ef28c2f1b093c324401bce4"
+        }
+      ]
+    }
+  ]
+}
