@@ -1,0 +1,88 @@
+package io.github.al0new0lf.obd.signalsets
+
+/** Display symbols for the OBDb unit names. */
+public object SignalUnits {
+    /**
+     * The symbol to show after a value in [unit], e.g. "°C" for "celsius". Empty for units without
+     * one ("scalar", "unknown") and for those whose text says it all ("offon", "ascii"…); the name
+     * itself for a unit not in this list.
+     */
+    public fun symbol(unit: String): String = SYMBOLS[unit] ?: if (unit in WITHOUT_SYMBOL) "" else unit
+
+    private val WITHOUT_SYMBOL = setOf("scalar", "unknown", "normal", "ascii", "hex", "offon", "onoff", "noyes", "yesno")
+
+    private val SYMBOLS = mapOf(
+        "ampereHours" to "Ah",
+        "amps" to "A",
+        "bars" to "bar",
+        "celsius" to "°C",
+        "centimeters" to "cm",
+        "coulombs" to "C",
+        "degrees" to "°",
+        "fahrenheit" to "°F",
+        "feet" to "ft",
+        "framesPerSecond" to "fps",
+        "gallons" to "gal",
+        "gallonsPerHour" to "gal/h",
+        "gigahertz" to "GHz",
+        "gramsPerLiter" to "g/L",
+        "gramsPerSecond" to "g/s",
+        "gravity" to "g",
+        "hertz" to "Hz",
+        "hours" to "h",
+        "inches" to "in",
+        "inchPound" to "in·lb",
+        "joules" to "J",
+        "kelvin" to "K",
+        "kiloampereHours" to "kAh",
+        "kiloamps" to "kA",
+        "kilogramsPerHour" to "kg/h",
+        "kilohertz" to "kHz",
+        "kilojoules" to "kJ",
+        "kilometers" to "km",
+        "kilometersPerHour" to "km/h",
+        "kiloohms" to "kΩ",
+        "kilopascal" to "kPa",
+        "kilovolts" to "kV",
+        "kilowattHours" to "kWh",
+        "kilowattHoursPer100Kilometers" to "kWh/100 km",
+        "kilowattHoursPer100Miles" to "kWh/100 mi",
+        "kilowatts" to "kW",
+        "liters" to "L",
+        "litersPerHour" to "L/h",
+        "megahertz" to "MHz",
+        "megaohms" to "MΩ",
+        "meters" to "m",
+        "metersPerSecond" to "m/s",
+        "metersPerSecondSquared" to "m/s²",
+        "microhertz" to "µHz",
+        "microohms" to "µΩ",
+        "miles" to "mi",
+        "milesPerKilowattHour" to "mi/kWh",
+        "milesPerHour" to "mph",
+        "milliampereHours" to "mAh",
+        "milliamps" to "mA",
+        "milligramsPerDeciliter" to "mg/dL",
+        "milligramsPerStroke" to "mg/stroke",
+        "millihertz" to "mHz",
+        "millimeters" to "mm",
+        "milliohms" to "mΩ",
+        "milliseconds" to "ms",
+        "millivolts" to "mV",
+        "milliwatts" to "mW",
+        "minutes" to "min",
+        "nanohertz" to "nHz",
+        "newtonMeters" to "N·m",
+        "ohms" to "Ω",
+        "percent" to "%",
+        "poundFoot" to "lb·ft",
+        "psi" to "psi",
+        "radians" to "rad",
+        "rpm" to "rpm",
+        "seconds" to "s",
+        "terahertz" to "THz",
+        "volts" to "V",
+        "watts" to "W",
+        "yards" to "yd",
+    )
+}
