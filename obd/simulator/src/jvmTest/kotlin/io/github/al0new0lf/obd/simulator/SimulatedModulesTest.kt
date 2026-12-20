@@ -1,16 +1,21 @@
 package io.github.al0new0lf.obd.simulator
 
+import io.github.al0new0lf.obd.ModuleAddress
+import io.github.al0new0lf.obd.ModuleIdentification
 import io.github.al0new0lf.obd.NegativeResponseException
 import io.github.al0new0lf.obd.NoDataException
 import io.github.al0new0lf.obd.ObdClient
 import io.github.al0new0lf.obd.ObdOptions
+import io.github.al0new0lf.obd.UdsSession
 import io.github.al0new0lf.obd.WriteNotAllowedException
-import io.github.al0new0lf.obd.encodeDtc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The simulated car's modules behind the ELM327: headers, receive filter and UDS services. */
@@ -136,75 +141,81 @@ class SimulatedModulesTest {
             .also { it.connect() }
     }
 
-    private suspend fun ObdClient.talkTo(request: String, response: String) {
-        sendRaw("ATSH$request")
-        sendRaw("ATCRA$response")
-    }
+    private val engine = ModuleAddress.ENGINE
+    private val abs = ModuleAddress(0x760, 0x768)
+    private val body = ModuleAddress(0x750, 0x758)
 
     @Test
     fun clientReadsModuleFaultCodesThroughResponsePending() = runBlocking {
-        val client = connected()
-        client.talkTo("760", "768")
+        val codes = connected().module(abs).readFaultCodes()
 
-        val reply = client.request(0x19, 0x02, 0xFF).single()
-
-        assertEquals("768", reply.ecu)
-        assertEquals(listOf(0x59, 0x02, 0xFF) + encodeDtc("C0035") + listOf(0x00, 0x28), reply.data)
+        assertEquals(listOf("C0035"), codes.map { it.code })
+        assertTrue(codes.single().status.confirmed)
+        assertFalse(codes.single().status.testFailed)
     }
 
     @Test
-    fun clientReadsMultiFrameIdentification() = runBlocking {
-        val client = connected()
-        client.talkTo("7E0", "7E8")
+    fun clientReadsModuleIdentification() = runBlocking {
+        val id = connected().module(engine).readIdentification()
 
-        val reply = client.request(0x22, 0xF1, 0x87).single()
-
-        assertEquals("SIM0ENG0001", reply.data.drop(3).map { it.toChar() }.joinToString(""))
+        assertEquals(ModuleIdentification("ENGINE", "SIM0ENG0001", "0410", null, "SIM000100042"), id)
     }
 
     @Test
     fun engineFaultCodesAgreeBetweenObdAndUds() = runBlocking {
         val client = connected()
         val obd = client.readTroubleCodes()
-        client.talkTo("7E0", "7E8")
 
-        val uds = client.request(0x19, 0x02, 0xFF).single().data.drop(3).chunked(4)
-        val confirmed = uds.filter { it[3] and 0x08 != 0 }.map { it.take(2) }
-        val pending = uds.filter { it[3] and 0x04 != 0 }.map { it.take(2) }
+        val uds = client.module(engine).readFaultCodes()
 
-        assertEquals(obd.stored.map(::encodeDtc), confirmed)
-        assertEquals(obd.pending.map(::encodeDtc), pending)
+        assertEquals(obd.stored, uds.filter { it.status.confirmed }.map { it.code })
+        assertEquals(obd.pending, uds.filter { it.status.pending }.map { it.code })
     }
 
     @Test
     fun clearingThroughUdsClearsObdCodesToo() = runBlocking {
         val client = connected()
-        client.talkTo("7E0", "7E8")
-        client.request(0x14, 0xFF, 0xFF, 0xFF)
-        client.sendRaw("ATSH7DF")
-        client.sendRaw("ATAR")
+        client.module(engine).clearFaultCodes()
 
+        // Back to all ECUs without any manual AT command.
         assertTrue(client.readTroubleCodes().stored.isEmpty())
     }
 
     @Test
     fun clearingModuleCodesNeedsWritesAllowed() = runBlocking {
         val client = connected(allowWrites = false)
-        client.talkTo("750", "758")
 
-        assertFailsWith<WriteNotAllowedException> { client.request(0x14, 0xFF, 0xFF, 0xFF) }
-        assertEquals(listOf(0x59, 0x02, 0xFF) + encodeDtc("U0100") + listOf(0x00, 0x08), client.request(0x19, 0x02, 0xFF).single().data)
+        assertFailsWith<WriteNotAllowedException> { client.module(body).clearFaultCodes() }
+        assertEquals(listOf("U0100"), client.module(body).readFaultCodes().map { it.code })
     }
 
     @Test
-    fun clientSeesRefusalsAndSilence() = runBlocking {
-        val client = connected()
-        client.talkTo("770", "778")
-        val refused = assertFailsWith<NegativeResponseException> { client.request(0x22, 0x12, 0x34) }
-        assertEquals(0x31, refused.code)
+    fun sessionsAndRefusals() = runBlocking {
+        val airbag = connected().module(ModuleAddress(0x770, 0x778))
+        airbag.startSession(UdsSession.EXTENDED)
+        airbag.testerPresent()
 
-        client.talkTo("7A0", "7A8")
-        assertFailsWith<NoDataException> { client.request(0x3E, 0x00) }
+        val refused = assertFailsWith<NegativeResponseException> { airbag.readIdentifier(0x1234) }
+        assertEquals(0x31, refused.code)
+    }
+
+    @Test
+    fun aMissingModuleIsNoData() = runBlocking {
+        assertFailsWith<NoDataException> { connected().module(ModuleAddress(0x7A0, 0x7A8)).testerPresent() }
         Unit
+    }
+
+    @Test
+    fun liveDataAndModuleRequestsDoNotMix() = runBlocking {
+        val client = connected()
+        // Live data polled while modules are read, as when the dashboard is open during a scan.
+        val polling = async(Dispatchers.Default) {
+            repeat(15) { assertEquals("Vehicle speed", client.readPid(0x0D).name) }
+        }
+        repeat(5) {
+            assertEquals("ABS ESP", client.module(abs).readIdentification().systemName)
+            assertEquals("BODY", client.module(body).readIdentification().systemName)
+        }
+        polling.await()
     }
 }

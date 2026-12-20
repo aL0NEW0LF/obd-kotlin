@@ -1,5 +1,7 @@
 package io.github.al0new0lf.obd
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -36,7 +38,7 @@ public data class AdapterInfo(
  */
 public class ObdClient(
     transport: ObdTransport,
-    private val options: ObdOptions = ObdOptions(),
+    internal val options: ObdOptions = ObdOptions(),
 ) : AutoCloseable {
 
     /** The underlying driver, for raw adapter access. */
@@ -55,6 +57,24 @@ public class ObdClient(
     public var supportedPids: Set<Int> = emptySet()
         private set
 
+    /** Where the adapter sends requests and which replies it shows. */
+    private sealed interface Target {
+        /** All ECUs (7DF), replies from the OBD range: the adapter's defaults. */
+        data object AllEcus : Target
+
+        data class Module(val address: ModuleAddress) : Target
+
+        /** Changed with [sendRaw]: left alone by OBD requests, as before modules existed. */
+        data object Custom : Target
+
+        /** A switch was interrupted: anything is possible, so set everything again. */
+        data object Unknown : Target
+    }
+
+    /** Held from pointing the adapter at a target until the request to that target is answered. */
+    private val targetLock = Mutex()
+    private var target: Target = Target.AllEcus // guarded by targetLock
+
     /**
      * Resets and configures the adapter, finds the car's protocol and reads basic vehicle info.
      * [onStep] receives short progress messages for the UI.
@@ -66,6 +86,8 @@ public class ObdClient(
         onStep("Resetting adapter…")
         groupingWorks = false
         groupingStrikes = 0
+        // ATZ restores the adapter's default header and filters.
+        targetLock.withLock { target = Target.AllEcus }
         val version = (sendOrNull("ATZ", RESET_TIMEOUT) ?: sendOrNull("ATI"))
             ?.firstNotNullOfOrNull { ELM_VERSION.find(it)?.value }
             ?: "ELM327 (version unknown)"
@@ -239,12 +261,26 @@ public class ObdClient(
      * @throws WriteNotAllowedException for requests that change the car's state, unless
      *   [ObdOptions.allowWrites] is set.
      */
-    public suspend fun request(vararg bytes: Int, timeout: Duration = options.commandTimeout): List<EcuResponse> {
+    public suspend fun request(vararg bytes: Int, timeout: Duration = options.commandTimeout): List<EcuResponse> =
+        requestTo(Target.AllEcus, bytes, timeout)
+
+    /**
+     * A [DiagnosticModule] for the module at [address], to read its identification and fault codes
+     * with UDS. Needs an 11-bit CAN bus.
+     */
+    public fun module(address: ModuleAddress): DiagnosticModule = DiagnosticModule(this, address)
+
+    internal suspend fun requestModule(address: ModuleAddress, bytes: IntArray, timeout: Duration): List<EcuResponse> {
+        check(bus == Bus.CAN_11) { "Module requests need an 11-bit CAN bus" }
+        return requestTo(Target.Module(address), bytes, timeout)
+    }
+
+    private suspend fun requestTo(to: Target, bytes: IntArray, timeout: Duration): List<EcuResponse> {
         require(bytes.isNotEmpty() && bytes.all { it in 0..0xFF }) { "Request bytes must be 0..255" }
         val command = bytes.joinToString("") { it.toHex2() }
         checkWriteAllowed(bytes.toList(), command)
 
-        val lines = elm.send(command, timeout)
+        val lines = send(command, timeout, to)
         val responses = FrameParser.parse(lines, bus, headers)
         if (responses.isEmpty()) throw errorFor(command, lines)
 
@@ -274,7 +310,10 @@ public class ObdClient(
         } else if (command.length >= 2 && command.isHex()) {
             checkWriteAllowed(hexBytes(command.take(command.length / 2 * 2)).orEmpty(), command)
         }
-        return elm.send(command, timeout).joinToString("\n")
+        return targetLock.withLock {
+            if (TARGET_AT_PREFIXES.any { command.startsWith(it) }) target = Target.Custom
+            elm.send(command, timeout)
+        }.joinToString("\n")
     }
 
     /** Closes the transport. */
@@ -399,11 +438,73 @@ public class ObdClient(
     }
 
     private suspend fun sendOrNull(command: String, timeout: Duration = options.commandTimeout): List<String>? = try {
-        elm.send(command, timeout)
+        send(command, timeout, Target.AllEcus)
     } catch (e: ConnectionLostException) {
         throw e
     } catch (_: ObdException) {
         null
+    }
+
+    /** Points the adapter at [to] if needed, then sends [command], as one step. */
+    private suspend fun send(command: String, timeout: Duration, to: Target): List<String> = targetLock.withLock {
+        pointAt(to)
+        elm.send(command, timeout)
+    }
+
+    /** Called with [targetLock] held. */
+    private suspend fun pointAt(to: Target) {
+        val from = target
+        if (from == to || (to == Target.AllEcus && from == Target.Custom)) return
+        // Until every setting below is confirmed, the adapter's state is unknown (a timeout, or the
+        // caller cancelled between two commands).
+        target = Target.Unknown
+        val customFlowControlWasOn = when (from) {
+            Target.AllEcus -> false
+            is Target.Module -> !from.address.isStandardPair
+            Target.Custom, Target.Unknown -> true
+        }
+        when (to) {
+            Target.AllEcus -> {
+                setUp("ATSH${ModuleAddress.FUNCTIONAL_ID.toHex3()}")
+                setUp("ATAR")
+                if (customFlowControlWasOn) setUpOptional("ATFCSM0")
+            }
+            is Target.Module -> {
+                setUp("ATSH${to.address.requestHex}")
+                setUp("ATCRA${to.address.responseHex}")
+                if (!to.address.isStandardPair) {
+                    // Automatic flow control follows ISO 15765-4, whose ID pairs are 8 apart, so it
+                    // may not reach this module. Clones without these commands may then miss
+                    // replies longer than one frame.
+                    setUpOptional("ATFCSH${to.address.requestHex}")
+                    setUpOptional("ATFCSD300000") // clear to send, no block limit, no gap
+                    setUpOptional("ATFCSM1")
+                } else if (customFlowControlWasOn) {
+                    setUpOptional("ATFCSM0")
+                }
+            }
+            Target.Custom, Target.Unknown -> error("Not a target to point at: $to")
+        }
+        target = to
+    }
+
+    /** Sends an AT command that must be accepted. */
+    private suspend fun setUp(command: String) {
+        val lines = elm.send(command, options.commandTimeout)
+        if (lines.none { it.trim() == "OK" }) {
+            throw AdapterErrorException(command, lines.joinToString(" / ").ifEmpty { "(empty reply)" })
+        }
+    }
+
+    /** Sends an AT command that older or clone adapters may not know. */
+    private suspend fun setUpOptional(command: String) {
+        try {
+            elm.send(command, options.commandTimeout)
+        } catch (e: ConnectionLostException) {
+            throw e
+        } catch (_: ObdException) {
+            // Not supported: carry on without it.
+        }
     }
 
     private fun checkWriteAllowed(bytes: List<Int>, command: String) {
@@ -435,6 +536,9 @@ public class ObdClient(
         val UNSAFE_AT = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATCAF0", "ATR0")
         val UNSAFE_AT_PREFIXES = listOf("ATSP", "ATTP", "ATPP")
 
+        /** AT commands that change where requests go or which replies are shown. */
+        val TARGET_AT_PREFIXES = listOf("ATSH", "ATCRA", "ATAR", "ATCF", "ATCM", "ATCP", "ATFC", "ATCEA", "ATTA", "ATSR", "ATRA")
+
         /** The main ECU's response: the engine has the lowest address (7E8, 18DAF110, 10). */
         fun primary(responses: List<EcuResponse>): EcuResponse = responses.minBy { it.ecu }
 
@@ -454,6 +558,8 @@ public class ObdClient(
             return when (request[0]) {
                 0x01, 0x02, 0x09 -> request.size < 2 || data.getOrNull(1) == request[1]
                 0x22 -> request.size < 3 || (data.getOrNull(1) == request[1] && data.getOrNull(2) == request[2])
+                // UDS sub-functions are echoed (the suppress-reply bit 80 is not).
+                0x10, 0x19, 0x3E -> request.size < 2 || data.getOrNull(1) == (request[1] and 0x7F)
                 else -> true
             }
         }

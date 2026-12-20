@@ -9,24 +9,54 @@ internal object VinRedaction {
     private const val LINES_AHEAD = 8
     private val VIN_REQUEST = Regex("0902[0-9A-F]?")
 
+    /** UDS read data by identifier with F190 among the identifiers, or KWP2000 read ECU identification 90. */
+    private val IDENTIFIER_REQUEST = Regex("22([0-9A-F]{4})+|1A90")
+    private const val VIN_LENGTH = 17
+
     /** Layouts to try: the transcript doesn't say which protocol or header setting was in use. */
     private val LAYOUTS = listOf(Bus.CAN_11 to true, Bus.CAN_29 to true, Bus.LEGACY to true, Bus.CAN_11 to false)
 
-    /** Every VIN decoded from the replies to mode 09 PID 02 requests, as [ObdClient.readVin] would. */
+    /**
+     * Every VIN decoded from the replies to mode 09 PID 02 requests (as [ObdClient.readVin] would),
+     * to UDS requests for identifier F190 and to KWP2000 requests for identification 90.
+     */
     fun findVins(events: List<TranscriptEvent>): Set<String> {
         val vins = mutableSetOf<String>()
         events.forEachIndexed { index, event ->
             if (event.kind != TranscriptEvent.Kind.SENT) return@forEachIndexed
             val command = event.data.filterNot { it.isWhitespace() }.uppercase()
-            if (!VIN_REQUEST.matches(command)) return@forEachIndexed
+            val obd = VIN_REQUEST.matches(command)
+            if (!obd && !isIdentifierVinRequest(command)) return@forEachIndexed
             val lines = Elm327.replyLines(replyAfter(events, index), command)
             for ((bus, headers) in LAYOUTS) {
-                FrameParser.parse(lines, bus, headers)
-                    .filter { it.data.size > 3 && it.data[0] == 0x49 && it.data[1] == 0x02 }
-                    .mapNotNullTo(vins) { decodeVin(it.data) }
+                for (response in FrameParser.parse(lines, bus, headers)) {
+                    val vin = if (obd) {
+                        response.data.takeIf { it.size > 3 && it[0] == 0x49 && it[1] == 0x02 }?.let(::decodeVin)
+                    } else {
+                        identifierVin(response.data)
+                    }
+                    if (vin != null) vins += vin
+                }
             }
         }
         return vins
+    }
+
+    private fun isIdentifierVinRequest(command: String): Boolean =
+        IDENTIFIER_REQUEST.matches(command) && (command == "1A90" || command.drop(2).chunked(4).any { it == "F190" })
+
+    /**
+     * The VIN in a `62 … F1 90 <VIN> …` or `5A 90 <VIN>` reply. Other identifiers in the same UDS
+     * reply have lengths only the module knows, so the VIN is found by its identifier and alphabet.
+     */
+    private fun identifierVin(data: List<Int>): String? {
+        val start = when (data.firstOrNull()) {
+            0x62 -> (1 until data.size - 1).firstOrNull { data[it] == 0xF1 && data[it + 1] == 0x90 }?.plus(2)
+            0x5A -> 2.takeIf { data.getOrNull(1) == 0x90 }
+            else -> null
+        } ?: return null
+        val vin = data.drop(start).take(VIN_LENGTH).map { it.toChar() }.joinToString("")
+        return vin.takeIf { it.length == VIN_LENGTH && it.all { c -> c in '0'..'9' || c in 'A'..'Z' } }
     }
 
     /** The received text after the request at [index], up to the `>` prompt or the next request. */

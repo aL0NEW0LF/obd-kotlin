@@ -97,6 +97,27 @@ HM-10, the Vgate/OBDLink 128-bit service, 18F0). For anything else it picks a ch
 can notify and write. Pass your own `BleProfile` list for adapters it doesn't recognise. Writes are
 sent in 20-byte chunks, so the default ATT MTU is enough.
 
+### Other modules (UDS)
+
+Beyond the OBD-II engine data, a car's other modules (gearbox, ABS, airbag, body…) can be read
+with UDS (ISO 14229-1) on 11-bit CAN, if you know their addresses:
+
+```kotlin
+val abs = client.module(ModuleAddress(0x760, 0x768))   // request ID / reply ID
+val id = abs.readIdentification()      // system name, part number, software and hardware numbers, serial
+val codes = abs.readFaultCodes()       // UdsTroubleCode("C0035", failureType = 0, status = DtcStatus(0x28))
+abs.startSession(UdsSession.EXTENDED)  // keep it there with abs.testerPresent()
+val raw = abs.readIdentifier(0xF187)   // any data identifier; abs.request(...) for anything else
+abs.clearFaultCodes()                  // needs ObdOptions(allowWrites = true)
+```
+
+Module requests can run while live data is polled: the client points the adapter at the module
+(`AT SH`, `AT CRA`, and custom flow control for address pairs that aren't 8 apart) and back at all
+ECUs (7DF) for OBD-II requests, holding the adapter until each request is answered. Module addresses
+are manufacturer-specific; `ModuleAddress.ENGINE` (7E0 / 7E8) is the only standard one.
+`readIdentification` leaves out the VIN on purpose. Adapters older than ELM327 v2.1 don't wait for
+modules that answer "response pending", so slow modules may give `NO DATA` on them.
+
 ### Recording and replaying sessions
 
 `RecordingTransport` wraps any transport and logs every byte sent and received, with timings.
@@ -148,7 +169,9 @@ reproduce a timeout; in `runTest` they run in virtual time.
   writes, routines, resets, security access) throw `WriteNotAllowedException` unless
   `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way.
 - **Low-level access** when you need it: `client.request(0x22, 0xF1, 0x90)` returns each ECU's
-  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines.
+  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines. `client.request` goes
+  to all ECUs (7DF) after a module request; a header set with `sendRaw("ATSH…")` stays in effect
+  until a module request or a reconnect.
 
 ## Protocol support
 
@@ -187,8 +210,9 @@ GitHub Pages (`.github/workflows/release.yml`; see "Releasing" in [CONTRIBUTING.
 
 The library never sends anything anywhere. Be careful with logs: the VIN is personal data in the EU.
 When reporting adapter problems, please redact your VIN. `Transcript.withVinRedacted()` does this for
-transcripts: it finds the VIN the car reported and masks it everywhere except the manufacturer code
-(`VSSXXXXXXXXXXXXXX`), keeping the transcript replayable.
+transcripts: it finds the VIN the car reported (mode 09, UDS identifier F190 or KWP2000
+identification 90) and masks it everywhere except the manufacturer code (`VSSXXXXXXXXXXXXXX`),
+keeping the transcript replayable.
 
 ## Standards
 

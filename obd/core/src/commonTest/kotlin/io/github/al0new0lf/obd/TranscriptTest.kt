@@ -115,6 +115,42 @@ class TranscriptTest {
     }
 
     @Test
+    fun redactsVinReadOnlyThroughUds() {
+        // A car that doesn't answer mode 09: the VIN is only ever read from a module.
+        val reply = isoTpReply("7E8", listOf(0x62, 0xF1, 0x90) + VIN.map { it.code })
+        val redacted = identifierSession("ATSH7E0", "22F190", reply).withVinRedacted()
+
+        assertEquals(isoTpReply("7E8", listOf(0x62, 0xF1, 0x90) + MASKED.map { it.code }), redacted.events.last().data)
+    }
+
+    @Test
+    fun redactsVinAmongOtherUdsIdentifiers() {
+        val part = "SIM0ENG0001".map { it.code }
+        val reply = isoTpReply("7E8", listOf(0x62, 0xF1, 0x87) + part + listOf(0xF1, 0x90) + VIN.map { it.code })
+        val redacted = identifierSession("ATSH7E0", "22F187F190", reply).withVinRedacted()
+
+        val expected = isoTpReply("7E8", listOf(0x62, 0xF1, 0x87) + part + listOf(0xF1, 0x90) + MASKED.map { it.code })
+        assertEquals(expected, redacted.events.last().data)
+    }
+
+    @Test
+    fun redactsVinFromKwpIdentification() {
+        val reply = isoTpReply("7E8", listOf(0x5A, 0x90) + VIN.map { it.code })
+        val redacted = identifierSession("ATSH7E0", "1A90", reply).withVinRedacted()
+
+        assertEquals(isoTpReply("7E8", listOf(0x5A, 0x90) + MASKED.map { it.code }), redacted.events.last().data)
+    }
+
+    @Test
+    fun otherIdentifiersAreNotTakenForAVin() {
+        // 17 VIN-like characters, but identifier F187 (a part number), not F190.
+        val reply = isoTpReply("7E8", listOf(0x62, 0xF1, 0x87) + VIN.map { it.code })
+        val session = identifierSession("ATSH7E0", "22F187", reply)
+
+        assertSame(session, session.withVinRedacted())
+    }
+
+    @Test
     fun transcriptWithoutVinIsUnchanged() {
         assertSame(sample, sample.withVinRedacted())
         val noVin = vinSession("NO DATA\r\r>")
@@ -133,6 +169,25 @@ class TranscriptTest {
                 TranscriptEvent(10.milliseconds, SENT, "0902\r"),
             ) + replyChunks.mapIndexed { i, chunk -> TranscriptEvent((40 + i).milliseconds, RECEIVED, chunk) },
         )
+
+        /** [setup] (an AT command answered OK), then [request] answered with [reply]. */
+        fun identifierSession(setup: String, request: String, reply: String) = Transcript(
+            listOf(
+                TranscriptEvent(0.milliseconds, SENT, "$setup\r"),
+                TranscriptEvent(10.milliseconds, RECEIVED, "OK\r\r>"),
+                TranscriptEvent(10.milliseconds, SENT, "$request\r"),
+                TranscriptEvent(60.milliseconds, RECEIVED, reply),
+            ),
+        )
+
+        /** A CAN 11-bit ISO-TP reply from [ecu] with headers and spaces on, padded with 00. */
+        fun isoTpReply(ecu: String, payload: List<Int>): String {
+            val consecutive = payload.drop(6).chunked(7).mapIndexed { i, chunk ->
+                listOf(0x20 or ((i + 1) and 0x0F)) + chunk + List(7 - chunk.size) { 0x00 }
+            }
+            val frames = listOf(listOf(0x10, payload.size) + payload.take(6)) + consecutive
+            return frames.joinToString("") { "$ecu ${hex(it)}\r" } + "\r>"
+        }
 
         /** The VIN reply: the received data after the 0902 request. */
         fun received(transcript: Transcript) = transcript.events.drop(3).joinToString("") { it.data }
