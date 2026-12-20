@@ -34,8 +34,8 @@ jobs:
       # gradlew is committed without the executable bit (created on Windows).
       - run: chmod +x gradlew
 
-      # check = unit tests (obd-core, obd-simulator, obd-android, app), Android lint,
-      # and the public API check (checkKotlinAbi) of the three obd-* library modules.
+      # check = unit tests (obd-core, obd-simulator, obd-signalsets, obd-android, app), Android lint,
+      # and the public API check (checkKotlinAbi) of the four obd-* library modules.
       - name: Check
         run: ./gradlew check --continue
 

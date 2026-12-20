@@ -16,6 +16,7 @@ body:
         - Library (obd-core)
         - Library (obd-android)
         - Library (obd-simulator)
+        - Library (obd-signalsets)
         - Not sure
     validations:
       required: true
