@@ -1,5 +1,6 @@
 package io.github.al0new0lf.obd.simulator
 
+import io.github.al0new0lf.obd.ModuleAddress
 import io.github.al0new0lf.obd.encodeDtc
 import io.github.al0new0lf.obd.simulator.SimulatedEcu.Reply
 
@@ -207,6 +208,11 @@ internal class SimulatedModule(
         )
 
         private const val VIN_DID = 0xF190
+
+        /** The request / reply addresses of [demoCar]'s modules, in the same order. */
+        val DEMO_CAR_ADDRESSES: List<ModuleAddress> by lazy {
+            demoCar(SimulatedEcu(startMs = 0)).map { ModuleAddress(it.requestId, it.responseId) }
+        }
 
         /** System name (F197), spare part number (F187), software version (F189), serial (F18C). */
         private fun identification(system: String, partNumber: String, software: String): Map<Int, List<Int>> =
