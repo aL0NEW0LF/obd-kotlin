@@ -12,8 +12,9 @@ before work starts; comment there if you want to take it on.
   test built from the adapter's actual replies.
 - **The library stays independent.** `obd/` never depends on `app/`, and `obd-core` stays
   Kotlin Multiplatform.
-- **Privacy.** Nothing leaves the phone unless the user sends it, and the VIN is always redacted in
-  logs and shared files.
+- **Privacy.** Nothing read from the car leaves the phone unless the user sends it, and the VIN is
+  always redacted in logs and shared files. Downloads (OBDb definitions) happen only when the user
+  asks for them.
 
 ## Already there
 
@@ -22,6 +23,20 @@ detection; live data with multi-PID requests; stored, pending and permanent faul
 descriptions; freeze frame; readiness monitors; battery voltage; automatic reconnection; trip
 recording to CSV; a raw console; session recording and replay; and a simulator, so everything works
 without a car.
+
+On `main`, for the next release:
+
+- **UDS building blocks** (`obd-core`): diagnostic session control, tester present, read data by
+  identifier (`22`) and read DTC information (`19`). Read-only.
+- **Multi-module simulator** (`obd-simulator`): simulated gearbox, ABS and body modules answering UDS
+  requests, and a demo whose engine codes were just cleared.
+- **Module scan** (library and app): finds the modules that answer, shows their part and software
+  numbers and reads their fault codes.
+- **Used-car check** (app): fault codes, readiness monitors and signs of a recent clear, with a
+  verdict and a report to share.
+- **Manufacturer values from the [OBDb](https://github.com/OBDb)** (`obd-signalsets` and app): the
+  app downloads the signal definitions of the car the user picks and reads them. No OBDb data is
+  bundled; the app credits it.
 
 ## Now: real-world testing and reach
 
@@ -37,18 +52,14 @@ without a car.
 
 | Item | What it involves |
 |---|---|
-| **UDS building blocks** (`obd-core`) | Generic ISO 14229 read services: diagnostic session control, tester present, read data by identifier (`22`), read DTC information (`19`). Read-only, so no new write paths. |
-| **Multi-module simulator** (`obd-simulator`) | Simulated gearbox, ABS and body modules answering UDS requests, so the features below can be developed and tested without a car. |
-| **Module scan** (library + app) | Find every module that answers on the car, show its part and software numbers, and read its fault codes. Also the first tool for anyone mapping a new car. |
 | **Adapter identification** | Detect STN-based adapters (`STI`) and show what the connected adapter can do, so the app can warn when a feature needs a better adapter. |
-| **Manufacturer live data from OBDb** | Read the [OBDb](https://github.com/OBDb) signal definitions to show manufacturer-specific values (wheel speeds, real odometer, service interval…) on supported cars. The data is CC BY-SA 4.0: it stays in separate files with attribution, and we contact the OBDb maintainers before shipping it. Discoveries go back to OBDb. |
-| **Used-car check** | A summary for someone buying a used car: fault codes, readiness monitors, and signs that codes were recently cleared, shareable as a report. |
+| **OBDb on real cars** | Check the OBDb definitions on real cars, send discoveries and test cases back to the OBDb, and show their values live on the dashboard. |
 
 ## Later
 
 | Item | What it involves |
 |---|---|
-| **Desktop app** | Compose Desktop on the JVM target of `obd-core`, with USB adapters through a serial port library. |
+| **Desktop app** | A separate app in Rust, with its own OBD library written from scratch: [car-scanner-desktop](https://github.com/aL0NEW0LF/car-scanner-desktop). Features are ported to it once they have settled here. |
 | **USB adapters on Android** | A USB serial transport in its own module, so the published library doesn't gain extra dependencies. |
 | **Long requests and bus monitoring** | ISO-TP requests longer than 7 bytes and filtered bus monitoring, on adapters that support them (STN chips). |
 | **More Kotlin Multiplatform targets** | iOS or native targets for `obd-core`, if someone needs them and can test them. |
@@ -85,8 +96,8 @@ legally, without leaked manufacturer material.
 
 A function can move from research to code when:
 
-1. The UDS building blocks, module scan and multi-module simulator above are done, and the
-   simulator can test the function.
+1. The multi-module simulator can test the function (the UDS building blocks and module scan it
+   builds on are done).
 2. Its sequence was recorded from a real tool, checked on a bench module, and confirmed on at
    least two real cars, for each module part and software number it will run on. The app refuses
    it on any other version.
