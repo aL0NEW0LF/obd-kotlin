@@ -18,6 +18,13 @@ import kotlin.time.TimeSource
  * automatic protocol mode prints `SEARCHING...`, and CAN multi-frame replies use the `014 / 0: / 1:`
  * layout (headers off) or ISO-TP frames (headers on).
  *
+ * Requests go to the functional address 7DF by default, where the engine ECU answers. `AT SH`
+ * sends them to one module instead: the car has engine, gearbox, ABS, airbag, body and instrument
+ * cluster modules that answer UDS (ISO 14229-1) read requests. The receive filter decides which
+ * replies are shown: by default only the OBD response range 7E8-7EF, so modules outside it need
+ * `AT CRA` (which works the same on real adapters). `AT FC` settings are accepted, but flow
+ * control itself always succeeds.
+ *
  * Replies only become readable after a simulated latency, like a real Bluetooth adapter.
  *
  * @param clock milliseconds from an arbitrary origin; monotonic.
@@ -29,6 +36,7 @@ public class SimulatedElm327(
 ) : ObdTransport {
 
     private val ecu = SimulatedEcu(startMs = clock(), random = random)
+    private val modules = SimulatedModule.demoCar(ecu)
     private val ignitionOn = scenario != DemoScenario.IGNITION_OFF
     private val flaky = scenario == DemoScenario.FLAKY_CLONE
 
@@ -48,6 +56,10 @@ public class SimulatedElm327(
     private var headers = false
     private var protocol = '0'
     private var protocolFound = false
+    private var header = FUNCTIONAL_HEADER
+    private var receiveFilter: String? = null // AT CRA pattern, X = any digit; null = automatic
+    private var flowControlHeader: Int? = null
+    private var flowControlData: List<Int>? = null
     private var lastCommand = ""
 
     override suspend fun write(bytes: ByteArray) {
@@ -147,6 +159,32 @@ public class SimulatedElm327(
                 ok
             }
             ADAPTIVE_TIMING.matches(cmd) -> if (flaky) reply("?") else ok // some clones lack AT AT
+            SET_HEADER.matches(cmd) -> {
+                // 11-bit CAN uses only the 11 least significant bits of the stored header.
+                header = cmd.substring(2).toLong(16).toInt() and 0x7FF
+                ok
+            }
+            cmd == "CRA" || cmd == "AR" -> {
+                receiveFilter = null
+                ok
+            }
+            RECEIVE_ADDRESS.matches(cmd) -> {
+                receiveFilter = cmd.substring(3)
+                ok
+            }
+            FLOW_CONTROL_HEADER.matches(cmd) -> {
+                flowControlHeader = cmd.substring(4).toLong(16).toInt()
+                ok
+            }
+            FLOW_CONTROL_DATA.matches(cmd) -> {
+                flowControlData = cmd.substring(4).chunked(2).map { it.toInt(16) }
+                ok
+            }
+            FLOW_CONTROL_MODE.matches(cmd) -> {
+                // Mode 1 sends a user-defined frame, so it needs its header and data first.
+                val incomplete = cmd.last() == '1' && (flowControlHeader == null || flowControlData == null)
+                if (incomplete) reply("?") else ok
+            }
             else -> {
                 val select = SELECT_PROTOCOL.matchEntire(cmd)
                 when {
@@ -190,21 +228,38 @@ public class SimulatedElm327(
             return Result(prefix + "NO DATA", latency)
         }
 
-        val body = when (val reply = ecu.handle(request, clock())) {
-            is SimulatedEcu.Reply.Positive -> formatFrames(reply.bytes)
-            SimulatedEcu.Reply.NoData -> listOf("NO DATA")
-            is SimulatedEcu.Reply.Negative -> formatFrames(listOf(0x7F, reply.service, reply.nrc))
+        // Functional requests (7DF) reach the engine, the only OBD-II ECU of this car.
+        val module = if (header == FUNCTIONAL_HEADER) modules.first() else modules.firstOrNull { it.requestId == header }
+        if (module == null || !accepts(module.responseId)) {
+            return Result(prefix + "NO DATA", latency + NO_REPLY_WAIT_MS)
+        }
+        val replies = module.handle(request, clock())
+        if (replies.size > 1) latency += RESPONSE_PENDING_MS * (replies.size - 1)
+        val body = replies.flatMap { reply ->
+            when (reply) {
+                is SimulatedEcu.Reply.Positive -> formatFrames(reply.bytes, module.responseId)
+                SimulatedEcu.Reply.NoData -> listOf("NO DATA")
+                is SimulatedEcu.Reply.Negative -> formatFrames(listOf(0x7F, reply.service, reply.nrc), module.responseId)
+            }
         }
         return Result(prefix + body, latency, splitDelivery = flaky && random.nextDouble() < 0.3)
     }
 
+    /** Whether the receive filter lets through replies from CAN ID [id]. */
+    private fun accepts(id: Int): Boolean {
+        val pattern = receiveFilter ?: return id in OBD_RESPONSE_IDS
+        val digits = hex3(id)
+        return pattern.indices.all { pattern[it] == 'X' || pattern[it] == digits[it] }
+    }
+
     /** Formats an ECU reply like the ELM327 does on ISO 15765-4 (CAN 11-bit), honouring ATS and ATH. */
-    private fun formatFrames(bytes: List<Int>): List<String> {
+    private fun formatFrames(bytes: List<Int>, responseId: Int): List<String> {
+        val id = hex3(responseId)
         val sep = if (spaces) " " else ""
         fun hex(values: List<Int>) = values.joinToString(sep) { hex2(it) }
 
         if (bytes.size <= 7) {
-            return listOf(if (headers) ECU_HEADER + sep + hex(listOf(bytes.size) + bytes) else hex(bytes))
+            return listOf(if (headers) id + sep + hex(listOf(bytes.size) + bytes) else hex(bytes))
         }
 
         // ISO-TP: first frame carries 6 data bytes, consecutive frames 7 (last one padded).
@@ -212,9 +267,9 @@ public class SimulatedElm327(
         val consecutive = bytes.drop(6).chunked(7).map { it + List(7 - it.size) { 0x00 } }
         return buildList {
             if (headers) {
-                add(ECU_HEADER + sep + hex(listOf(0x10 or (bytes.size shr 8), bytes.size and 0xFF) + first))
+                add(id + sep + hex(listOf(0x10 or (bytes.size shr 8), bytes.size and 0xFF) + first))
                 consecutive.forEachIndexed { i, frame ->
-                    add(ECU_HEADER + sep + hex(listOf(0x20 or ((i + 1) and 0x0F)) + frame))
+                    add(id + sep + hex(listOf(0x20 or ((i + 1) and 0x0F)) + frame))
                 }
             } else {
                 add(bytes.size.toString(16).uppercase().padStart(3, '0'))
@@ -235,6 +290,10 @@ public class SimulatedElm327(
         headers = false
         protocol = '0'
         protocolFound = false
+        header = FUNCTIONAL_HEADER
+        receiveFilter = null
+        flowControlHeader = null
+        flowControlData = null
     }
 
     private fun describeProtocol(): String = when {
@@ -266,9 +325,16 @@ public class SimulatedElm327(
 
     private companion object {
         const val ELM_ID = "ELM327 v2.1"
-        const val ECU_HEADER = "7E8"
+        const val FUNCTIONAL_HEADER = 0x7DF
+        val OBD_RESPONSE_IDS = 0x7E8..0x7EF
         const val CAN_11_500 = '6'
         const val SEARCH_LATENCY_MS = 1_500L
+
+        /** How long the adapter waits for a reply that never comes before printing NO DATA. */
+        const val NO_REPLY_WAIT_MS = 200L
+
+        /** Extra time a module takes after each "response pending". */
+        const val RESPONSE_PENDING_MS = 150L
 
         /** Gap between the two halves of a reply on the flaky clone (Bluetooth packet split). */
         const val SPLIT_GAP_MS = 120L
@@ -276,8 +342,12 @@ public class SimulatedElm327(
         val ON_OFF = Regex("[ELSH][01]")
         val ADAPTIVE_TIMING = Regex("AT[0-2]")
         val SELECT_PROTOCOL = Regex("(SP|TP)(A?)([0-9A-C])")
-        val ACCEPTED_SETTINGS =
-            Regex("M[01]|R[01]|AL|NL|AR|CAF[01]|CFC[01]|ST[0-9A-F]{1,2}|SH[0-9A-F]{3}|SH[0-9A-F]{6}|CRA[0-9A-FX]{3}")
+        val SET_HEADER = Regex("SH([0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})")
+        val RECEIVE_ADDRESS = Regex("CRA[0-9A-FX]{3}")
+        val FLOW_CONTROL_HEADER = Regex("FCSH([0-9A-F]{3}|[0-9A-F]{8})")
+        val FLOW_CONTROL_DATA = Regex("FCSD([0-9A-F]{2}){1,5}")
+        val FLOW_CONTROL_MODE = Regex("FCSM[0-2]")
+        val ACCEPTED_SETTINGS = Regex("M[01]|R[01]|AL|NL|CAF[01]|CFC[01]|ST[0-9A-F]{1,2}")
 
         val PROTOCOL_NAMES = mapOf(
             '1' to "SAE J1850 PWM",
@@ -295,6 +365,7 @@ public class SimulatedElm327(
         )
 
         fun hex2(value: Int) = value.toString(16).uppercase().padStart(2, '0')
+        fun hex3(value: Int) = value.toString(16).uppercase().padStart(3, '0')
 
         fun monotonicClock(): () -> Long {
             val origin = TimeSource.Monotonic.markNow()
