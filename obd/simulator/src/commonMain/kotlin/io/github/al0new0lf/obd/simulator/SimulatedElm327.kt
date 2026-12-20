@@ -40,6 +40,12 @@ public class SimulatedElm327(
     private val ignitionOn = scenario != DemoScenario.IGNITION_OFF
     private val flaky = scenario == DemoScenario.FLAKY_CLONE
 
+    init {
+        // A generic scan tool's clear (mode 04) only reaches the emissions ECUs, so the other
+        // modules keep their codes: one of the things a used-car check can notice.
+        if (scenario == DemoScenario.CODES_CLEARED) ecu.handle(listOf(0x04), clock())
+    }
+
     private class TimedByte(val value: Byte, val readyAtMs: Long)
 
     private val lock = Mutex()
