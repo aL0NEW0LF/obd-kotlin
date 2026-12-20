@@ -76,7 +76,8 @@ manufacturer code is kept); they hold no Bluetooth address.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Everyone taking part is
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and see the
+[roadmap](ROADMAP.md) for what's planned and where help is most useful. Everyone taking part is
 expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 Found a way to bypass the write guard, or another security issue? Report it privately, as

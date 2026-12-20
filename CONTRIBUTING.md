@@ -26,7 +26,9 @@ not go in a public issue. Report them privately as described in [SECURITY.md](SE
 
 ## Before you start on a change
 
-For anything bigger than a small fix, open an issue first so we can agree on the approach.
+For anything bigger than a small fix, open an issue first so we can agree on the approach. The
+[roadmap](ROADMAP.md) lists what's planned, what's a good first contribution, and what's out of
+scope.
 
 Out of scope for now: manufacturer-specific modules (ABS, airbag, transmission coding and similar)
 and anything that writes to the car beyond what the library already allows behind
