@@ -86,6 +86,8 @@ dependencies {
     implementation(project(":obd-core"))
     implementation(project(":obd-android"))
     implementation(project(":obd-simulator"))
+    implementation(project(":obd-signalsets"))
+    implementation(libs.kotlinx.serialization.json) // GitHub's list of OBDb repositories
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
