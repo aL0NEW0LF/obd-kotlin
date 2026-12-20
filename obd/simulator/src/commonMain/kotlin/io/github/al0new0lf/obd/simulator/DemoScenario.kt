@@ -4,7 +4,8 @@ package io.github.al0new0lf.obd.simulator
 public enum class DemoScenario(public val displayName: String, public val description: String) {
     IBIZA_RUNNING(
         displayName = "Demo · Ibiza 1.2 engine running",
-        description = "Simulated ELM327 v2.1 and engine ECU: live data on a drive loop, 2 stored + 1 pending fault code",
+        description = "Simulated ELM327 v2.1 and engine ECU: live data on a drive loop, 2 stored + 1 pending fault code; " +
+            "gearbox, ABS, airbag, body and cluster modules answer UDS",
     ),
     FLAKY_CLONE(
         displayName = "Demo · flaky clone adapter",

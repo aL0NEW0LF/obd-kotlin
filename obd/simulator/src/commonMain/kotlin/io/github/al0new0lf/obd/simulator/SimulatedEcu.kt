@@ -175,6 +175,28 @@ public class SimulatedEcu(
         return Reply.Positive(listOf(0x44))
     }
 
+    /**
+     * The same fault codes seen through UDS (service 19), so that modes 03/07 and UDS agree and
+     * clearing through either one (mode 04 or service 14) clears both.
+     */
+    internal val faultMemory: SimulatedModule.FaultMemory = object : SimulatedModule.FaultMemory {
+        override fun codes(nowMs: Long): List<SimulatedModule.Dtc> {
+            val status = linkedMapOf<String, Int>()
+            for (code in storedCodes) {
+                status[code] = SimulatedModule.CONFIRMED or SimulatedModule.WARNING_INDICATOR or
+                    SimulatedModule.TEST_FAILED_SINCE_LAST_CLEAR
+            }
+            for (code in pendingCodes(nowMs)) {
+                status[code] = (status[code] ?: SimulatedModule.TEST_FAILED_SINCE_LAST_CLEAR) or SimulatedModule.PENDING
+            }
+            return status.map { (code, bits) -> SimulatedModule.Dtc(code, failureType = 0x00, status = bits) }
+        }
+
+        override fun clear(nowMs: Long) {
+            clearCodes(nowMs)
+        }
+    }
+
     // ---- Mode 09: vehicle info ----
 
     private fun mode09(pid: Int): Reply = when (pid) {
