@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_hint">Send raw ELM327 / OBD commands. Replies show the CAN header (7E8 = engine ECU). Commands that would break the session (ATZ, ATSP, ATH0, ATCAF0…) are refused: reconnect instead.</string>
+    <string name="console_input_hint">e.g. 010C</string>
+    <string name="console_send">Send</string>
+</resources>

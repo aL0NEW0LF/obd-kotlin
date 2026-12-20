@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import sh.calvin.reorderable.ReorderableItem
@@ -57,13 +61,17 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.example.carscanner.R
 import com.example.carscanner.obd.LivePid
 import com.example.carscanner.ui.gauge.GaugeSpec
 import com.example.carscanner.ui.gauge.RoundGaugeCard
 import com.example.carscanner.ui.RecordingState
 import com.example.carscanner.ui.formatDuration
 import kotlinx.coroutines.delay
+import java.util.Locale
 import com.example.carscanner.ui.UiState
 import com.example.carscanner.ui.chart.LiveChartCard
 import com.example.carscanner.ui.chart.Sample
@@ -93,7 +101,7 @@ fun DashboardScreen(
 
     if (state.dashboardPids.isEmpty()) {
         Text(
-            "The ECU didn't report any of the dashboard PIDs as supported.",
+            stringResource(R.string.live_no_supported_pids),
             modifier = modifier.padding(16.dp),
         )
         return
@@ -142,7 +150,7 @@ fun DashboardScreen(
         if (visible.isEmpty()) {
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "No values selected. Tap “Choose values” to pick what to show.",
+                    stringResource(R.string.live_no_values_selected),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 24.dp),
                 )
@@ -156,7 +164,7 @@ fun DashboardScreen(
                 ) {
                     for (pid in gauges) {
                         RoundGaugeCard(
-                            label = pid.label,
+                            label = stringResource(pid.label),
                             spec = GaugeSpec.BY_PID.getValue(pid.pid),
                             reading = state.live[pid.pid],
                             selected = pid.pid == selectedPid,
@@ -174,7 +182,7 @@ fun DashboardScreen(
         if (selected != null) {
             item(key = "chart", span = { GridItemSpan(maxLineSpan) }) {
                 LiveChartCard(
-                    label = selected.label,
+                    label = stringResource(selected.label),
                     unit = state.live[selected.pid]?.unit.orEmpty(),
                     samples = state.history[selected.pid].orEmpty(),
                     onClose = { selectedPid = null },
@@ -184,7 +192,7 @@ fun DashboardScreen(
         items(tiles, key = { it.pid }) { pid ->
             ReorderableItem(reorderState, key = pid.pid) { dragging ->
                 GaugeCard(
-                    label = pid.label,
+                    label = stringResource(pid.label),
                     reading = state.live[pid.pid],
                     samples = state.history[pid.pid].orEmpty(),
                     selected = pid.pid == selectedPid,
@@ -217,14 +225,19 @@ fun DashboardScreen(
 @Composable
 private fun DashboardHeader(shown: Int, total: Int, roundMs: Long?, onChooseValues: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val refresh = roundMs?.let { " · updates every %.1f s".format(it / 1000f) }.orEmpty()
+        val text = if (roundMs == null) {
+            pluralStringResource(R.plurals.live_header, total, shown, total)
+        } else {
+            val seconds = String.format(Locale.ROOT, "%.1f", roundMs / 1000f)
+            pluralStringResource(R.plurals.live_header_with_refresh, total, shown, total, seconds)
+        }
         Text(
-            "$shown of $total values$refresh · tap a tile for its chart, hold to move it",
+            text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onChooseValues) { Text("Choose values") }
+        TextButton(onClick = onChooseValues) { Text(stringResource(R.string.live_choose_values)) }
     }
 }
 
@@ -242,12 +255,13 @@ private fun ChooseValuesDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose values") },
+        title = { Text(stringResource(R.string.live_choose_values)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "The adapter reads values one after another, so fewer values refresh faster." +
-                        if (recording) " The trip being recorded keeps its columns until you stop it." else "",
+                    stringResource(
+                        if (recording) R.string.live_choose_values_hint_recording else R.string.live_choose_values_hint,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -260,7 +274,7 @@ private fun ChooseValuesDialog(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Round gauges for RPM and speed", Modifier.weight(1f))
+                        Text(stringResource(R.string.live_round_gauges), Modifier.weight(1f))
                         Switch(checked = roundGauges, onCheckedChange = null)
                     }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -279,11 +293,12 @@ private fun ChooseValuesDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
-                        Text(pid.label, Modifier.weight(1f))
+                        Text(stringResource(pid.label), Modifier.weight(1f))
                         live[pid.pid]?.takeIf { it.available }?.let { reading ->
                             Text(
                                 "${reading.value} ${reading.unit}".trim(),
-                                style = MaterialTheme.typography.bodySmall,
+                                // A value with its unit reads "12.5 %" in every language, like the gauges.
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -291,9 +306,9 @@ private fun ChooseValuesDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.live_done)) } },
         dismissButton = {
-            TextButton(onClick = onShowAll, enabled = hiddenPids.isNotEmpty()) { Text("Show all") }
+            TextButton(onClick = onShowAll, enabled = hiddenPids.isNotEmpty()) { Text(stringResource(R.string.live_show_all)) }
         },
     )
 }
@@ -318,7 +333,7 @@ private fun RecordingBar(
                 if (granted) onStart() else askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             },
             enabled = canRecord,
-        ) { Text("Record trip") }
+        ) { Text(stringResource(R.string.live_record_trip)) }
         return
     }
 
@@ -348,13 +363,13 @@ private fun RecordingBar(
                     .background(MaterialTheme.colorScheme.error, CircleShape),
             )
             Text(
-                "Recording · $elapsed · ${recording.rows} rows",
+                pluralStringResource(R.plurals.live_recording_status, recording.rows, elapsed, recording.rows),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 12.dp),
             )
-            Button(onClick = onStop) { Text("Stop") }
+            Button(onClick = onStop) { Text(stringResource(R.string.live_stop)) }
         }
     }
 }
@@ -389,22 +404,25 @@ private fun GaugeCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    reading?.value ?: "…",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = if (reading?.available == false) {
-                        MaterialTheme.colorScheme.outline
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                if (!reading?.unit.isNullOrBlank()) {
+            // Value then unit, left to right in every language, like the gauges.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        " ${reading.unit}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        reading?.value ?: "…",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (reading?.available == false) {
+                            MaterialTheme.colorScheme.outline
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
+                    if (!reading?.unit.isNullOrBlank()) {
+                        Text(
+                            " ${reading.unit}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
                 }
             }
             Sparkline(

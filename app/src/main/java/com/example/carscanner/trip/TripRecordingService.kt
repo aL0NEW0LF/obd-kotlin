@@ -90,11 +90,8 @@ class TripRecordingService : Service() {
     private fun contentText(recording: RecordingState): String {
         // Rows stop while the adapter is away: say why, so the trip doesn't look stuck.
         val reconnecting = scanner.state.value.connection is ConnectionState.Reconnecting
-        return if (reconnecting) {
-            "Adapter connection lost, reconnecting… · ${recording.rows} rows saved"
-        } else {
-            "${recording.rows} rows saved · tap to open"
-        }
+        val id = if (reconnecting) R.plurals.notification_recording_reconnecting else R.plurals.notification_recording_rows
+        return resources.getQuantityString(id, recording.rows, recording.rows.toString())
     }
 
     private fun buildNotification(recording: RecordingState?): Notification {
@@ -105,14 +102,14 @@ class TripRecordingService : Service() {
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_RECORDING)
             .setSmallIcon(R.drawable.ic_stat_trip)
-            .setContentTitle("Recording trip")
-            .setContentText(recording?.let { contentText(it) } ?: "Starting…")
+            .setContentTitle(getString(R.string.notification_recording_title))
+            .setContentText(recording?.let { contentText(it) } ?: getString(R.string.notification_recording_starting))
             .setContentIntent(openAppIntent(this))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "Stop", stop)
+            .addAction(0, getString(R.string.notification_recording_stop), stop)
         if (recording != null) {
             // Chronometer counting from the start of the recording.
             val startedWallMs = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recording.startedAtElapsedMs)
@@ -128,14 +125,21 @@ class TripRecordingService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val STOPPED_NOTIFICATION_ID = 2
 
+        /** Also renames existing channels, so call it again when the language changes. */
         fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannels(
                 listOf(
-                    NotificationChannel(CHANNEL_RECORDING, "Trip recording", NotificationManager.IMPORTANCE_LOW)
-                        .apply { description = "Shown while a trip is being recorded" },
-                    NotificationChannel(CHANNEL_EVENTS, "Trip alerts", NotificationManager.IMPORTANCE_DEFAULT)
-                        .apply { description = "A recording stopped on its own, e.g. the adapter disconnected" },
+                    NotificationChannel(
+                        CHANNEL_RECORDING,
+                        context.getString(R.string.notification_channel_recording),
+                        NotificationManager.IMPORTANCE_LOW,
+                    ).apply { description = context.getString(R.string.notification_channel_recording_description) },
+                    NotificationChannel(
+                        CHANNEL_EVENTS,
+                        context.getString(R.string.notification_channel_events),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply { description = context.getString(R.string.notification_channel_events_description) },
                 ),
             )
         }
@@ -157,7 +161,7 @@ class TripRecordingService : Service() {
         fun notifyStopped(context: Context, text: String) {
             val notification = NotificationCompat.Builder(context, CHANNEL_EVENTS)
                 .setSmallIcon(R.drawable.ic_stat_trip)
-                .setContentTitle("Trip recording stopped")
+                .setContentTitle(context.getString(R.string.notification_recording_stopped_title))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(openAppIntent(context))

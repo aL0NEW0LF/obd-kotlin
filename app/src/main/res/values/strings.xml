@@ -1,3 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every placeholder is %1$s-style: arguments are shown as text, so numbers keep 0-9 digits in every language. -->
 <resources>
-    <string name="app_name">car scanner</string>
+    <string name="app_name" translatable="false">car scanner</string>
+
+    <!-- Between the items of a list: "Misfire, Catalyst". Quoted to keep the spaces. -->
+    <string name="list_separator">", "</string>
+
+    <!-- Between fault codes with their descriptions, which may contain commas. -->
+    <string name="code_list_separator">"; "</string>
+    <string name="vehicle_any_model">%1$s (any model)</string>
+    <string name="car_data_other_category">Other</string>
+
+    <!-- Dashboard values (LivePid.label). The trip CSV keeps the English names. -->
+    <string name="pid_engine_speed">Engine speed</string>
+    <string name="pid_vehicle_speed">Vehicle speed</string>
+    <string name="pid_coolant_temp">Coolant temp</string>
+    <string name="pid_engine_load">Engine load</string>
+    <string name="pid_throttle">Throttle</string>
+    <string name="pid_intake_pressure">Intake pressure</string>
+    <string name="pid_intake_air_temp">Intake air temp</string>
+    <string name="pid_maf">Air flow (MAF)</string>
+    <string name="pid_timing_advance">Timing advance</string>
+    <string name="pid_short_fuel_trim_b1">Short fuel trim B1</string>
+    <string name="pid_long_fuel_trim_b1">Long fuel trim B1</string>
+    <string name="pid_battery_voltage">Battery voltage</string>
+    <string name="pid_ecu_voltage">ECU voltage</string>
+    <string name="pid_ambient_temp">Ambient temp</string>
+    <string name="pid_barometric_pressure">Barometric pressure</string>
+    <string name="pid_fuel_level">Fuel level</string>
+    <string name="pid_oil_temp">Oil temp</string>
+    <string name="pid_time_since_start">Time since start</string>
+
+    <!-- Status of a module fault code (dtcStatusLabels). -->
+    <string name="dtc_status_failing_now">Failing now</string>
+    <string name="dtc_status_not_failing_now">Not failing now</string>
+    <string name="dtc_status_stored">Stored</string>
+    <string name="dtc_status_pending">Pending</string>
+    <string name="dtc_status_warning_light">Warning light</string>
+
+    <!-- Readiness monitors: the OBD library's names, matched in LibraryText.kt. -->
+    <string name="monitor_misfire">Misfire</string>
+    <string name="monitor_fuel_system">Fuel system</string>
+    <string name="monitor_components">Components</string>
+    <string name="monitor_catalyst">Catalyst</string>
+    <string name="monitor_heated_catalyst">Heated catalyst</string>
+    <string name="monitor_evap">Evaporative system (EVAP)</string>
+    <string name="monitor_secondary_air">Secondary air system</string>
+    <string name="monitor_ac_refrigerant">A/C refrigerant</string>
+    <string name="monitor_oxygen_sensor">Oxygen sensor</string>
+    <string name="monitor_oxygen_sensor_heater">Oxygen sensor heater</string>
+    <string name="monitor_egr_vvt">EGR / VVT system</string>
+    <string name="monitor_nmhc_catalyst">NMHC catalyst</string>
+    <string name="monitor_nox_scr">NOx / SCR aftertreatment</string>
+    <string name="monitor_boost_pressure">Boost pressure</string>
+    <string name="monitor_exhaust_gas_sensor">Exhaust gas sensor</string>
+    <string name="monitor_dpf">Particulate filter (DPF)</string>
+
+    <!-- Connection steps: the OBD library's, matched in LibraryText.kt. %1$s: protocol name. -->
+    <string name="step_opening">Opening connection…</string>
+    <string name="step_resetting">Resetting adapter…</string>
+    <string name="step_configuring">Configuring adapter…</string>
+    <string name="step_searching_protocol">Searching for the car\'s protocol…</string>
+    <string name="step_contacting">Contacting the car (%1$s)…</string>
+    <string name="step_reading_info">Reading vehicle info…</string>
+
+    <!-- Demo adapters (the simulator's scenarios), matched in LibraryText.kt. -->
+    <string name="demo_ibiza_running">Demo · Ibiza 1.2 engine running</string>
+    <string name="demo_ibiza_running_description">Simulated ELM327 v2.1 and engine ECU: live data on a drive loop, 2 stored + 1 pending fault code; gearbox, ABS, airbag, body and cluster modules answer UDS</string>
+    <string name="demo_codes_cleared">Demo · codes just cleared</string>
+    <string name="demo_codes_cleared_description">Same car, but its engine fault codes were cleared just before you connected, as a seller might do: the light is off and the self-tests start again. The other modules keep their codes</string>
+    <string name="demo_flaky_clone">Demo · flaky clone adapter</string>
+    <string name="demo_flaky_clone_description">Same car, but the adapter is slow, drops some replies and rejects some AT commands</string>
+    <string name="demo_ignition_off">Demo · ignition off</string>
+    <string name="demo_ignition_off_description">The adapter answers but the car doesn\'t (tests the error path)</string>
+
+    <!-- Messages from the state holder (CarScanner). -->
+    <string name="msg_connection_lost">Connection lost.</string>
+    <string name="msg_ble_none_found">No Bluetooth LE adapter found. Check it\'s plugged in and the ignition is on.</string>
+    <string name="msg_ble_scan_failed">Scan failed: %1$s</string>
+    <string name="msg_connect_car_silent">The adapter works, but the car didn\'t answer. Turn the ignition ON (or start the engine) and retry.</string>
+    <string name="msg_connect_ble_failed">Couldn\'t connect to %1$s over Bluetooth LE: %2$s. Check that it is plugged in, the ignition is ON, and no other app is connected to it.</string>
+    <string name="msg_connect_no_wifi">The phone isn\'t connected to Wi-Fi. Join the adapter\'s Wi-Fi network (often called \"WiFi_OBDII\" or \"V-LINK\") and retry.</string>
+    <string name="msg_connect_wifi_unreachable">No adapter answered at %1$s. Check that the phone is on the adapter\'s Wi-Fi network, the adapter is plugged in with the ignition ON, no other app is connected to it, and the address (usually 192.168.0.10, port 35000).</string>
+    <string name="msg_connect_failed_device">Couldn\'t connect to %1$s. Check that it is plugged in, the ignition is ON, and no other app is connected to it.</string>
+    <string name="msg_connect_failed">Connection failed: %1$s</string>
+    <string name="msg_reconnect_attempt_failed">Attempt %1$s failed: %2$s.</string>
+    <string name="msg_reconnect_waiting">Trying again in %1$s s…</string>
+    <string name="msg_reconnect_trying">Attempt %1$s: %2$s</string>
+    <plurals name="msg_reconnect_failed">
+        <item quantity="one">The connection to %1$s was lost and %2$s attempt to reconnect failed.</item>
+        <item quantity="other">The connection to %1$s was lost and %2$s attempts to reconnect failed.</item>
+    </plurals>
+    <string name="msg_reconnect_last_error">Last error: %1$s.</string>
+    <string name="msg_reconnect_failed_hint">Check that the adapter is plugged in and the ignition is ON, then connect again.</string>
+    <string name="msg_reason_car_silent">the car didn\'t answer (ignition off?)</string>
+    <string name="msg_reason_dropped_again">the connection dropped again</string>
+    <string name="msg_trip_start_failed">Couldn\'t start recording: %1$s</string>
+    <string name="msg_trip_write_failed">Recording stopped: %1$s</string>
+    <string name="msg_trip_connection_not_restored">The connection to the adapter was lost and couldn\'t be restored.</string>
+    <plurals name="msg_trip_rows_saved">
+        <item quantity="one">%1$s row was saved.</item>
+        <item quantity="other">%1$s rows were saved.</item>
+    </plurals>
+    <string name="msg_trip_saved">Trip saved.</string>
+    <string name="msg_trip_save_failed">Couldn\'t save the trip: %1$s</string>
+    <string name="msg_session_log_saved">Session log saved (VIN masked).</string>
+    <string name="msg_session_log_save_failed">Couldn\'t save the session log: %1$s</string>
+    <string name="msg_session_log_prepare_failed">Couldn\'t prepare the session log: %1$s</string>
+    <string name="msg_codes_cleared">Fault codes cleared. The readiness monitors are reset too.</string>
+    <string name="msg_car_refused_the_request">The car refused the request: %1$s</string>
+    <string name="msg_car_refused_a_request">The car refused a request: %1$s</string>
+    <string name="msg_modules_none_answered">No module answered. Check that the ignition is ON. Modules outside the standard addresses need their address pair added below.</string>
+    <string name="msg_scan_stopped">Scan stopped.</string>
+    <string name="msg_module_scan_needs_can">The module scan needs a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.</string>
+    <string name="msg_definitions_need_can">These definitions need a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.</string>
+    <string name="msg_adapter_refused_module_command">The adapter refused a command needed to address a single module (%1$s). Some clone adapters can\'t do this.</string>
+    <string name="msg_github_rate_limited">GitHub limits how often apps may download from it without an account. Try again in an hour.</string>
+    <string name="msg_obdb_no_definitions">The OBDb has no definitions for this car yet. Its make\'s shared definitions (\"any model\") may work.</string>
+    <string name="msg_vehicles_download_failed">Couldn\'t download the list of cars from GitHub. Check the internet connection and retry.</string>
+    <string name="msg_definitions_download_failed">Couldn\'t download the definitions for %1$s from GitHub. Check the internet connection and retry.</string>
+    <string name="msg_obdb_file_unreadable">The OBDb file for %1$s couldn\'t be read (%2$s). A newer version of the app may read it.</string>
+    <string name="msg_reading_stopped">Reading stopped.</string>
+    <string name="msg_car_data_no_values">No values.</string>
+
+    <!-- After a read: "24 values from 9 requests." %1$s: msg_car_data_values, %2$s: msg_car_data_requests. -->
+    <string name="msg_car_data_values_from">%1$s from %2$s.</string>
+    <plurals name="msg_car_data_values">
+        <item quantity="one">%1$s value</item>
+        <item quantity="other">%1$s values</item>
+    </plurals>
+    <plurals name="msg_car_data_requests">
+        <item quantity="one">%1$s request</item>
+        <item quantity="other">%1$s requests</item>
+    </plurals>
+    <plurals name="msg_car_data_refused">
+        <item quantity="one">%1$s request refused by the car: those values aren\'t on this engine or trim.</item>
+        <item quantity="other">%1$s requests refused by the car: those values aren\'t on this engine or trim.</item>
+    </plurals>
+    <plurals name="msg_car_data_no_answer">
+        <item quantity="one">%1$s request to modules that didn\'t answer: they may not be in this car.</item>
+        <item quantity="other">%1$s requests to modules that didn\'t answer: they may not be in this car.</item>
+    </plurals>
+    <plurals name="msg_car_data_skipped">
+        <item quantity="one">%1$s request not sent: to a module that didn\'t answer, or refused before.</item>
+        <item quantity="other">%1$s requests not sent: to a module that didn\'t answer, or refused before.</item>
+    </plurals>
+    <string name="msg_check_step_codes">Reading the fault codes…</string>
+    <string name="msg_check_step_self_tests">Reading the self-tests…</string>
+    <string name="msg_check_step_modules">Looking for other modules: %1$s of %2$s…</string>
+    <string name="msg_check_module_scan_needs_can">The module scan needs a car on 11-bit CAN; this car uses another protocol.</string>
+    <string name="msg_check_adapter_refused_module_command">The adapter refused a command needed to address a single module (%1$s).</string>
+    <string name="msg_check_stopped">Check stopped.</string>
+    <string name="msg_console_empty_reply">(empty reply)</string>
+    <string name="msg_console_connection_lost">Connection lost: %1$s</string>
+
+    <!-- Trip recording notifications. -->
+    <string name="notification_channel_recording">Trip recording</string>
+    <string name="notification_channel_recording_description">Shown while a trip is being recorded</string>
+    <string name="notification_channel_events">Trip alerts</string>
+    <string name="notification_channel_events_description">A recording stopped on its own, e.g. the adapter disconnected</string>
+    <string name="notification_recording_title">Recording trip</string>
+    <string name="notification_recording_starting">Starting…</string>
+    <string name="notification_recording_stop">Stop</string>
+    <plurals name="notification_recording_rows">
+        <item quantity="one">%1$s row saved · tap to open</item>
+        <item quantity="other">%1$s rows saved · tap to open</item>
+    </plurals>
+    <plurals name="notification_recording_reconnecting">
+        <item quantity="one">Adapter connection lost, reconnecting… · %1$s row saved</item>
+        <item quantity="other">Adapter connection lost, reconnecting… · %1$s rows saved</item>
+    </plurals>
+    <string name="notification_recording_stopped_title">Trip recording stopped</string>
 </resources>

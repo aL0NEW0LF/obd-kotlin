@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- %1$s: addresses checked so far, %2$s: addresses in all. -->
+    <string name="modules_checking">Checking address %1$s of %2$s…</string>
+    <string name="modules_stop">Stop</string>
+    <string name="modules_scan">Scan for modules</string>
+    <string name="modules_intro">Looks for modules at the standard OBD addresses (7E0 to 7E7) and the ones you add below, then reads what each one says about itself and its fault codes. Reading only: nothing is changed or cleared.</string>
+    <!-- Added after modules_intro when a demo adapter is connected. %1$s: number of demo modules. -->
+    <plurals name="modules_intro_demo">
+        <item quantity="one">For the demo car, its %1$s module is included.</item>
+        <item quantity="other">For the demo car, its %1$s modules are included.</item>
+    </plurals>
+    <plurals name="modules_found">
+        <item quantity="one">%1$s module found</item>
+        <item quantity="other">%1$s modules found</item>
+    </plurals>
+
+    <string name="modules_unnamed">Unnamed module</string>
+    <string name="modules_no_identification">Didn\'t say what it is.</string>
+    <string name="modules_part_number">Part number</string>
+    <string name="modules_software">Software</string>
+    <string name="modules_hardware">Hardware</string>
+    <string name="modules_serial_number">Serial number</string>
+    <string name="modules_no_uds_codes">Doesn\'t report fault codes this way. For the engine\'s OBD-II codes, see the Codes tab.</string>
+    <string name="modules_no_fault_codes">No fault codes</string>
+    <!-- %1$s: number of codes. -->
+    <string name="modules_fault_codes_title">Fault codes (%1$s)</string>
+    <string name="modules_manufacturer_specific">Manufacturer-specific code: its meaning depends on the car maker.</string>
+    <string name="modules_no_description">No description in the offline list.</string>
+
+    <string name="modules_more_addresses">More addresses</string>
+    <string name="modules_more_addresses_help">Other modules use addresses chosen by the car maker. Add a pair (request / reply, e.g. 760/768) only if you know it belongs to this car, from its documentation or OBDb: the scan sends requests to it.</string>
+    <string name="modules_remove">Remove</string>
+    <string name="modules_address_pair">Address pair</string>
+    <string name="modules_address_placeholder" translatable="false">760/768</string>
+    <string name="modules_address_invalid">Two different 3-digit hex IDs up to 7FF, request first and not 7DF (that one reaches every ECU), e.g. 760/768</string>
+    <string name="modules_add">Add</string>
+</resources>

@@ -5,10 +5,13 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.example.carscanner.R
 import com.example.carscanner.check.UsedCarCheck
 import com.example.carscanner.check.UsedCarReadings
 import com.example.carscanner.check.usedCarReportText
@@ -88,6 +91,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Year
 import java.time.OffsetDateTime
+import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -135,11 +139,11 @@ private class BleConnectException(cause: IOException) : IOException(cause.messag
 
 sealed interface ConnectionState {
     data object Disconnected : ConnectionState
-    data class Connecting(val deviceName: String, val step: String) : ConnectionState
+    data class Connecting(val deviceName: String, val step: UiText) : ConnectionState
     data class Connected(val deviceName: String, val info: AdapterInfo) : ConnectionState
     /** The connection dropped and is being restored; a trip being recorded stays open meanwhile. */
-    data class Reconnecting(val deviceName: String, val step: String) : ConnectionState
-    data class Failed(val message: String) : ConnectionState
+    data class Reconnecting(val deviceName: String, val step: UiText) : ConnectionState
+    data class Failed(val message: UiText) : ConnectionState
 }
 
 data class LiveReading(val value: String, val unit: String, val available: Boolean = true)
@@ -151,7 +155,7 @@ data class DtcState(
     val freezeFrame: FreezeFrame? = null,
     /** Null if the ECU didn't answer PID 01. */
     val readiness: Readiness? = null,
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
 data class ModulesState(
@@ -161,7 +165,7 @@ data class ModulesState(
     val total: Int = 0,
     /** The modules that answered the last scan of this connection; null before one completes. */
     val results: List<ModuleScanResult>? = null,
-    val message: String? = null,
+    val message: UiText? = null,
     /** Address pairs the user added (persisted). */
     val userAddresses: List<ModuleAddress> = emptyList(),
     /** The simulated car's modules, when connected to a demo adapter. */
@@ -177,7 +181,7 @@ data class CarDataState(
     val vehicles: List<ObdbVehicle>? = null,
     val loadingVehicles: Boolean = false,
     /** Why the car list couldn't be loaded. */
-    val vehiclesMessage: String? = null,
+    val vehiclesMessage: UiText? = null,
     /** The car the user picked (persisted). */
     val vehicle: ObdbVehicle? = null,
     /** Its model year (persisted); some definitions only apply to some years. */
@@ -199,19 +203,19 @@ data class CarDataState(
     val total: Int = 0,
     /** Values of the last read of this connection, in the order they came. */
     val values: List<CarDataValue> = emptyList(),
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
 data class CheckState(
     val running: Boolean = false,
     /** What the running check is doing, for its progress line. */
-    val step: String? = null,
+    val step: UiText? = null,
     /** The last check of this connection; null before one completes. */
     val result: UsedCarCheck? = null,
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
-data class ConsoleLine(val text: String, val kind: Kind) {
+data class ConsoleLine(val text: UiText, val kind: Kind) {
     enum class Kind { Sent, Reply, Error }
 }
 
@@ -226,7 +230,7 @@ data class UiState(
     /** Named BLE devices from the last scan, likely adapters first, then nearest first. */
     val bleDevices: List<BleAdapter> = emptyList(),
     /** Outcome of the last scan when there is nothing to list (no device found, scan failed). */
-    val bleMessage: String? = null,
+    val bleMessage: UiText? = null,
     /** Address of the Wi-Fi adapter, last used or the usual default (persisted). */
     val wifiHost: String = "",
     val wifiPort: Int = 0,
@@ -246,7 +250,7 @@ data class UiState(
     val recording: RecordingState? = null,
     val trips: List<TripSummary> = emptyList(),
     /** One-shot message for the Trips screen (export done/failed…). */
-    val tripMessage: String? = null,
+    val tripMessage: UiText? = null,
     /** Dashboard PIDs the user switched off (persisted). */
     val hiddenPids: Set<Int> = emptySet(),
     /** Show RPM and speed as round gauges instead of tiles (persisted). */
@@ -256,7 +260,7 @@ data class UiState(
     /** The adapter traffic of the current or last connection can be saved (see [CarScanner.exportSessionLog]). */
     val sessionLogAvailable: Boolean = false,
     /** One-shot message for the Connect screen (session log saved/failed). */
-    val sessionLogMessage: String? = null,
+    val sessionLogMessage: UiText? = null,
     /** What "Send diagnostics" reports about the current or last connection attempt; null before any. */
     val diagnostics: DiagnosticsReport? = null,
     /** One-shot: the session log, VIN masked, ready to attach to the diagnostics share. */
@@ -325,6 +329,17 @@ class CarScanner(private val app: Application) {
     private val modulePrefs = ModulePrefs(app)
     private val carDataPrefs = CarDataPrefs(app)
     private val obdb = ObdbStore(File(app.filesDir, "obdb"))
+
+    /** Adapter reports go to the maintainer in English, whatever the app's language. */
+    private val englishStrings: StringSource by lazy { ResourceStrings(englishResources()) }
+
+    // English is the default resources, always in the APK; lint warns about app bundles, which can
+    // leave languages out.
+    @SuppressLint("AppBundleLocaleChanges")
+    private fun englishResources(): Resources {
+        val config = Configuration(app.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+        return app.createConfigurationContext(config).resources
+    }
 
     private val _state = MutableStateFlow(
         UiState(
@@ -414,13 +429,13 @@ class CarScanner(private val app: Application) {
                 }
                 if (found.isEmpty()) {
                     _state.update {
-                        it.copy(bleMessage = "No Bluetooth LE adapter found. Check it's plugged in and the ignition is on.")
+                        it.copy(bleMessage = uiText(R.string.msg_ble_none_found))
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(bleMessage = "Scan failed: ${e.message ?: e.javaClass.simpleName}") }
+                _state.update { it.copy(bleMessage = uiText(R.string.msg_ble_scan_failed, e.message ?: e.javaClass.simpleName)) }
             } finally {
                 _state.update { it.copy(bleScanning = false) }
             }
@@ -459,12 +474,12 @@ class CarScanner(private val app: Application) {
         wifiPrefs.host = address
         wifiPrefs.port = port
         _state.update { it.copy(wifiHost = address, wifiPort = port) }
-        connect("Wi-Fi adapter $address:$port", link = "Wi-Fi") { connectWifiAdapter(app, address, port) }
+        connect("Wi-Fi $address:$port", link = "Wi-Fi") { connectWifiAdapter(app, address, port) }
     }
 
     /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
     fun connectDemo(scenario: DemoScenario) {
-        connect(scenario.displayName, link = "Demo", modules = scenario.moduleAddresses) { SimulatedElm327(scenario) }
+        connect(demoName(scenario).resolve(app.resources), link = "Demo", modules = scenario.moduleAddresses) { SimulatedElm327(scenario) }
     }
 
     private fun connect(
@@ -485,7 +500,7 @@ class CarScanner(private val app: Application) {
         deviceName = name
         connectJob = scope.launch {
             try {
-                val connected = newLink.connect { step -> setConnection(ConnectionState.Connecting(name, step)) }
+                val connected = newLink.connect { step -> setConnection(ConnectionState.Connecting(name, connectStepText(step))) }
                 keepSessionLog(attempt, newLink)
                 session = connected.client
                 carDataMemory = CarDataMemory()
@@ -518,7 +533,7 @@ class CarScanner(private val app: Application) {
                 keepSessionLog(attempt, newLink)
                 closeLink(newLink)
                 val message = connectErrorMessage(name, e)
-                attempt.outcome = SessionOutcome.Failed(problem = message, error = errorDetail(e))
+                attempt.outcome = SessionOutcome.Failed(problem = message.resolve(englishStrings), error = errorDetail(e))
                 publishAttempt()
                 setConnection(ConnectionState.Failed(message))
             }
@@ -715,7 +730,7 @@ class CarScanner(private val app: Application) {
                 TripRecordingService.start(app)
                 ensurePolling()
             } catch (e: IOException) {
-                _state.update { it.copy(tripMessage = "Couldn't start recording: ${e.message}") }
+                _state.update { it.copy(tripMessage = uiText(R.string.msg_trip_start_failed, e.message.orEmpty())) }
             } finally {
                 startingRecording = false
             }
@@ -733,20 +748,23 @@ class CarScanner(private val app: Application) {
         try {
             withContext(Dispatchers.IO) { active.writeRow(OffsetDateTime.now(), elapsed, values) }
         } catch (e: IOException) {
-            finishRecording(problem = "Recording stopped: ${e.message}")
+            finishRecording(problem = uiText(R.string.msg_trip_write_failed, e.message.orEmpty()))
             return
         }
         _state.update { state -> state.copy(recording = state.recording?.copy(rows = active.rows)) }
     }
 
     /** [problem] is set when the recording ended on its own; the driver gets a notification. */
-    private fun finishRecording(problem: String? = null) {
+    private fun finishRecording(problem: UiText? = null) {
         val active = recorder ?: return
         recorder = null
         recordedPids = emptySet()
         active.close()
         TripRecordingService.stop(app)
-        if (problem != null) TripRecordingService.notifyStopped(app, "$problem ${active.rows} rows were saved.")
+        if (problem != null) {
+            val text = UiText.Joined(listOf(problem, uiPlural(R.plurals.msg_trip_rows_saved, active.rows)))
+            TripRecordingService.notifyStopped(app, text.resolve(app.resources))
+        }
         _state.update { it.copy(recording = null, tripMessage = problem ?: it.tripMessage) }
         refreshTrips()
         // Recording was the only reason to stay connected (the app was closed meanwhile).
@@ -778,9 +796,9 @@ class CarScanner(private val app: Application) {
                         trip.file.inputStream().use { it.copyTo(out) }
                     } ?: throw IOException("Destination not writable")
                 }
-                "Trip saved."
+                uiText(R.string.msg_trip_saved)
             } catch (e: IOException) {
-                "Couldn't save the trip: ${e.message}"
+                uiText(R.string.msg_trip_save_failed, e.message.orEmpty())
             }
             _state.update { it.copy(tripMessage = message) }
         }
@@ -803,9 +821,9 @@ class CarScanner(private val app: Application) {
                     app.contentResolver.openOutputStream(destination)?.use { it.write(text.toByteArray()) }
                         ?: throw IOException("Destination not writable")
                 }
-                "Session log saved (VIN masked)."
+                uiText(R.string.msg_session_log_saved)
             } catch (e: IOException) {
-                "Couldn't save the session log: ${e.message}"
+                uiText(R.string.msg_session_log_save_failed, e.message.orEmpty())
             }
             _state.update { it.copy(sessionLogMessage = message) }
         }
@@ -827,7 +845,7 @@ class CarScanner(private val app: Application) {
                 }
                 _state.update { it.copy(diagnosticsLog = file) }
             } catch (e: IOException) {
-                _state.update { it.copy(sessionLogMessage = "Couldn't prepare the session log: ${e.message}") }
+                _state.update { it.copy(sessionLogMessage = uiText(R.string.msg_session_log_prepare_failed, e.message.orEmpty())) }
             }
         }
     }
@@ -876,10 +894,10 @@ class CarScanner(private val app: Application) {
 
     fun clearTroubleCodes() = launchDtcAction { session ->
         session.clearTroubleCodes()
-        readDiagnostics(session, message = "Fault codes cleared. The readiness monitors are reset too.")
+        readDiagnostics(session, message = uiText(R.string.msg_codes_cleared))
     }
 
-    private suspend fun readDiagnostics(session: ObdClient, message: String?) = DtcState(
+    private suspend fun readDiagnostics(session: ObdClient, message: UiText?) = DtcState(
         report = session.readTroubleCodes(),
         freezeFrame = session.readFreezeFrame(),
         readiness = session.readReadiness(),
@@ -897,9 +915,9 @@ class CarScanner(private val app: Application) {
                 throw e
             } catch (_: ConnectionLostException) {
                 onConnectionLost(session)
-                DtcState(message = "Connection lost.")
+                DtcState(message = uiText(R.string.msg_connection_lost))
             } catch (e: ObdException) {
-                _state.value.dtc.copy(loading = false, message = "The car refused the request: ${e.message}")
+                _state.value.dtc.copy(loading = false, message = uiText(R.string.msg_car_refused_the_request, e.message.orEmpty()))
             }
             _state.update { it.copy(dtc = result) }
         }
@@ -924,27 +942,26 @@ class CarScanner(private val app: Application) {
                     copy(
                         results = found,
                         message = if (found.isEmpty()) {
-                            "No module answered. Check that the ignition is ON. Modules outside the standard " +
-                                "addresses need their address pair added below."
+                            uiText(R.string.msg_modules_none_answered)
                         } else {
                             null
                         },
                     )
                 }
             } catch (e: CancellationException) {
-                updateModules { copy(message = "Scan stopped.") }
+                updateModules { copy(message = uiText(R.string.msg_scan_stopped)) }
                 throw e
             } catch (_: ConnectionLostException) {
                 onConnectionLost(session)
-                updateModules { copy(message = "Connection lost.") }
+                updateModules { copy(message = uiText(R.string.msg_connection_lost)) }
             } catch (_: IllegalStateException) {
                 // ObdClient.module needs 11-bit CAN.
                 updateModules {
-                    copy(message = "The module scan needs a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.")
+                    copy(message = uiText(R.string.msg_module_scan_needs_can))
                 }
             } catch (e: ObdException) {
                 updateModules {
-                    copy(message = "The adapter refused a command needed to address a single module (${e.message}). Some clone adapters can't do this.")
+                    copy(message = uiText(R.string.msg_adapter_refused_module_command, e.message.orEmpty()))
                 }
             } finally {
                 updateModules { copy(scanning = false) }
@@ -985,7 +1002,7 @@ class CarScanner(private val app: Application) {
                 val vehicles = withContext(Dispatchers.IO) { obdb.vehicles(refresh) }
                 updateCarData { copy(vehicles = vehicles) }
             } catch (e: IOException) {
-                updateCarData { copy(vehiclesMessage = downloadErrorMessage(e, what = "the list of cars")) }
+                updateCarData { copy(vehiclesMessage = downloadErrorMessage(e, vehicle = null)) }
             } finally {
                 updateCarData { copy(loadingVehicles = false) }
             }
@@ -1048,10 +1065,10 @@ class CarScanner(private val app: Application) {
                     updateCarData { copy(signalSet = set, downloadedAt = downloadedAt) }
                 }
             } catch (e: IOException) {
-                updateCarData { copy(message = downloadErrorMessage(e, what = "the definitions for ${vehicle.displayName}")) }
+                updateCarData { copy(message = downloadErrorMessage(e, vehicle)) }
             } catch (e: IllegalArgumentException) {
                 updateCarData {
-                    copy(message = "The OBDb file for ${vehicle.displayName} couldn't be read (${e.message}). A newer version of the app may read it.")
+                    copy(message = uiText(R.string.msg_obdb_file_unreadable, vehicle.label(), e.message.orEmpty()))
                 }
             } finally {
                 updateCarData { copy(downloading = false) }
@@ -1059,12 +1076,12 @@ class CarScanner(private val app: Application) {
         }
     }
 
-    private fun downloadErrorMessage(e: IOException, what: String): String = when {
-        e is HttpStatusException && e.rateLimited ->
-            "GitHub limits how often apps may download from it without an account. Try again in an hour."
-        e is HttpStatusException && e.code == 404 ->
-            "The OBDb has no definitions for this car yet. Its make's shared definitions (\"any model\") may work."
-        else -> "Couldn't download $what from GitHub. Check the internet connection and retry."
+    /** [vehicle] is the car whose definitions failed to download; null for the list of cars. */
+    private fun downloadErrorMessage(e: IOException, vehicle: ObdbVehicle?): UiText = when {
+        e is HttpStatusException && e.rateLimited -> uiText(R.string.msg_github_rate_limited)
+        e is HttpStatusException && e.code == 404 -> uiText(R.string.msg_obdb_no_definitions)
+        vehicle == null -> uiText(R.string.msg_vehicles_download_failed)
+        else -> uiText(R.string.msg_definitions_download_failed, vehicle.label())
     }
 
     fun setCategoryIncluded(category: String, included: Boolean) {
@@ -1095,18 +1112,18 @@ class CarScanner(private val app: Application) {
                 )
                 updateCarData { copy(message = carDataSummaryText(summary, values.size)) }
             } catch (e: CancellationException) {
-                updateCarData { copy(message = "Reading stopped.") }
+                updateCarData { copy(message = uiText(R.string.msg_reading_stopped)) }
                 throw e
             } catch (_: ConnectionLostException) {
                 onConnectionLost(session)
-                updateCarData { copy(message = "Connection lost.") }
+                updateCarData { copy(message = uiText(R.string.msg_connection_lost)) }
             } catch (_: IllegalStateException) {
                 updateCarData {
-                    copy(message = "These definitions need a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.")
+                    copy(message = uiText(R.string.msg_definitions_need_can))
                 }
             } catch (e: ObdException) {
                 updateCarData {
-                    copy(message = "The adapter refused a command needed to address a single module (${e.message}). Some clone adapters can't do this.")
+                    copy(message = uiText(R.string.msg_adapter_refused_module_command, e.message.orEmpty()))
                 }
             } finally {
                 updateCarData { copy(reading = false) }
@@ -1133,23 +1150,23 @@ class CarScanner(private val app: Application) {
         if (checkJob?.isActive == true) return
         val candidates = _state.value.modules.candidates
         checkJob = scope.launch {
-            updateCheck { CheckState(running = true, step = "Reading the fault codes…") }
+            updateCheck { CheckState(running = true, step = uiText(R.string.msg_check_step_codes)) }
             try {
                 val codes = session.readTroubleCodes()
-                updateCheck { copy(step = "Reading the self-tests…") }
+                updateCheck { copy(step = uiText(R.string.msg_check_step_self_tests)) }
                 val readiness = session.readReadiness()
                 val counters = session.readPids(CLEAR_COUNTER_PIDS.filter { it in session.supportedPids })
-                var moduleScanProblem: String? = null
+                var moduleScanProblem: UiText? = null
                 val modules = try {
                     session.scanModules(candidates) { checked, total ->
-                        updateCheck { copy(step = "Looking for other modules: ${checked.coerceAtLeast(1)} of $total…") }
+                        updateCheck { copy(step = uiText(R.string.msg_check_step_modules, checked.coerceAtLeast(1), total)) }
                     }
                 } catch (_: IllegalStateException) {
-                    moduleScanProblem = "The module scan needs a car on 11-bit CAN; this car uses another protocol."
+                    moduleScanProblem = uiText(R.string.msg_check_module_scan_needs_can)
                     null
                 } catch (e: ObdException) {
                     if (e is ConnectionLostException) throw e
-                    moduleScanProblem = "The adapter refused a command needed to address a single module (${e.message})."
+                    moduleScanProblem = uiText(R.string.msg_check_adapter_refused_module_command, e.message.orEmpty())
                     null
                 }
                 val readings = UsedCarReadings(
@@ -1162,13 +1179,13 @@ class CarScanner(private val app: Application) {
                 )
                 updateCheck { copy(result = UsedCarCheck(readings, LocalDateTime.now())) }
             } catch (e: CancellationException) {
-                updateCheck { copy(message = "Check stopped.") }
+                updateCheck { copy(message = uiText(R.string.msg_check_stopped)) }
                 throw e
             } catch (_: ConnectionLostException) {
                 onConnectionLost(session)
-                updateCheck { copy(message = "Connection lost.") }
+                updateCheck { copy(message = uiText(R.string.msg_connection_lost)) }
             } catch (e: ObdException) {
-                updateCheck { copy(message = "The car refused a request: ${e.message}") }
+                updateCheck { copy(message = uiText(R.string.msg_car_refused_a_request, e.message.orEmpty())) }
             } finally {
                 updateCheck { copy(running = false, step = null) }
             }
@@ -1179,8 +1196,9 @@ class CarScanner(private val app: Application) {
         checkJob?.cancel()
     }
 
-    /** The finished check as text for the share sheet; null if there is none. */
-    fun usedCarReport(): String? = _state.value.check.result?.let { usedCarReportText(it, appVersion()) }
+    /** The finished check as text for the share sheet, in the app's language; null if there is none. */
+    fun usedCarReport(): String? =
+        _state.value.check.result?.let { usedCarReportText(it, appVersion(), ResourceStrings(app.resources)) }
 
     private fun updateCheck(change: CheckState.() -> CheckState) {
         _state.update { it.copy(check = it.check.change()) }
@@ -1194,16 +1212,17 @@ class CarScanner(private val app: Application) {
         if (command.isEmpty() || _state.value.consoleBusy) return
 
         scope.launch {
-            appendConsole(ConsoleLine("> $command", ConsoleLine.Kind.Sent), busy = true)
+            appendConsole(ConsoleLine(rawText("> $command"), ConsoleLine.Kind.Sent), busy = true)
             val line = try {
-                ConsoleLine(session.sendRaw(command).ifBlank { "(empty reply)" }, ConsoleLine.Kind.Reply)
+                val reply = session.sendRaw(command)
+                ConsoleLine(if (reply.isBlank()) uiText(R.string.msg_console_empty_reply) else rawText(reply), ConsoleLine.Kind.Reply)
             } catch (e: ConnectionLostException) {
                 onConnectionLost(session)
-                ConsoleLine("Connection lost: ${e.message}", ConsoleLine.Kind.Error)
+                ConsoleLine(uiText(R.string.msg_console_connection_lost, e.message.orEmpty()), ConsoleLine.Kind.Error)
             } catch (e: ObdException) {
-                ConsoleLine(e.message ?: e.toString(), ConsoleLine.Kind.Error)
+                ConsoleLine(rawText(e.message ?: e.toString()), ConsoleLine.Kind.Error)
             } catch (e: IllegalArgumentException) {
-                ConsoleLine(e.message ?: e.toString(), ConsoleLine.Kind.Error)
+                ConsoleLine(rawText(e.message ?: e.toString()), ConsoleLine.Kind.Error)
             }
             appendConsole(line, busy = false)
         }
@@ -1232,7 +1251,7 @@ class CarScanner(private val app: Application) {
         cancelPolling()
         _state.update { state ->
             state.copy(
-                connection = ConnectionState.Reconnecting(name, "Connection lost."),
+                connection = ConnectionState.Reconnecting(name, uiText(R.string.msg_connection_lost)),
                 // Values from before the drop would look current.
                 live = state.live.mapValues { LiveReading("—", "", available = false) },
                 roundMs = null,
@@ -1257,30 +1276,34 @@ class CarScanner(private val app: Application) {
             } catch (e: ReconnectFailedException) {
                 closeLink(link)
                 setConnection(ConnectionState.Failed(reconnectFailedMessage(name, e)))
-                finishRecording(problem = "The connection to the adapter was lost and couldn't be restored.")
+                finishRecording(problem = uiText(R.string.msg_trip_connection_not_restored))
             }
         }
     }
 
-    private fun reconnectStep(progress: ReconnectProgress): String = when (progress) {
+    private fun reconnectStep(progress: ReconnectProgress): UiText = when (progress) {
         is ReconnectProgress.Waiting -> {
             val seconds = progress.delay.inWholeSeconds.coerceAtLeast(1)
-            val previous = progress.lastError?.let { "Attempt ${progress.attempt - 1} failed: ${shortReason(it)}. " }
-            (previous ?: "Connection lost. ") + "Trying again in $seconds s…"
+            val previous = progress.lastError?.let {
+                uiText(R.string.msg_reconnect_attempt_failed, progress.attempt - 1, shortReason(it))
+            }
+            UiText.Joined(listOf(previous ?: uiText(R.string.msg_connection_lost), uiText(R.string.msg_reconnect_waiting, seconds)))
         }
-        is ReconnectProgress.Trying -> "Attempt ${progress.attempt}: ${progress.step}"
+        is ReconnectProgress.Trying -> uiText(R.string.msg_reconnect_trying, progress.attempt, connectStepText(progress.step))
     }
 
-    private fun reconnectFailedMessage(deviceName: String, e: ReconnectFailedException): String {
-        val last = (e.cause as? Exception)?.let { " Last error: ${shortReason(it)}." } ?: ""
-        return "The connection to $deviceName was lost and ${e.attempts} attempts to reconnect failed.$last " +
-            "Check that the adapter is plugged in and the ignition is ON, then connect again."
-    }
+    private fun reconnectFailedMessage(deviceName: String, e: ReconnectFailedException): UiText = UiText.Joined(
+        listOfNotNull(
+            uiPlural(R.plurals.msg_reconnect_failed, e.attempts, deviceName, e.attempts),
+            (e.cause as? Exception)?.let { uiText(R.string.msg_reconnect_last_error, shortReason(it)) },
+            uiText(R.string.msg_reconnect_failed_hint),
+        ),
+    )
 
-    private fun shortReason(e: Exception): String = when (e) {
-        is EcuNotRespondingException -> "the car didn't answer (ignition off?)"
-        is ConnectionLostException -> "the connection dropped again"
-        else -> e.message ?: e.javaClass.simpleName
+    private fun shortReason(e: Exception): UiText = when (e) {
+        is EcuNotRespondingException -> uiText(R.string.msg_reason_car_silent)
+        is ConnectionLostException -> uiText(R.string.msg_reason_dropped_again)
+        else -> rawText(e.message ?: e.javaClass.simpleName)
     }
 
     private fun Map<Int, List<Sample>>.withSample(pid: Int, sample: Sample): Map<Int, List<Sample>> {
@@ -1299,23 +1322,13 @@ class CarScanner(private val app: Application) {
         _state.update { it.copy(connection = connection) }
     }
 
-    private fun connectErrorMessage(deviceName: String, e: Exception): String = when (e) {
-        is EcuNotRespondingException ->
-            "The adapter works, but the car didn't answer. Turn the ignition ON (or start the engine) and retry."
-        is BleConnectException ->
-            "Couldn't connect to $deviceName over Bluetooth LE: ${e.message}. Check that it is plugged in, " +
-                "the ignition is ON, and no other app is connected to it."
-        is NoWifiNetworkException ->
-            "The phone isn't connected to Wi-Fi. Join the adapter's Wi-Fi network (often called " +
-                "\"WiFi_OBDII\" or \"V-LINK\") and retry."
-        is WifiAdapterUnreachableException ->
-            "No adapter answered at ${e.host}:${e.port}. Check that the phone is on the adapter's Wi-Fi " +
-                "network, the adapter is plugged in with the ignition ON, no other app is connected to it, " +
-                "and the address (usually 192.168.0.10, port 35000)."
-        is IOException, is ConnectionLostException ->
-            "Couldn't connect to $deviceName. Check that it is plugged in, the ignition is ON, " +
-                "and no other app is connected to it."
-        else -> "Connection failed: ${e.message ?: e.javaClass.simpleName}"
+    private fun connectErrorMessage(deviceName: String, e: Exception): UiText = when (e) {
+        is EcuNotRespondingException -> uiText(R.string.msg_connect_car_silent)
+        is BleConnectException -> uiText(R.string.msg_connect_ble_failed, deviceName, e.message.orEmpty())
+        is NoWifiNetworkException -> uiText(R.string.msg_connect_no_wifi)
+        is WifiAdapterUnreachableException -> uiText(R.string.msg_connect_wifi_unreachable, "${e.host}:${e.port}")
+        is IOException, is ConnectionLostException -> uiText(R.string.msg_connect_failed_device, deviceName)
+        else -> uiText(R.string.msg_connect_failed, e.message ?: e.javaClass.simpleName)
     }
 }
 
@@ -1327,29 +1340,29 @@ private fun CarDataState.withYearFromVin(vin: String?): CarDataState {
 }
 
 /** "24 values from 9 requests. 3 requests refused by the car…" after a read. */
-internal fun carDataSummaryText(summary: CarDataSummary, values: Int): String = buildString {
-    if (summary.answered == 0) {
-        append("No values.")
-    } else {
-        append("${plural(values, "value")} from ${plural(summary.answered, "request")}.")
-    }
-    if (summary.refused > 0) {
-        append(" ${plural(summary.refused, "request")} refused by the car: those values aren't on this engine or trim.")
-    }
-    if (summary.noAnswer > 0) {
-        append(" ${plural(summary.noAnswer, "request")} to modules that didn't answer: they may not be in this car.")
-    }
-    if (summary.skipped > 0) {
-        append(" ${plural(summary.skipped, "request")} not sent: to a module that didn't answer, or refused before.")
-    }
-}
-
-private fun plural(count: Int, noun: String): String = if (count == 1) "1 $noun" else "$count ${noun}s"
+internal fun carDataSummaryText(summary: CarDataSummary, values: Int): UiText = UiText.Joined(
+    buildList {
+        if (summary.answered == 0) {
+            add(uiText(R.string.msg_car_data_no_values))
+        } else {
+            add(
+                uiText(
+                    R.string.msg_car_data_values_from,
+                    uiPlural(R.plurals.msg_car_data_values, values),
+                    uiPlural(R.plurals.msg_car_data_requests, summary.answered),
+                ),
+            )
+        }
+        if (summary.refused > 0) add(uiPlural(R.plurals.msg_car_data_refused, summary.refused))
+        if (summary.noAnswer > 0) add(uiPlural(R.plurals.msg_car_data_no_answer, summary.noAnswer))
+        if (summary.skipped > 0) add(uiPlural(R.plurals.msg_car_data_skipped, summary.skipped))
+    },
+)
 
 /** Display text: the library's value, except the run time shown as hh:mm:ss. */
 internal fun liveReading(value: PidValue): LiveReading {
     if (value.pid != RUN_TIME_PID) return LiveReading(value.text, value.unit)
     val seconds = value.value?.toLong() ?: 0L
-    val text = "%02d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    val text = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
     return LiveReading(text, "")
 }

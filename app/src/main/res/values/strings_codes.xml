@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codes_read">Read</string>
+    <string name="codes_clear">Clear codes</string>
+    <string name="codes_intro">Reads fault codes, the freeze frame and the readiness monitors of the engine ECU (standard OBD-II). For other modules (gearbox, ABS, airbag…), see the Modules tab.</string>
+
+    <string name="codes_section_stored">Stored (confirmed)</string>
+    <string name="codes_section_pending">Pending</string>
+    <string name="codes_section_permanent">Permanent</string>
+    <!-- Section title, then the number of codes in it. -->
+    <string name="codes_section_title">%1$s (%2$s)</string>
+    <string name="codes_none">No codes</string>
+    <string name="codes_permanent_unsupported">Permanent codes: not supported by this ECU</string>
+    <string name="codes_readiness_no_answer">Readiness monitors: the ECU didn\'t answer.</string>
+
+    <!-- Confirmation before a write to the car: the codes, freeze frame and readiness are erased. -->
+    <string name="codes_clear_confirm_title">Clear fault codes?</string>
+    <string name="codes_clear_confirm_text">Engine OFF, ignition ON. This also erases freeze-frame data and resets the readiness monitors. You\'ll have to drive the car before an emissions test (contrôle technique). If the fault is still there, the code will come back.</string>
+    <string name="codes_clear_confirm">Clear</string>
+    <string name="codes_cancel">Cancel</string>
+
+    <string name="codes_freeze_frame_title">Freeze frame</string>
+    <string name="codes_freeze_frame_unavailable">Not available from this ECU.</string>
+    <string name="codes_freeze_frame_none">None stored. The ECU saves one when it confirms a fault code.</string>
+    <!-- %1$s: the fault code, e.g. P0301. -->
+    <string name="codes_freeze_frame_heading">Engine conditions saved when %1$s was set</string>
+    <string name="codes_freeze_frame_hint">Shows whether the fault appeared cold or hot, at idle or under load, at what speed…</string>
+    <string name="codes_freeze_frame_no_values">The ECU didn\'t return any values for it.</string>
+
+    <string name="codes_readiness_title">Readiness monitors</string>
+    <string name="codes_readiness_intro">The engine ECU\'s emissions self-tests. Inspection stations read them over OBD.</string>
+    <!-- %1$s: number of stored codes. -->
+    <plurals name="codes_mil_on">
+        <item quantity="one">Check-engine light ON (%1$s stored code)</item>
+        <item quantity="other">Check-engine light ON (%1$s stored codes)</item>
+    </plurals>
+    <string name="codes_mil_on_detail">A lit check-engine light fails an emissions inspection. Fix the fault first.</string>
+    <!-- %1$s: incomplete monitors, %2$s: supported monitors (picks the plural form). -->
+    <plurals name="codes_not_ready">
+        <item quantity="one">Not ready: %1$s of %2$s monitor incomplete</item>
+        <item quantity="other">Not ready: %1$s of %2$s monitors incomplete</item>
+    </plurals>
+    <string name="codes_not_ready_detail">Drive more before the contrôle technique (see below).</string>
+    <!-- %1$s: supported monitors. -->
+    <plurals name="codes_ready">
+        <item quantity="one">Ready: %1$s supported monitor complete</item>
+        <item quantity="other">Ready: all %1$s supported monitors complete</item>
+    </plurals>
+    <string name="codes_ready_detail">Check-engine light off.</string>
+    <!-- %1$s: e.g. "1234 km · 12 warm-ups". -->
+    <string name="codes_since_clear">Since codes were last cleared: %1$s</string>
+    <plurals name="codes_warm_ups">
+        <item quantity="one">%1$s warm-up</item>
+        <item quantity="other">%1$s warm-ups</item>
+    </plurals>
+    <string name="codes_monitor_complete">✓ Complete</string>
+    <string name="codes_monitor_incomplete">… Incomplete</string>
+    <!-- %1$s: list of monitor names. -->
+    <string name="codes_not_fitted">Not fitted on this engine: %1$s</string>
+    <string name="codes_list_separator">", "</string>
+    <string name="codes_drive_hint">Monitors reset when codes are cleared or the battery is disconnected. To complete them, start from cold and drive 20–30 min mixing town driving, a steady 80–100 km/h stretch and some idling, then read again. EVAP often needs a cold start with a part-full tank and can take several days.</string>
+
+    <string name="codes_manufacturer_specific">Manufacturer-specific code: its meaning depends on the car maker (SEAT/VW).</string>
+    <string name="codes_no_description">No description in the offline list.</string>
+</resources>

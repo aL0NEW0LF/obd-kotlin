@@ -38,6 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -49,17 +52,21 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.carscanner.R
 import com.example.carscanner.obdb.CarDataValue
+import com.example.carscanner.obdb.OTHER_CATEGORY
 import com.example.carscanner.obdb.ObdbVehicle
 import com.example.carscanner.obdb.matches
 import com.example.carscanner.obdb.pathLabel
 import com.example.carscanner.obdb.readableCategories
 import com.example.carscanner.obdb.readableCommands
 import com.example.carscanner.ui.CarDataState
+import com.example.carscanner.ui.asString
 import java.time.Instant
 import java.time.Year
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 /** The oldest model year worth typing: OBD-II came in 1996 in the US, later elsewhere. */
@@ -119,7 +126,7 @@ fun CarDataScreen(
                 )
             }
         }
-        carData.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium) } }
+        carData.message?.let { message -> item { Text(message.asString(), style = MaterialTheme.typography.bodyMedium) } }
 
         groups.forEach { (label, values) ->
             item(key = label) { ValueGroupCard(label, values) }
@@ -140,23 +147,18 @@ private fun CarCard(
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (vehicle == null) {
-                Text("Your car", style = MaterialTheme.typography.titleMedium)
-                Muted(
-                    "Beyond the standard OBD values, many cars report more: oil temperature, gear, battery state, " +
-                        "distance since the last service… Which ones, and where, depends on the car. The OBDb, an " +
-                        "open database built by its contributors, describes them for hundreds of models. Pick your car to " +
-                        "download its definitions.",
-                )
-                Button(onClick = onPick) { Text("Choose your car") }
+                Text(stringResource(R.string.car_data_your_car), style = MaterialTheme.typography.titleMedium)
+                Muted(stringResource(R.string.car_data_intro))
+                Button(onClick = onPick) { Text(stringResource(R.string.car_data_choose_car)) }
                 return@Column
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(vehicle.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = onPick) { Text("Change") }
+                Text(vehicle.label().asString(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onPick) { Text(stringResource(R.string.car_data_change)) }
             }
             if (vehicle.makeWide) {
-                Muted("Definitions shared by the make's models: use them when your model isn't listed. Some may not fit your car.")
+                Muted(stringResource(R.string.car_data_make_wide_note))
             }
             ModelYearField(carData.modelYear, carData.modelYearFromVin, onSetModelYear)
 
@@ -164,15 +166,19 @@ private fun CarCard(
             when {
                 carData.downloading -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
-                    Text("Downloading the definitions…")
+                    Text(stringResource(R.string.car_data_downloading))
                 }
                 set != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                     val count = readableCommands(set, carData.modelYear, includeUnverified = true, categories = null).size
-                    val date = carData.downloadedAt?.let { " on ${formatDate(it)}" }.orEmpty()
-                    Muted("Downloaded$date. $count requests this app can send for this car.", Modifier.weight(1f))
-                    TextButton(onClick = onUpdate) { Text("Update") }
+                    val locale = LocalConfiguration.current.locales[0]
+                    val downloaded = when (val at = carData.downloadedAt) {
+                        null -> pluralStringResource(R.plurals.car_data_downloaded, count, count)
+                        else -> pluralStringResource(R.plurals.car_data_downloaded_on, count, formatDate(at, locale), count)
+                    }
+                    Muted(downloaded, Modifier.weight(1f))
+                    TextButton(onClick = onUpdate) { Text(stringResource(R.string.car_data_update)) }
                 }
-                else -> Button(onClick = onUpdate) { Text("Download definitions") }
+                else -> Button(onClick = onUpdate) { Text(stringResource(R.string.car_data_download)) }
             }
         }
     }
@@ -194,16 +200,16 @@ private fun ModelYearField(year: Int?, fromVin: Boolean, onSet: (Int?) -> Unit) 
                 digits.length == 4 && digits.toInt() in FIRST_MODEL_YEAR..latest -> onSet(digits.toInt())
             }
         },
-        label = { Text("Model year") },
+        label = { Text(stringResource(R.string.car_data_model_year)) },
         singleLine = true,
         isError = !valid,
         supportingText = {
             Text(
                 when {
-                    !valid -> "A year from $FIRST_MODEL_YEAR to $latest"
-                    fromVin -> "Read from the VIN: check it, some makers code it differently."
-                    year == null -> "Some definitions only apply to some years: without one, they are left out."
-                    else -> "Some definitions only apply to some years."
+                    !valid -> stringResource(R.string.car_data_year_range, FIRST_MODEL_YEAR, latest)
+                    fromVin -> stringResource(R.string.car_data_year_from_vin)
+                    year == null -> stringResource(R.string.car_data_year_missing)
+                    else -> stringResource(R.string.car_data_year_note)
                 },
             )
         },
@@ -224,14 +230,12 @@ private fun ReadCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Read values", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.car_data_read_values), style = MaterialTheme.typography.titleMedium)
             if (categories.isEmpty()) {
                 Muted(
-                    if (carData.includeUnverified) {
-                        "The OBDb has no values this app can read for this car yet."
-                    } else {
-                        "The OBDb has no verified values this app can read for this car yet. Try including unverified ones."
-                    },
+                    stringResource(
+                        if (carData.includeUnverified) R.string.car_data_no_values else R.string.car_data_no_verified_values,
+                    ),
                 )
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,7 +244,7 @@ private fun ReadCard(
                         FilterChip(
                             selected = included,
                             onClick = { onSetCategoryIncluded(category, !included) },
-                            label = { Text("$category ($count)") },
+                            label = { Text(stringResource(R.string.car_data_category_chip, categoryName(category), count)) },
                             enabled = !carData.reading,
                         )
                     }
@@ -248,8 +252,8 @@ private fun ReadCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Include unverified definitions", style = MaterialTheme.typography.bodyMedium)
-                    Muted("Still being worked out in the OBDb: their values may be wrong.")
+                    Text(stringResource(R.string.car_data_include_unverified), style = MaterialTheme.typography.bodyMedium)
+                    Muted(stringResource(R.string.car_data_unverified_note))
                 }
                 Switch(
                     checked = carData.includeUnverified,
@@ -261,10 +265,10 @@ private fun ReadCard(
             if (carData.reading) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Request ${carData.done.coerceAtLeast(1)} of ${carData.total}…",
+                        stringResource(R.string.car_data_progress, carData.done.coerceAtLeast(1), carData.total),
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedButton(onClick = onStop) { Text("Stop") }
+                    OutlinedButton(onClick = onStop) { Text(stringResource(R.string.car_data_stop)) }
                 }
                 LinearProgressIndicator(
                     progress = { if (carData.total == 0) 0f else carData.done.toFloat() / carData.total },
@@ -272,14 +276,9 @@ private fun ReadCard(
                 )
             } else {
                 val anySelected = categories.keys.any { it !in carData.excludedCategories }
-                Button(onClick = onRead, enabled = connected && anySelected) { Text("Read") }
+                Button(onClick = onRead, enabled = connected && anySelected) { Text(stringResource(R.string.car_data_read)) }
                 Muted(
-                    if (connected) {
-                        "Reading only, once. Some values need a module to be put in a diagnostic session, which " +
-                            "it leaves afterwards. Use it parked, or let a passenger do it."
-                    } else {
-                        "Connect to the car to read its values."
-                    },
+                    stringResource(if (connected) R.string.car_data_read_note else R.string.car_data_connect_to_read),
                 )
             }
         }
@@ -290,12 +289,12 @@ private fun ReadCard(
 private fun ValueGroupCard(label: String, values: List<CarDataValue>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, style = MaterialTheme.typography.titleSmall)
+            Text(categoryName(label), style = MaterialTheme.typography.titleSmall)
             values.forEach { value ->
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
                         Text(value.name, style = MaterialTheme.typography.bodyMedium)
-                        if (value.unverified) Muted("Unverified")
+                        if (value.unverified) Muted(stringResource(R.string.car_data_unverified))
                     }
                     Spacer(Modifier.width(12.dp))
                     val text = value.text
@@ -329,14 +328,18 @@ private fun VehiclePicker(
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Choose your car", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Close") }
+                    Text(
+                        stringResource(R.string.car_data_choose_car),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.car_data_close)) }
                 }
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Make or model") },
-                    placeholder = { Text("e.g. Seat Ibiza") },
+                    label = { Text(stringResource(R.string.car_data_search_label)) },
+                    placeholder = { Text(stringResource(R.string.car_data_search_example)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth(),
@@ -344,23 +347,22 @@ private fun VehiclePicker(
                 when {
                     carData.loadingVehicles -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.padding(end = 12.dp).size(20.dp), strokeWidth = 2.dp)
-                        Text("Loading the list of cars from GitHub…")
+                        Text(stringResource(R.string.car_data_loading_vehicles))
                     }
                     vehicles == null -> {
-                        carData.vehiclesMessage?.let { Text(it) }
-                        Button(onClick = { onLoad(false) }) { Text("Retry") }
+                        carData.vehiclesMessage?.let { Text(it.asString()) }
+                        Button(onClick = { onLoad(false) }) { Text(stringResource(R.string.car_data_retry)) }
                     }
                     else -> Muted(
-                        "${shown.size} of ${vehicles.size} cars. Not listed? Try the make alone (\"any model\"), " +
-                            "or add your car to the OBDb.",
+                        pluralStringResource(R.plurals.car_data_vehicle_count, vehicles.size, shown.size, vehicles.size),
                     )
                 }
                 LazyColumn(Modifier.weight(1f)) {
                     items(shown, key = { it.repo }) { vehicle ->
                         ListItem(
-                            headlineContent = { Text(vehicle.displayName) },
+                            headlineContent = { Text(vehicle.label().asString()) },
                             supportingContent = if (vehicle.makeWide) {
-                                { Text("Shared definitions for this make") }
+                                { Text(stringResource(R.string.car_data_make_wide_supporting)) }
                             } else {
                                 null
                             },
@@ -369,34 +371,50 @@ private fun VehiclePicker(
                     }
                 }
                 if (vehicles != null && !carData.loadingVehicles) {
-                    carData.vehiclesMessage?.let { Muted(it) }
-                    TextButton(onClick = { onLoad(true) }) { Text("Reload the list") }
+                    carData.vehiclesMessage?.let { Muted(it.asString()) }
+                    TextButton(onClick = { onLoad(true) }) { Text(stringResource(R.string.car_data_reload_list)) }
                 }
             }
         }
     }
 }
 
+/** The OBDb's own words, except its catch-all category, which is ours. */
+@Composable
+private fun categoryName(category: String): String =
+    if (category == OTHER_CATEGORY) stringResource(R.string.car_data_other_category) else category
+
+/** Link texts are names, the same in every language; the sentence around them is translated. */
+private val CREDIT_LINKS = listOf(
+    "OBDb" to "https://github.com/OBDb",
+    "CC BY-SA 4.0" to "https://creativecommons.org/licenses/by-sa/4.0/",
+)
+
+private val PLACEHOLDER = Regex("%(\\d+)\\\$s")
+
 /** The OBDb's data is CC BY-SA 4.0: shown wherever it is used, with where it comes from. */
 @Composable
 private fun Credit() {
     val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
+    // Unformatted: each %N$s marks where link N goes, wherever the translation puts it.
+    val template = stringResource(R.string.car_data_credit)
     val text = buildAnnotatedString {
-        append("Vehicle signal definitions from the ")
-        withLink(LinkAnnotation.Url("https://github.com/OBDb", linkStyle)) { append("OBDb") }
-        append(", by OBDb contributors, licensed under ")
-        withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by-sa/4.0/", linkStyle)) { append("CC BY-SA 4.0") }
-        append(
-            ". They are downloaded from GitHub when you pick a car or update them: GitHub sees your IP address " +
-                "and which car, nothing else. Values are read from the car only when you tap Read.",
-        )
+        var from = 0
+        PLACEHOLDER.findAll(template).forEach { match ->
+            append(template.substring(from, match.range.first))
+            val (label, url) = CREDIT_LINKS[match.groupValues[1].toInt() - 1]
+            withLink(LinkAnnotation.Url(url, linkStyle)) { append(label) }
+            from = match.range.last + 1
+        }
+        append(template.substring(from))
     }
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
-
-private fun formatDate(epochMs: Long): String = DATE.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+// Month names in the user's language; java.time keeps 0-9 digits.
+private fun formatDate(epochMs: Long, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        .format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
 
 @Composable
 private fun Muted(text: String, modifier: Modifier = Modifier) {

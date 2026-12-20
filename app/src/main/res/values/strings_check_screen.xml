@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_screen_checking">Checking…</string>
+    <string name="check_screen_stop">Stop</string>
+    <string name="check_screen_run">Check this car</string>
+    <string name="check_screen_run_again">Check again</string>
+    <string name="check_screen_share_report">Share report</string>
+    <string name="check_screen_share_subject">Used-car check</string>
+    <string name="check_screen_intro">For buying a used car: reads the engine\'s fault codes and self-tests, looks for signs that the codes were cleared recently, and checks the other modules (ABS, airbag…). Reading only: nothing is changed or cleared. Run it with the engine running or the ignition on.</string>
+    <string name="check_screen_vin_title">VIN reported by the engine</string>
+    <string name="check_screen_vin_note">Compare it with the registration papers and the plate on the car. It is left out of the shared report.</string>
+    <!-- %1$s: time of day, in the user's language. -->
+    <string name="check_screen_checked_at">Checked at %1$s</string>
+</resources>

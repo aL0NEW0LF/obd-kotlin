@@ -1,5 +1,7 @@
 package com.example.carscanner.obd
 
+import androidx.annotation.StringRes
+import com.example.carscanner.R
 import io.github.al0new0lf.obd.AdapterInfo
 import io.github.al0new0lf.obd.PidValue
 import io.github.al0new0lf.obd.Pids
@@ -14,8 +16,12 @@ const val BATTERY_VOLTAGE = 0x1000
 /**
  * A value shown on the dashboard: a standard mode 01 PID, or [BATTERY_VOLTAGE]. [pid] is the key for
  * the live value, its history, the user's layout and the trip CSV column.
+ *
+ * @property name English, for the trip CSV header: a file read by tools keeps the same columns in
+ *   every language.
+ * @property label the name shown in the app, in the user's language.
  */
-class LivePid(val pid: Int, val label: String) {
+class LivePid(val pid: Int, val name: String, @param:StringRes val label: Int) {
     /** Read from the adapter with ATRV rather than asked from the ECU. */
     val fromAdapter: Boolean get() = pid == BATTERY_VOLTAGE
 
@@ -29,24 +35,24 @@ class LivePid(val pid: Int, val label: String) {
  * with an ELM327 clone); on K-line every PID is its own request, so each one slows the refresh rate.
  */
 val DASHBOARD_PIDS: List<LivePid> = listOf(
-    LivePid(0x0C, "Engine speed"),
-    LivePid(0x0D, "Vehicle speed"),
-    LivePid(0x05, "Coolant temp"),
-    LivePid(0x04, "Engine load"),
-    LivePid(0x11, "Throttle"),
-    LivePid(0x0B, "Intake pressure"),
-    LivePid(0x0F, "Intake air temp"),
-    LivePid(0x10, "Air flow (MAF)"),
-    LivePid(0x0E, "Timing advance"),
-    LivePid(0x06, "Short fuel trim B1"),
-    LivePid(0x07, "Long fuel trim B1"),
-    LivePid(BATTERY_VOLTAGE, "Battery voltage"),
-    LivePid(0x42, "ECU voltage"),
-    LivePid(0x46, "Ambient temp"),
-    LivePid(0x33, "Barometric pressure"),
-    LivePid(0x2F, "Fuel level"),
-    LivePid(0x5C, "Oil temp"),
-    LivePid(0x1F, "Time since start"),
+    LivePid(0x0C, "Engine speed", R.string.pid_engine_speed),
+    LivePid(0x0D, "Vehicle speed", R.string.pid_vehicle_speed),
+    LivePid(0x05, "Coolant temp", R.string.pid_coolant_temp),
+    LivePid(0x04, "Engine load", R.string.pid_engine_load),
+    LivePid(0x11, "Throttle", R.string.pid_throttle),
+    LivePid(0x0B, "Intake pressure", R.string.pid_intake_pressure),
+    LivePid(0x0F, "Intake air temp", R.string.pid_intake_air_temp),
+    LivePid(0x10, "Air flow (MAF)", R.string.pid_maf),
+    LivePid(0x0E, "Timing advance", R.string.pid_timing_advance),
+    LivePid(0x06, "Short fuel trim B1", R.string.pid_short_fuel_trim_b1),
+    LivePid(0x07, "Long fuel trim B1", R.string.pid_long_fuel_trim_b1),
+    LivePid(BATTERY_VOLTAGE, "Battery voltage", R.string.pid_battery_voltage),
+    LivePid(0x42, "ECU voltage", R.string.pid_ecu_voltage),
+    LivePid(0x46, "Ambient temp", R.string.pid_ambient_temp),
+    LivePid(0x33, "Barometric pressure", R.string.pid_barometric_pressure),
+    LivePid(0x2F, "Fuel level", R.string.pid_fuel_level),
+    LivePid(0x5C, "Oil temp", R.string.pid_oil_temp),
+    LivePid(0x1F, "Time since start", R.string.pid_time_since_start),
 )
 
 /** The dashboard values this connection can show: PIDs the ECU supports, and the battery if the adapter reported it. */

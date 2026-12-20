@@ -1,5 +1,9 @@
 package com.example.carscanner.obdb
 
+import com.example.carscanner.R
+import com.example.carscanner.ui.UiText
+import com.example.carscanner.ui.rawText
+import com.example.carscanner.ui.uiText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -17,9 +21,13 @@ data class ObdbVehicle(val repo: String) {
     /** True for a make's shared definitions rather than one model's. */
     val makeWide: Boolean get() = '-' !in repo
 
-    /** "Seat Ibiza", "Land Rover Range Rover", "SEAT (any model)". */
+    /** "Seat Ibiza", "Land Rover Range Rover", "SEAT (any model)": for searching and sorting. */
     val displayName: String
         get() = if (makeWide) "$repo (any model)" else repo.replace('-', ' ')
+
+    /** [displayName] as shown, in the user's language. */
+    fun label(): UiText =
+        if (makeWide) uiText(R.string.vehicle_any_model, repo) else rawText(displayName)
 }
 
 /** Repositories of the organisation that hold no car: the standard PIDs (built into the app) and tools. */

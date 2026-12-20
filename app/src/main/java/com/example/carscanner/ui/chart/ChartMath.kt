@@ -1,5 +1,6 @@
 package com.example.carscanner.ui.chart
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -56,8 +57,10 @@ object ChartMath {
         return 4
     }
 
-    fun format(value: Double, decimals: Int): String = "%.${decimals}f".format(value)
+    // Locale.ROOT: chart numbers keep 0-9 digits and a "." decimal separator in every language.
+    fun format(value: Double, decimals: Int): String = String.format(Locale.ROOT, "%.${decimals}f", value)
 
     /** Display precision for stat values: whole numbers for big values, one decimal otherwise. */
-    fun formatStat(value: Float): String = if (abs(value) >= 100) "%.0f".format(value) else "%.1f".format(value)
+    fun formatStat(value: Float): String =
+        String.format(Locale.ROOT, if (abs(value) >= 100) "%.0f" else "%.1f", value)
 }

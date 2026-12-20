@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Used-car check: verdict, findings (check/UsedCarCheck.kt) and the shared report. -->
+    <string name="check_verdict_problems">Problems found</string>
+    <string name="check_verdict_closer_look">Worth a closer look</string>
+    <string name="check_verdict_nothing">No problems reported</string>
+    <string name="check_limits">This check reads what the car\'s electronics report. It can\'t see mechanical wear, rust or accident damage, and it can\'t verify the mileage. Have the car inspected by a mechanic before buying.</string>
+    <string name="check_mil_on_title">Check-engine light is on</string>
+    <string name="check_mil_on_detail">The engine computer has confirmed a fault.</string>
+    <string name="check_mil_on_driven">The car has been driven %1$s km with the light on.</string>
+    <string name="check_mil_recent_title">The check-engine light was on recently</string>
+    <string name="check_mil_recent_detail">The car was driven %1$s km with it on. It goes out by itself when a fault stops showing up for a while. Ask the seller what it was.</string>
+    <plurals name="check_stored_codes">
+        <item quantity="one">%1$s stored fault code</item>
+        <item quantity="other">%1$s stored fault codes</item>
+    </plurals>
+    <string name="check_permanent_title">A fault was cleared but isn\'t fixed</string>
+    <string name="check_permanent_detail">The engine computer keeps a permanent code until it has checked that the fault is gone, and a scan tool can\'t erase it: %1$s</string>
+    <plurals name="check_pending_codes">
+        <item quantity="one">%1$s pending fault code</item>
+        <item quantity="other">%1$s pending fault codes</item>
+    </plurals>
+    <string name="check_pending_detail">Seen once, not confirmed yet. Often the first sign of a fault coming back after the codes were cleared: %1$s</string>
+    <string name="check_readiness_missing_title">The engine didn\'t report its self-tests</string>
+    <string name="check_readiness_missing_detail">Readiness monitors (PID 01) weren\'t answered.</string>
+    <string name="check_clear_unknown_title">The car doesn\'t say when the codes were last cleared</string>
+    <string name="check_clear_unknown_detail">It doesn\'t report the distance or warm-ups since then.</string>
+    <string name="check_cleared_recently_title">The codes were cleared recently</string>
+    <string name="check_cleared_recently_detail">Since then: %1$s. Clearing the codes, or disconnecting the battery, also turns off the check-engine light, so a fault can stay hidden for a while. Ask the seller why, or check again after a few days of driving.</string>
+    <string name="check_not_cleared_recently_title">The codes weren\'t cleared recently</string>
+    <string name="check_not_cleared_recently_detail">Since the last clear: %1$s.</string>
+
+    <!-- What happened since the codes were cleared: "1873 km, 112 warm-ups, 3 h 5 min of engine running". -->
+    <string name="check_since_km">%1$s km</string>
+    <plurals name="check_since_warm_ups">
+        <item quantity="one">%1$s warm-up</item>
+        <item quantity="other">%1$s warm-ups</item>
+    </plurals>
+    <string name="check_since_engine_time">%1$s of engine running</string>
+    <string name="check_minutes">%1$s min</string>
+    <string name="check_hours_minutes">%1$s h %2$s min</string>
+    <plurals name="check_self_tests_complete">
+        <item quantity="one">Its only self-test has completed</item>
+        <item quantity="other">All %1$s self-tests have completed</item>
+    </plurals>
+    <string name="check_self_tests_complete_detail">The engine computer has run every emissions self-test (readiness monitor) it has since the codes were last cleared.</string>
+    <string name="check_one_self_test_pending_title">One self-test hasn\'t finished: %1$s</string>
+    <string name="check_one_self_test_pending_detail">Common: it only runs under specific conditions and can take several days.</string>
+
+    <!-- %1$s: self-tests not finished (also picks the plural), %2$s: self-tests the car has. -->
+    <plurals name="check_self_tests_incomplete">
+        <item quantity="one">%1$s of %2$s self-tests hasn\'t finished</item>
+        <item quantity="other">%1$s of %2$s self-tests haven\'t finished</item>
+    </plurals>
+    <string name="check_self_tests_incomplete_detail">Not finished: %1$s. They start again when the codes are cleared or the battery is disconnected, and finish after some ordinary driving. A car whose codes were cleared to hide a fault looks the same.</string>
+    <string name="check_modules_not_checked_title">Other modules weren\'t checked</string>
+    <string name="check_module_scan_not_run">The module scan didn\'t run.</string>
+    <string name="check_no_other_module_title">No other module answered</string>
+    <string name="check_no_other_module_detail">Modules outside the standard OBD addresses need their address added on the Modules tab.</string>
+
+    <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
+    <plurals name="check_module_codes">
+        <item quantity="one">%1$s: %2$s fault code</item>
+        <item quantity="other">%1$s: %2$s fault codes</item>
+    </plurals>
+    <plurals name="check_clean_modules">
+        <item quantity="one">%1$s other module without fault codes</item>
+        <item quantity="other">%1$s other modules without fault codes</item>
+    </plurals>
+    <string name="check_module_at">Module at %1$s</string>
+
+    <!-- A module fault code with its status labels: "C0035 ABS sensor (Not failing now, Stored)". -->
+    <string name="check_code_with_status" translatable="false">%1$s (%2$s)</string>
+
+    <!-- The report shared with a mechanic (usedCarReportText). -->
+    <string name="check_report_title">Used-car check, %1$s</string>
+    <string name="check_report_result">Result: %1$s</string>
+    <string name="check_report_engine_codes">Engine fault codes</string>
+    <string name="check_report_stored">Stored: %1$s</string>
+    <string name="check_report_pending">Pending: %1$s</string>
+    <string name="check_report_permanent">Permanent: %1$s</string>
+    <string name="check_report_permanent_unsupported">not reported by this car</string>
+    <string name="check_report_none">none</string>
+    <string name="check_report_self_tests">Self-tests: %1$s of %2$s complete</string>
+    <string name="check_report_since_clear">Since the codes were last cleared: %1$s</string>
+    <string name="check_report_other_modules">Other modules</string>
+
+    <!-- %1$s: module name, %2$s: its address pair, %3$s: its fault codes. -->
+    <string name="check_report_module">%1$s (%2$s): %3$s</string>
+    <string name="check_report_module_codes_unknown">fault codes not reported</string>
+    <string name="check_report_module_no_codes">no fault codes</string>
+    <string name="check_report_made_with">Made with Car Scanner %1$s</string>
+</resources>

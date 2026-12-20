@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_intro">Recorded trips are CSV files: one row per refresh, one column per value. Open them in Excel, Google Sheets or Python.</string>
+    <string name="trips_empty">No trips yet. Connect, open the Live tab and tap \"Record trip\".</string>
+
+    <string name="trips_delete_title">Delete this trip?</string>
+    <!-- %1$s: the trip's start date and time (or its file name) -->
+    <string name="trips_delete_message">%1$s will be permanently deleted from the phone.</string>
+    <string name="trips_delete">Delete</string>
+    <string name="trips_cancel">Cancel</string>
+
+    <plurals name="trips_rows">
+        <item quantity="one">%1$s row</item>
+        <item quantity="other">%1$s rows</item>
+    </plurals>
+    <!-- %1$s: duration · rows · file size -->
+    <string name="trips_recording_details">Recording… · %1$s</string>
+
+    <string name="trips_share">Share</string>
+    <string name="trips_save_as">Save as…</string>
+    <!-- %1$s: the trip's file name -->
+    <string name="trips_share_subject">Car Scanner trip %1$s</string>
+    <string name="trips_share_chooser">Share trip</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.example.carscanner.ui.chart
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -35,6 +36,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -42,7 +46,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import com.example.carscanner.R
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -81,10 +88,10 @@ fun Sparkline(
     }
 }
 
-private enum class ChartWindow(val label: String, val ms: Long) {
-    S30("30 s", 30_000),
-    M1("1 min", 60_000),
-    M2("2 min", 120_000),
+private enum class ChartWindow(@param:StringRes val label: Int, val amount: Int, val ms: Long) {
+    S30(R.string.live_duration_seconds, 30, 30_000),
+    M1(R.string.live_duration_minutes, 1, 60_000),
+    M2(R.string.live_duration_minutes, 2, 120_000),
 }
 
 /** Full chart for one live value, with time-window chips, touch scrubbing and a stats row. */
@@ -104,18 +111,18 @@ fun LiveChartCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (unit.isBlank()) label else "$label ($unit)",
+                    if (unit.isBlank()) label else stringResource(R.string.live_chart_title_with_unit, label, unit),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onClose) { Text("Close") }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.live_chart_close)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChartWindow.entries.forEach { option ->
                     FilterChip(
                         selected = window == option,
                         onClick = { window = option },
-                        label = { Text(option.label) },
+                        label = { Text(stringResource(option.label, option.amount)) },
                     )
                 }
             }
@@ -139,10 +146,10 @@ private fun StatsRow(samples: List<Sample>, unit: String) {
     if (samples.isEmpty()) return
     val values = samples.map { it.value }
     val stats = listOf(
-        "Now" to values.last(),
-        "Min" to values.min(),
-        "Avg" to values.average().toFloat(),
-        "Max" to values.max(),
+        stringResource(R.string.live_stat_now) to values.last(),
+        stringResource(R.string.live_stat_min) to values.min(),
+        stringResource(R.string.live_stat_avg) to values.average().toFloat(),
+        stringResource(R.string.live_stat_max) to values.max(),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         stats.forEach { stat ->
@@ -151,7 +158,8 @@ private fun StatsRow(samples: List<Sample>, unit: String) {
                 Text(stat.first, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     "${ChartMath.formatStat(value)} $unit".trim(),
-                    style = MaterialTheme.typography.titleSmall,
+                    // "12.5 %" stays in that order in right-to-left languages.
+                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -177,18 +185,32 @@ private fun LiveLineChart(
     val tooltipValueStyle = MaterialTheme.typography.labelLarge.copy(
         color = colors.inverseOnSurface,
         fontWeight = FontWeight.SemiBold,
+        textDirection = TextDirection.Ltr,
     )
     val tooltipTimeStyle = MaterialTheme.typography.labelSmall.copy(color = colors.inverseOnSurface.copy(alpha = 0.8f))
     val textMeasurer = rememberTextMeasurer()
+    // Words drawn on the Canvas are looked up here; the drawing itself stays left to right in every language.
+    val collectingText = stringResource(R.string.live_chart_collecting)
+    val nowText = stringResource(R.string.live_chart_now)
+    val timeLabels = listOf(windowMs, windowMs / 2, 0L).map { ago -> ago to timeLabel(ago) }
+    val resources = LocalResources.current
 
     var scrubX by remember { mutableStateOf<Float?>(null) }
 
     val description = if (samples.isEmpty()) {
-        "$label chart, no data yet"
+        stringResource(R.string.live_chart_description_empty, label)
     } else {
         val values = samples.map { it.value }
-        "$label chart over the last ${windowMs / 1000} seconds: now ${ChartMath.formatStat(values.last())} $unit, " +
-            "min ${ChartMath.formatStat(values.min())}, max ${ChartMath.formatStat(values.max())}"
+        val seconds = (windowMs / 1000).toInt()
+        pluralStringResource(
+            R.plurals.live_chart_description,
+            seconds,
+            label,
+            seconds,
+            "${ChartMath.formatStat(values.last())} $unit".trim(),
+            ChartMath.formatStat(values.min()),
+            ChartMath.formatStat(values.max()),
+        )
     }
 
     Canvas(
@@ -212,7 +234,7 @@ private fun LiveLineChart(
             },
     ) {
         if (samples.size < 2) {
-            val text = textMeasurer.measure("Collecting data…", axisStyle)
+            val text = textMeasurer.measure(collectingText, axisStyle)
             drawText(text, topLeft = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2))
             return@Canvas
         }
@@ -224,7 +246,7 @@ private fun LiveLineChart(
         )
         val decimals = ChartMath.decimalsFor(ticks.step)
         val tickLayouts = ticks.values.map { textMeasurer.measure(ChartMath.format(it, decimals), axisStyle) }
-        val xLabelHeight = textMeasurer.measure("now", axisStyle).size.height
+        val xLabelHeight = textMeasurer.measure(nowText, axisStyle).size.height
         val gap = 8.dp.toPx()
         val plot = Rect(
             left = tickLayouts.maxOf { it.size.width } + gap,
@@ -245,8 +267,8 @@ private fun LiveLineChart(
         }
 
         // Time labels: start, middle, now.
-        listOf(windowMs, windowMs / 2, 0L).forEach { ago ->
-            val layout = textMeasurer.measure(timeLabel(ago), axisStyle)
+        timeLabels.forEach { (ago, text) ->
+            val layout = textMeasurer.measure(text, axisStyle)
             val xx = x(now - ago)
             val left = (xx - layout.size.width / 2f).coerceIn(plot.left, size.width - layout.size.width)
             drawText(layout, topLeft = Offset(left, plot.bottom + gap / 2))
@@ -267,7 +289,9 @@ private fun LiveLineChart(
                 anchor = point,
                 plot = plot,
                 value = "${ChartMath.formatStat(nearest.value)} $unit".trim(),
-                time = agoLabel(now - nearest.timeMs),
+                time = agoLabel(now - nearest.timeMs, nowText) { seconds ->
+                    resources.getString(R.string.live_chart_seconds_ago, seconds)
+                },
                 background = tooltipBackground,
                 valueStyle = tooltipValueStyle,
                 timeStyle = tooltipTimeStyle,
@@ -326,13 +350,15 @@ private fun List<Sample>.visibleIn(windowMs: Long): List<Sample> {
     return dropWhile { it.timeMs < cutoff }
 }
 
+@Composable
 private fun timeLabel(agoMs: Long): String = when {
-    agoMs == 0L -> "now"
-    agoMs % 60_000 == 0L -> "−${agoMs / 60_000} min"
-    else -> "−${agoMs / 1000} s"
+    agoMs == 0L -> stringResource(R.string.live_chart_now)
+    agoMs % 60_000 == 0L -> stringResource(R.string.live_chart_axis_minutes_ago, agoMs / 60_000)
+    else -> stringResource(R.string.live_chart_axis_seconds_ago, agoMs / 1000)
 }
 
-private fun agoLabel(agoMs: Long): String {
+/** [secondsAgo] gets the seconds already formatted, so they keep a "." decimal in every language. */
+private fun agoLabel(agoMs: Long, nowText: String, secondsAgo: (String) -> String): String {
     val seconds = (agoMs / 100.0).roundToLong() / 10.0
-    return if (seconds < 0.5) "now" else "%.1f s ago".format(seconds)
+    return if (seconds < 0.5) nowText else secondsAgo(String.format(Locale.ROOT, "%.1f", seconds))
 }
