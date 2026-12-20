@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_data_your_car">سيارتك</string>
+    <string name="car_data_intro">إلى جانب قيم OBD القياسية، تُبلغ سيارات كثيرة عن المزيد: حرارة الزيت، والترس المُعشَّق، وحالة البطارية، والمسافة منذ آخر صيانة… أيّها، وأين، يتوقف على السيارة. تصفها OBDb، وهي قاعدة بيانات مفتوحة يبنيها المساهمون فيها، لمئات الطرازات. اختر سيارتك لتنزيل تعريفاتها.</string>
+    <string name="car_data_choose_car">اختر سيارتك</string>
+    <string name="car_data_change">تغيير</string>
+    <string name="car_data_make_wide_note">تعريفات مشتركة بين طرازات العلامة: استخدمها إذا لم يكن طرازك مدرجًا. قد لا يناسب بعضها سيارتك.</string>
+    <string name="car_data_downloading">جارٍ تنزيل التعريفات…</string>
+    <plurals name="car_data_downloaded_on">
+        <item quantity="zero">نُزِّلت في %1$s. لا توجد طلبات يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="one">نُزِّلت في %1$s. طلب واحد يمكن لهذا التطبيق إرساله لهذه السيارة.</item>
+        <item quantity="two">نُزِّلت في %1$s. طلبان يمكن لهذا التطبيق إرسالهما لهذه السيارة.</item>
+        <item quantity="few">نُزِّلت في %1$s. %2$s طلبات يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="many">نُزِّلت في %1$s. %2$s طلبًا يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="other">نُزِّلت في %1$s. %2$s طلب يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+    </plurals>
+    <plurals name="car_data_downloaded">
+        <item quantity="zero">نُزِّلت. لا توجد طلبات يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="one">نُزِّلت. طلب واحد يمكن لهذا التطبيق إرساله لهذه السيارة.</item>
+        <item quantity="two">نُزِّلت. طلبان يمكن لهذا التطبيق إرسالهما لهذه السيارة.</item>
+        <item quantity="few">نُزِّلت. %1$s طلبات يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="many">نُزِّلت. %1$s طلبًا يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+        <item quantity="other">نُزِّلت. %1$s طلب يمكن لهذا التطبيق إرسالها لهذه السيارة.</item>
+    </plurals>
+    <string name="car_data_update">تحديث</string>
+    <string name="car_data_download">تنزيل التعريفات</string>
+
+    <string name="car_data_model_year">سنة الطراز</string>
+    <string name="car_data_year_range">سنة من %1$s إلى %2$s</string>
+    <string name="car_data_year_from_vin">مقروءة من رقم VIN: تحقق منها، فبعض الصانعين يرمّزونها بطريقة مختلفة.</string>
+    <string name="car_data_year_missing">بعض التعريفات لا تنطبق إلا على سنوات معيّنة: من دون سنة، تُستبعد.</string>
+    <string name="car_data_year_note">بعض التعريفات لا تنطبق إلا على سنوات معيّنة.</string>
+
+    <string name="car_data_read_values">قراءة القيم</string>
+    <string name="car_data_no_values">لا تحتوي OBDb بعدُ على قيم يمكن لهذا التطبيق قراءتها لهذه السيارة.</string>
+    <string name="car_data_no_verified_values">لا تحتوي OBDb بعدُ على قيم مُتحقَّق منها يمكن لهذا التطبيق قراءتها لهذه السيارة. جرّب تضمين القيم غير المُتحقَّق منها.</string>
+    <string name="car_data_include_unverified">تضمين التعريفات غير المُتحقَّق منها</string>
+    <string name="car_data_unverified_note">ما زالت قيد الإعداد في OBDb: قد تكون قيمها خاطئة.</string>
+    <string name="car_data_progress">الطلب %1$s من %2$s…</string>
+    <string name="car_data_stop">إيقاف</string>
+    <string name="car_data_read">قراءة</string>
+    <string name="car_data_read_note">قراءة فقط، مرة واحدة. تحتاج بعض القيم إلى إدخال وحدة تحكم في جلسة تشخيص، تغادرها بعد ذلك. استخدمه والسيارة متوقفة، أو دع راكبًا يقوم بذلك.</string>
+    <string name="car_data_connect_to_read">اتصل بالسيارة لقراءة قيمها.</string>
+    <string name="car_data_unverified">غير مُتحقَّق منه</string>
+
+    <string name="car_data_close">إغلاق</string>
+    <string name="car_data_search_label">العلامة أو الطراز</string>
+    <string name="car_data_search_example">مثال: Seat Ibiza</string>
+    <string name="car_data_loading_vehicles">جارٍ تحميل قائمة السيارات من GitHub…</string>
+    <string name="car_data_retry">إعادة المحاولة</string>
+    <plurals name="car_data_vehicle_count">
+        <item quantity="zero">%1$s من أصل %2$s سيارة. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+        <item quantity="one">%1$s من أصل سيارة واحدة. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+        <item quantity="two">%1$s من أصل سيارتين. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+        <item quantity="few">%1$s من أصل %2$s سيارات. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+        <item quantity="many">%1$s من أصل %2$s سيارة. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+        <item quantity="other">%1$s من أصل %2$s سيارة. سيارتك غير مدرجة؟ جرّب العلامة وحدها («أي طراز»)، أو أضف سيارتك إلى OBDb.</item>
+    </plurals>
+    <string name="car_data_make_wide_supporting">تعريفات مشتركة لهذه العلامة</string>
+    <string name="car_data_reload_list">إعادة تحميل القائمة</string>
+
+    <string name="car_data_credit">تعريفات إشارات المركبات من %1$s، أعدّها المساهمون في OBDb، ومرخّصة بموجب %2$s. تُنزَّل من GitHub عندما تختار سيارة أو تحدّث تعريفاتها: يرى GitHub عنوان IP الخاص بك وأيّ سيارة اخترت، ولا شيء آخر. لا تُقرأ القيم من السيارة إلا عندما تنقر على «قراءة».</string>
+</resources>

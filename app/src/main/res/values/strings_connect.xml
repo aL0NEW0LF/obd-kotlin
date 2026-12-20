@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluetooth availability -->
+    <string name="connect_no_bluetooth">This device has no Bluetooth.</string>
+    <string name="connect_permission_needed">Bluetooth permission is needed to talk to the ELM327 adapter.</string>
+    <string name="connect_grant_permission">Grant Bluetooth permission</string>
+    <string name="connect_turn_on_bluetooth">Turn on Bluetooth</string>
+
+    <!-- Setup instructions -->
+    <string name="connect_setup_title">Before connecting</string>
+    <string name="connect_setup_step_plug">1. Plug the ELM327 into the OBD port (under the dashboard, left of the steering column).</string>
+    <string name="connect_setup_step_ignition">2. Turn the ignition ON (engine running is fine).</string>
+    <string name="connect_setup_step_pair">3. Pair the adapter in Bluetooth settings. It\'s usually called \"OBDII\", PIN 1234 or 0000.</string>
+    <string name="connect_setup_step_pick">4. Pick it from the list below.</string>
+    <!-- "Scan" and "Bluetooth LE adapters" are connect_ble_scan and connect_ble_title. -->
+    <string name="connect_setup_ble_note">Bluetooth LE adapters (often sold as iPhone-compatible) don\'t pair: skip step 3 and use \"Scan\" under Bluetooth LE adapters.</string>
+
+    <!-- Paired (classic Bluetooth) devices -->
+    <string name="connect_paired_devices">Paired devices</string>
+    <string name="connect_pair_new">Pair new</string>
+    <!-- "Pair new" is connect_pair_new. -->
+    <string name="connect_no_paired_devices">No paired devices yet. Tap \"Pair new\" and pair your adapter (PIN 1234 or 0000).</string>
+    <!-- %1$s: the device's Bluetooth address. -->
+    <string name="connect_paired_likely_obd">%1$s · likely OBD adapter</string>
+
+    <!-- Bluetooth LE -->
+    <string name="connect_ble_title">Bluetooth LE adapters</string>
+    <string name="connect_ble_stop">Stop</string>
+    <string name="connect_ble_scan">Scan</string>
+    <!-- %1$s: Bluetooth address, %2$s: signal strength (a negative number). -->
+    <string name="connect_ble_details">%1$s · %2$s dBm</string>
+    <string name="connect_ble_details_likely_obd">%1$s · %2$s dBm · likely OBD adapter</string>
+
+    <!-- Wi-Fi -->
+    <string name="connect_wifi_title">Wi-Fi adapters</string>
+    <string name="connect_wifi_settings">Wi-Fi settings</string>
+    <string name="connect_wifi_hint">Join the adapter\'s Wi-Fi network first (often called \"WiFi_OBDII\" or \"V-LINK\"). Android may warn that it has no internet: stay connected anyway.</string>
+    <string name="connect_wifi_address">Address</string>
+    <string name="connect_wifi_port">Port</string>
+    <string name="connect_wifi_connect">Connect over Wi-Fi</string>
+
+    <!-- Demo -->
+    <string name="connect_demo_title">Demo adapters (no car needed)</string>
+
+    <!-- Connection status card; %1$s: the adapter's name. -->
+    <string name="connect_not_connected">Not connected</string>
+    <string name="connect_connecting_to">Connecting to %1$s</string>
+    <string name="connect_reconnecting_to">Reconnecting to %1$s</string>
+    <string name="connect_connection_dropped">The connection dropped. A trip being recorded continues once the adapter is back.</string>
+    <string name="connect_stop_and_disconnect">Stop and disconnect</string>
+    <string name="connect_connected_to">Connected to %1$s</string>
+    <!-- %1$s: the adapter's version, e.g. ELM327 v1.5. -->
+    <string name="connect_adapter_version">Adapter: %1$s</string>
+    <string name="connect_protocol">Protocol: %1$s</string>
+    <!-- %1$s: e.g. 12.4 V, or connect_not_reported. -->
+    <string name="connect_battery">Battery (at OBD port): %1$s</string>
+    <string name="connect_vin">VIN: %1$s</string>
+    <string name="connect_not_reported">not reported</string>
+    <string name="connect_supported_pids">Supported live PIDs: %1$s</string>
+    <!-- %1$s: CAN addresses of the ECUs, e.g. 7E8, 7E9. -->
+    <string name="connect_ecus_answering">ECUs answering: %1$s</string>
+    <string name="connect_disconnect">Disconnect</string>
+    <string name="connect_failed">Connection failed</string>
+    <string name="connect_send_diagnostics_hint">If your adapter or car should work, send diagnostics so it can be fixed. The VIN is masked.</string>
+    <string name="connect_send_diagnostics">Send diagnostics</string>
+    <string name="connect_save_session_log">Save session log</string>
+
+    <!-- Send diagnostics dialog -->
+    <string name="connect_diagnostics_intro">Diagnostics help get your adapter and car working. They contain:</string>
+    <string name="connect_diagnostics_item_log">• the session log: everything the adapter sent and received, with the VIN masked</string>
+    <!-- %1$s: one of connect_result_*. -->
+    <string name="connect_diagnostics_item_result">• the result (%1$s) and any error</string>
+    <string name="connect_diagnostics_item_device">• the adapter\'s name, your phone model, Android and app version</string>
+    <!-- "Report on GitHub" is connect_report_on_github. -->
+    <string name="connect_diagnostics_privacy_with_log">No Bluetooth address, no location. Nothing is sent until you choose where it goes. \"Report on GitHub\" saves the log, then opens the adapter report form with these details filled in: add your car and attach the log there.</string>
+    <string name="connect_diagnostics_privacy_no_log">No Bluetooth address, no location. Nothing is sent until you choose where it goes. \"Report on GitHub\" opens the adapter report form with these details filled in.</string>
+    <string name="connect_report_on_github">Report on GitHub</string>
+    <string name="connect_share">Share…</string>
+    <string name="connect_cancel">Cancel</string>
+    <string name="connect_no_browser">No browser found to open the report form.</string>
+
+    <!-- How the connection went, inside connect_diagnostics_item_result. -->
+    <string name="connect_result_unfinished">didn\'t finish connecting</string>
+    <string name="connect_result_connected">connected</string>
+    <string name="connect_result_connected_lost">connected, then lost the connection</string>
+    <string name="connect_result_failed">doesn\'t connect</string>
+</resources>

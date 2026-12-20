@@ -32,6 +32,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,21 +47,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.al0new0lf.obd.simulator.DemoScenario
+import com.example.carscanner.R
 import com.example.carscanner.obd.DiagnosticsReport
+import com.example.carscanner.obd.SessionOutcome
 import com.example.carscanner.obd.sessionLogFileName
 import com.example.carscanner.ui.BleAdapter
 import com.example.carscanner.ui.ConnectionState
 import com.example.carscanner.ui.PairedDevice
 import com.example.carscanner.ui.UiState
+import com.example.carscanner.ui.asString
+import com.example.carscanner.ui.demoDescription
+import com.example.carscanner.ui.demoName
+import com.example.carscanner.ui.resolve
 import java.io.File
 import java.time.LocalDateTime
+import java.util.Locale
 
 @Composable
 fun ConnectScreen(
@@ -80,6 +91,7 @@ fun ConnectScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // "Report on GitHub" saves the log first, so it can be attached to the form it then opens.
     var reportUrlAfterSave by rememberSaveable { mutableStateOf<String?>(null) }
     val saveLogLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -97,7 +109,7 @@ fun ConnectScreen(
     }
     LaunchedEffect(state.sessionLogMessage) {
         state.sessionLogMessage?.let {
-            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, it.resolve(resources), Toast.LENGTH_LONG).show()
             onSessionLogMessageShown()
         }
     }
@@ -167,14 +179,14 @@ fun ConnectScreen(
 
         when {
             !state.bluetoothSupported -> item {
-                Text("This device has no Bluetooth.", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.connect_no_bluetooth), color = MaterialTheme.colorScheme.error)
             }
 
             !state.permissionGranted -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Bluetooth permission is needed to talk to the ELM327 adapter.")
+                    Text(stringResource(R.string.connect_permission_needed))
                     Button(onClick = { permissionLauncher.launch(bluetoothPermissions) }) {
-                        Text("Grant Bluetooth permission")
+                        Text(stringResource(R.string.connect_grant_permission))
                     }
                 }
             }
@@ -182,7 +194,7 @@ fun ConnectScreen(
             !state.bluetoothEnabled -> item {
                 Button(onClick = {
                     enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                }) { Text("Turn on Bluetooth") }
+                }) { Text(stringResource(R.string.connect_turn_on_bluetooth)) }
             }
 
             else -> {
@@ -190,26 +202,32 @@ fun ConnectScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Paired devices",
+                            stringResource(R.string.connect_paired_devices),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedButton(onClick = {
                             context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                        }) { Text("Pair new") }
+                        }) { Text(stringResource(R.string.connect_pair_new)) }
                     }
                 }
                 if (state.pairedDevices.isEmpty()) {
-                    item { Text("No paired devices yet. Tap \"Pair new\" and pair your adapter (PIN 1234 or 0000).") }
+                    item { Text(stringResource(R.string.connect_no_paired_devices)) }
                 }
                 items(state.pairedDevices, key = { it.address }) { device ->
                     ListItem(
                         supportingContent = {
-                            Text(if (device.likelyObd) "${device.address} · likely OBD adapter" else device.address)
+                            Text(
+                                if (device.likelyObd) {
+                                    stringResource(R.string.connect_paired_likely_obd, ltr(device.address))
+                                } else {
+                                    ltr(device.address)
+                                },
+                            )
                         },
                         modifier = Modifier.clickable(enabled = !connecting) { onConnect(device) },
                     ) {
-                        Text(device.name)
+                        Text(isolated(device.name))
                     }
                 }
                 bleSection(
@@ -235,17 +253,17 @@ fun ConnectScreen(
 
         item {
             Text(
-                "Demo adapters (no car needed)",
+                stringResource(R.string.connect_demo_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
         items(DemoScenario.entries, key = { it.name }) { scenario ->
             ListItem(
-                supportingContent = { Text(scenario.description) },
+                supportingContent = { Text(demoDescription(scenario).asString()) },
                 modifier = Modifier.clickable(enabled = !connecting) { onConnectDemo(scenario) },
             ) {
-                Text(scenario.displayName)
+                Text(demoName(scenario).asString())
             }
         }
     }
@@ -262,32 +280,32 @@ private fun LazyListScope.bleSection(
     item {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Text(
-                "Bluetooth LE adapters",
+                stringResource(R.string.connect_ble_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             if (state.bleScanning) {
-                OutlinedButton(onClick = onStopScan) { Text("Stop") }
+                OutlinedButton(onClick = onStopScan) { Text(stringResource(R.string.connect_ble_stop)) }
             } else {
-                OutlinedButton(onClick = onScan, enabled = enabled) { Text("Scan") }
+                OutlinedButton(onClick = onScan, enabled = enabled) { Text(stringResource(R.string.connect_ble_scan)) }
             }
         }
     }
     if (state.bleScanning) {
         item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
     }
-    state.bleMessage?.let { message -> item { Text(message) } }
+    state.bleMessage?.let { message -> item { Text(message.asString()) } }
     items(state.bleDevices, key = { "ble-${it.address}" }) { device ->
-        val details = listOfNotNull(
-            device.address,
-            "${device.rssi} dBm",
-            "likely OBD adapter".takeIf { device.likelyObd },
-        ).joinToString(" · ")
+        val details = stringResource(
+            if (device.likelyObd) R.string.connect_ble_details_likely_obd else R.string.connect_ble_details,
+            ltr(device.address),
+            ltr(device.rssi.toString()),
+        )
         ListItem(
             supportingContent = { Text(details) },
             modifier = Modifier.clickable(enabled = enabled) { onConnect(device) },
         ) {
-            Text(device.name)
+            Text(isolated(device.name))
         }
     }
 }
@@ -310,24 +328,26 @@ private fun WifiSection(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Wi-Fi adapters",
+                stringResource(R.string.connect_wifi_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             OutlinedButton(onClick = {
                 context.startActivity(Intent(Settings.Panel.ACTION_WIFI))
-            }) { Text("Wi-Fi settings") }
+            }) { Text(stringResource(R.string.connect_wifi_settings)) }
         }
         Text(
-            "Join the adapter's Wi-Fi network first (often called \"WiFi_OBDII\" or \"V-LINK\"). " +
-                "Android may warn that it has no internet: stay connected anyway.",
+            stringResource(R.string.connect_wifi_hint),
             style = MaterialTheme.typography.bodySmall,
         )
+        // An address and port read left to right in every language.
+        val technical = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = host,
                 onValueChange = { host = it.trim() },
-                label = { Text("Address") },
+                label = { Text(stringResource(R.string.connect_wifi_address)) },
+                textStyle = technical,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 modifier = Modifier.weight(2f),
@@ -335,7 +355,8 @@ private fun WifiSection(
             OutlinedTextField(
                 value = port,
                 onValueChange = { port = it.filter(Char::isDigit).take(5) },
-                label = { Text("Port") },
+                label = { Text(stringResource(R.string.connect_wifi_port)) },
+                textStyle = technical,
                 singleLine = true,
                 isError = port.isNotEmpty() && portNumber == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
@@ -343,7 +364,7 @@ private fun WifiSection(
                 modifier = Modifier.weight(1f),
             )
         }
-        Button(onClick = connect, enabled = enabled && valid) { Text("Connect over Wi-Fi") }
+        Button(onClick = connect, enabled = enabled && valid) { Text(stringResource(R.string.connect_wifi_connect)) }
     }
 }
 
@@ -370,14 +391,17 @@ private fun ConnectionStatusCard(
     Card(colors = colors, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (connection) {
-                ConnectionState.Disconnected -> Text("Not connected", style = MaterialTheme.typography.titleMedium)
+                ConnectionState.Disconnected -> Text(stringResource(R.string.connect_not_connected), style = MaterialTheme.typography.titleMedium)
 
                 is ConnectionState.Connecting -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Connecting to ${connection.deviceName}", style = MaterialTheme.typography.titleMedium)
-                        Text(connection.step, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.connect_connecting_to, isolated(connection.deviceName)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(connection.step.asString(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 
@@ -386,36 +410,45 @@ private fun ConnectionStatusCard(
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("Reconnecting to ${connection.deviceName}", style = MaterialTheme.typography.titleMedium)
-                            Text(connection.step, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(R.string.connect_reconnecting_to, isolated(connection.deviceName)),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(connection.step.asString(), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     Text(
-                        "The connection dropped. A trip being recorded continues once the adapter is back.",
+                        stringResource(R.string.connect_connection_dropped),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Button(onClick = onDisconnect) { Text("Stop and disconnect") }
+                    Button(onClick = onDisconnect) { Text(stringResource(R.string.connect_stop_and_disconnect)) }
                 }
 
                 is ConnectionState.Connected -> {
                     val info = connection.info
-                    Text("Connected to ${connection.deviceName}", style = MaterialTheme.typography.titleMedium)
-                    Text("Adapter: ${info.adapterVersion}")
-                    Text("Protocol: ${info.protocol}")
-                    Text("Battery (at OBD port): ${info.batteryVoltage?.let { "%.1f V".format(it) } ?: "not reported"}")
-                    Text("VIN: ${info.vin ?: "not reported"}")
-                    Text("Supported live PIDs: ${info.supportedPids.size}")
-                    if (info.ecus.size > 1) Text("ECUs answering: ${info.ecus.joinToString()}")
-                    Button(onClick = onDisconnect) { Text("Disconnect") }
+                    val notReported = stringResource(R.string.connect_not_reported)
+                    Text(
+                        stringResource(R.string.connect_connected_to, isolated(connection.deviceName)),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(stringResource(R.string.connect_adapter_version, ltr(info.adapterVersion)))
+                    Text(stringResource(R.string.connect_protocol, ltr(info.protocol)))
+                    val battery = info.batteryVoltage?.let { ltr(String.format(Locale.ROOT, "%.1f V", it)) }
+                    Text(stringResource(R.string.connect_battery, battery ?: notReported))
+                    Text(stringResource(R.string.connect_vin, info.vin?.let(::ltr) ?: notReported))
+                    Text(stringResource(R.string.connect_supported_pids, info.supportedPids.size.toString()))
+                    if (info.ecus.size > 1) {
+                        Text(stringResource(R.string.connect_ecus_answering, ltr(info.ecus.joinToString())))
+                    }
+                    Button(onClick = onDisconnect) { Text(stringResource(R.string.connect_disconnect)) }
                 }
 
                 is ConnectionState.Failed -> {
-                    Text("Connection failed", style = MaterialTheme.typography.titleMedium)
-                    Text(connection.message)
+                    Text(stringResource(R.string.connect_failed), style = MaterialTheme.typography.titleMedium)
+                    Text(connection.message.asString())
                     if (canSendDiagnostics) {
                         Text(
-                            "If your adapter or car should work, send diagnostics so it can be fixed. " +
-                                "The VIN is masked.",
+                            stringResource(R.string.connect_send_diagnostics_hint),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -425,9 +458,15 @@ private fun ConnectionStatusCard(
                 (canSendDiagnostics || canSaveLog)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (canSendDiagnostics) OutlinedButton(onClick = onSendDiagnostics) { Text("Send diagnostics") }
+                    if (canSendDiagnostics) {
+                        OutlinedButton(onClick = onSendDiagnostics) {
+                            Text(stringResource(R.string.connect_send_diagnostics))
+                        }
+                    }
                     // Everything the adapter sent and received, also usable as a test recording.
-                    if (canSaveLog) OutlinedButton(onClick = onSaveLog) { Text("Save session log") }
+                    if (canSaveLog) {
+                        OutlinedButton(onClick = onSaveLog) { Text(stringResource(R.string.connect_save_session_log)) }
+                    }
                 }
             }
         }
@@ -444,36 +483,47 @@ private fun SendDiagnosticsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Send diagnostics") },
+        title = { Text(stringResource(R.string.connect_send_diagnostics)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Diagnostics help get your adapter and car working. They contain:")
+                Text(stringResource(R.string.connect_diagnostics_intro))
                 if (report.hasLog) {
-                    Text("• the session log: everything the adapter sent and received, with the VIN masked")
+                    Text(stringResource(R.string.connect_diagnostics_item_log))
                 }
-                Text("• the result (${report.result.replaceFirstChar { it.lowercase() }}) and any error")
-                Text("• the adapter's name, your phone model, Android and app version")
+                Text(stringResource(R.string.connect_diagnostics_item_result, outcomeLabel(report.outcome)))
+                Text(stringResource(R.string.connect_diagnostics_item_device))
                 Text(
-                    "No Bluetooth address, no location. Nothing is sent until you choose where it goes. " +
+                    stringResource(
                         if (report.hasLog) {
-                            "\"Report on GitHub\" saves the log, then opens the adapter report form with these " +
-                                "details filled in: add your car and attach the log there."
+                            R.string.connect_diagnostics_privacy_with_log
                         } else {
-                            "\"Report on GitHub\" opens the adapter report form with these details filled in."
+                            R.string.connect_diagnostics_privacy_no_log
                         },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
         confirmButton = {
             Row {
-                TextButton(onClick = onReportOnGitHub) { Text("Report on GitHub") }
-                TextButton(onClick = onShare) { Text("Share…") }
+                TextButton(onClick = onReportOnGitHub) { Text(stringResource(R.string.connect_report_on_github)) }
+                TextButton(onClick = onShare) { Text(stringResource(R.string.connect_share)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.connect_cancel)) } },
     )
 }
+
+/** The result as the dialog lists it; the report itself keeps [DiagnosticsReport.result] in English. */
+@Composable
+private fun outcomeLabel(outcome: SessionOutcome): String = stringResource(
+    when (outcome) {
+        SessionOutcome.Unfinished -> R.string.connect_result_unfinished
+        is SessionOutcome.Connected ->
+            if (outcome.lost) R.string.connect_result_connected_lost else R.string.connect_result_connected
+        is SessionOutcome.Failed -> R.string.connect_result_failed
+    },
+)
 
 /** Opens the share sheet (mail, chat, Drive…) with the report as text and the session log attached. */
 private fun shareDiagnostics(context: Context, report: DiagnosticsReport, log: File?) {
@@ -485,14 +535,14 @@ private fun shareDiagnostics(context: Context, report: DiagnosticsReport, log: F
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", log)
         send.putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(send, "Send diagnostics"))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.connect_send_diagnostics)))
 }
 
 private fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "No browser found to open the report form.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.connect_no_browser), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -500,16 +550,22 @@ private fun openUrl(context: Context, url: String) {
 private fun SetupInstructions() {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Before connecting", style = MaterialTheme.typography.titleMedium)
-            Text("1. Plug the ELM327 into the OBD port (under the dashboard, left of the steering column).")
-            Text("2. Turn the ignition ON (engine running is fine).")
-            Text("3. Pair the adapter in Bluetooth settings. It's usually called \"OBDII\", PIN 1234 or 0000.")
-            Text("4. Pick it from the list below.")
+            Text(stringResource(R.string.connect_setup_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.connect_setup_step_plug))
+            Text(stringResource(R.string.connect_setup_step_ignition))
+            Text(stringResource(R.string.connect_setup_step_pair))
+            Text(stringResource(R.string.connect_setup_step_pick))
             Text(
-                "Bluetooth LE adapters (often sold as iPhone-compatible) don't pair: skip step 3 and use " +
-                    "\"Scan\" under Bluetooth LE adapters.",
+                stringResource(R.string.connect_setup_ble_note),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
 }
+
+// Bidi isolates: an address, version or protocol keeps its left-to-right order inside an Arabic
+// sentence without changing the direction of the sentence around it.
+private fun ltr(text: String): String = "\u2066$text\u2069"
+
+// A device name takes its direction from its own letters, isolated from the sentence around it.
+private fun isolated(text: String): String = "\u2068$text\u2069"

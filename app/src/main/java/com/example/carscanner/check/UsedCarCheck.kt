@@ -1,7 +1,16 @@
 package com.example.carscanner.check
 
+import androidx.annotation.StringRes
+import com.example.carscanner.R
+import com.example.carscanner.ui.StringSource
+import com.example.carscanner.ui.UiText
 import com.example.carscanner.ui.dtcStatusLabels
 import com.example.carscanner.ui.formatModuleAddress
+import com.example.carscanner.ui.monitorLabel
+import com.example.carscanner.ui.rawText
+import com.example.carscanner.ui.resolve
+import com.example.carscanner.ui.uiPlural
+import com.example.carscanner.ui.uiText
 import io.github.al0new0lf.obd.DtcDescriptions
 import io.github.al0new0lf.obd.ModuleAddress
 import io.github.al0new0lf.obd.ModuleScanResult
@@ -33,7 +42,7 @@ data class UsedCarReadings(
     val minutesSinceClear: Int? = null,
     /** The modules found by the module scan; null if it couldn't run, see [moduleScanProblem]. */
     val modules: List<ModuleScanResult>? = null,
-    val moduleScanProblem: String? = null,
+    val moduleScanProblem: UiText? = null,
 )
 
 enum class Severity(val symbol: String) {
@@ -43,12 +52,12 @@ enum class Severity(val symbol: String) {
     Good("✓"),
 }
 
-data class Finding(val severity: Severity, val title: String, val detail: String)
+data class Finding(val severity: Severity, val title: UiText, val detail: UiText)
 
-enum class Verdict(val headline: String) {
-    ProblemsFound("Problems found"),
-    WorthACloserLook("Worth a closer look"),
-    NothingReported("No problems reported"),
+enum class Verdict(@param:StringRes val headline: Int) {
+    ProblemsFound(R.string.check_verdict_problems),
+    WorthACloserLook(R.string.check_verdict_closer_look),
+    NothingReported(R.string.check_verdict_nothing),
 }
 
 /** A finished check: what was read, what it means, and when. */
@@ -64,11 +73,6 @@ data class UsedCarCheck(val readings: UsedCarReadings, val takenAt: LocalDateTim
         }
 }
 
-/** What the check can't tell, shown with every result. */
-const val CHECK_LIMITS: String =
-    "This check reads what the car's electronics report. It can't see mechanical wear, rust or " +
-        "accident damage, and it can't verify the mileage. Have the car inspected by a mechanic before buying."
-
 /** Turns the readings into findings, most serious first. */
 fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
     val codes = r.codes
@@ -77,21 +81,21 @@ fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
     val kmWithMil = r.kmWithMilOn?.takeIf { it > 0 }
 
     if (milOn) {
-        val driven = kmWithMil?.let { " The car has been driven $it km with the light on." }.orEmpty()
-        add(Finding(Severity.Problem, "Check-engine light is on", "The engine computer has confirmed a fault.$driven"))
+        val confirmed = uiText(R.string.check_mil_on_detail)
+        val detail = kmWithMil?.let { sentences(confirmed, uiText(R.string.check_mil_on_driven, it)) } ?: confirmed
+        add(Finding(Severity.Problem, uiText(R.string.check_mil_on_title), detail))
     } else if (kmWithMil != null) {
         add(
             Finding(
                 Severity.Caution,
-                "The check-engine light was on recently",
-                "The car was driven $kmWithMil km with it on. It goes out by itself when a fault stops " +
-                    "showing up for a while. Ask the seller what it was.",
+                uiText(R.string.check_mil_recent_title),
+                uiText(R.string.check_mil_recent_detail, kmWithMil),
             ),
         )
     }
 
     if (codes.stored.isNotEmpty()) {
-        add(Finding(Severity.Problem, count(codes.stored.size, "stored fault code"), describeCodes(codes.stored)))
+        add(Finding(Severity.Problem, uiPlural(R.plurals.check_stored_codes, codes.stored.size), describeCodes(codes.stored)))
     }
 
     val permanentOnly = codes.permanent.orEmpty() - codes.stored.toSet()
@@ -99,9 +103,8 @@ fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
         add(
             Finding(
                 Severity.Problem,
-                "A fault was cleared but isn't fixed",
-                "The engine computer keeps a permanent code until it has checked that the fault is gone, " +
-                    "and a scan tool can't erase it: ${describeCodes(permanentOnly)}",
+                uiText(R.string.check_permanent_title),
+                uiText(R.string.check_permanent_detail, describeCodes(permanentOnly)),
             ),
         )
     }
@@ -110,16 +113,15 @@ fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
         add(
             Finding(
                 Severity.Caution,
-                count(codes.pending.size, "pending fault code"),
-                "Seen once, not confirmed yet. Often the first sign of a fault coming back after the codes " +
-                    "were cleared: ${describeCodes(codes.pending)}",
+                uiPlural(R.plurals.check_pending_codes, codes.pending.size),
+                uiText(R.string.check_pending_detail, describeCodes(codes.pending)),
             ),
         )
     }
 
     addAll(clearFindings(r))
     readiness?.let { addAll(readinessFindings(it)) }
-        ?: add(Finding(Severity.Info, "The engine didn't report its self-tests", "Readiness monitors (PID 01) weren't answered."))
+        ?: add(Finding(Severity.Info, uiText(R.string.check_readiness_missing_title), uiText(R.string.check_readiness_missing_detail)))
     addAll(moduleFindings(r))
 }.sortedBy { it.severity.ordinal }
 
@@ -128,39 +130,29 @@ private fun clearFindings(r: UsedCarReadings): List<Finding> {
     val warmUps = r.readiness?.warmUpsSinceClear
     val minutes = r.minutesSinceClear
     val since = sinceClear(km, warmUps, minutes) ?: return listOf(
-        Finding(
-            Severity.Info,
-            "The car doesn't say when the codes were last cleared",
-            "It doesn't report the distance or warm-ups since then.",
-        ),
+        Finding(Severity.Info, uiText(R.string.check_clear_unknown_title), uiText(R.string.check_clear_unknown_detail)),
     )
     val recent = (km != null && km < RECENT_CLEAR_KM) ||
         (warmUps != null && warmUps < RECENT_CLEAR_WARM_UPS) ||
         (minutes != null && minutes < RECENT_CLEAR_ENGINE_MINUTES)
     return listOf(
         if (recent) {
-            Finding(
-                Severity.Caution,
-                "The codes were cleared recently",
-                "Since then: $since. Clearing the codes, or disconnecting the battery, also turns off the " +
-                    "check-engine light, so a fault can stay hidden for a while. Ask the seller why, or check " +
-                    "again after a few days of driving.",
-            )
+            Finding(Severity.Caution, uiText(R.string.check_cleared_recently_title), uiText(R.string.check_cleared_recently_detail, since))
         } else {
-            Finding(Severity.Good, "The codes weren't cleared recently", "Since the last clear: $since.")
+            Finding(Severity.Good, uiText(R.string.check_not_cleared_recently_title), uiText(R.string.check_not_cleared_recently_detail, since))
         },
     )
 }
 
 /** "1873 km, 112 warm-ups"; null if the car reports none of them. */
-internal fun sinceClear(km: Int?, warmUps: Int?, engineMinutes: Int?): String? = listOfNotNull(
-    km?.let { "$it km" },
-    warmUps?.let { count(it, "warm-up") },
-    engineMinutes?.let { "${formatEngineTime(it)} of engine running" },
-).takeIf { it.isNotEmpty() }?.joinToString(", ")
+internal fun sinceClear(km: Int?, warmUps: Int?, engineMinutes: Int?): UiText? = listOfNotNull(
+    km?.let { uiText(R.string.check_since_km, it) },
+    warmUps?.let { uiPlural(R.plurals.check_since_warm_ups, it) },
+    engineMinutes?.let { uiText(R.string.check_since_engine_time, formatEngineTime(it)) },
+).takeIf { it.isNotEmpty() }?.let { UiText.Joined(it, uiText(R.string.list_separator)) }
 
-private fun formatEngineTime(minutes: Int): String =
-    if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
+private fun formatEngineTime(minutes: Int): UiText =
+    if (minutes < 60) uiText(R.string.check_minutes, minutes) else uiText(R.string.check_hours_minutes, minutes / 60, minutes % 60)
 
 private fun readinessFindings(readiness: Readiness): List<Finding> {
     val supported = readiness.supported
@@ -169,21 +161,19 @@ private fun readinessFindings(readiness: Readiness): List<Finding> {
         when {
             incomplete.isEmpty() -> Finding(
                 Severity.Good,
-                "All ${supported.size} self-tests have completed",
-                "The engine computer has run every emissions self-test (readiness monitor) it has since the codes were last cleared.",
+                uiPlural(R.plurals.check_self_tests_complete, supported.size),
+                uiText(R.string.check_self_tests_complete_detail),
             )
             // EVAP needs a cold start with a part-full tank and can take days: alone, it isn't suspicious.
             incomplete.size == 1 && incomplete.single().name.contains("EVAP") -> Finding(
                 Severity.Info,
-                "One self-test hasn't finished: ${incomplete.single().name}",
-                "Common: it only runs under specific conditions and can take several days.",
+                uiText(R.string.check_one_self_test_pending_title, monitorLabel(incomplete.single().name)),
+                uiText(R.string.check_one_self_test_pending_detail),
             )
             else -> Finding(
                 Severity.Caution,
-                "${incomplete.size} of ${supported.size} self-tests haven't finished",
-                "Not finished: ${incomplete.joinToString { it.name }}. They start again when the codes are " +
-                    "cleared or the battery is disconnected, and finish after some ordinary driving. A car whose " +
-                    "codes were cleared to hide a fault looks the same.",
+                uiPlural(R.plurals.check_self_tests_incomplete, incomplete.size, incomplete.size, supported.size),
+                uiText(R.string.check_self_tests_incomplete_detail, list(incomplete.map { monitorLabel(it.name) })),
             )
         },
     )
@@ -191,18 +181,16 @@ private fun readinessFindings(readiness: Readiness): List<Finding> {
 
 private fun moduleFindings(r: UsedCarReadings): List<Finding> {
     val modules = r.modules ?: return listOf(
-        Finding(Severity.Info, "Other modules weren't checked", r.moduleScanProblem ?: "The module scan didn't run."),
+        Finding(
+            Severity.Info,
+            uiText(R.string.check_modules_not_checked_title),
+            r.moduleScanProblem ?: uiText(R.string.check_module_scan_not_run),
+        ),
     )
     // The engine's codes are the OBD ones above.
     val others = modules.filter { it.address != ModuleAddress.ENGINE }
     if (others.isEmpty()) {
-        return listOf(
-            Finding(
-                Severity.Info,
-                "No other module answered",
-                "Modules outside the standard OBD addresses need their address added on the Modules tab.",
-            ),
-        )
+        return listOf(Finding(Severity.Info, uiText(R.string.check_no_other_module_title), uiText(R.string.check_no_other_module_detail)))
     }
     val withCodes = others.filter { !it.faultCodes.isNullOrEmpty() }
     val clean = others.filter { it.faultCodes?.isEmpty() == true }
@@ -214,85 +202,105 @@ private fun moduleFindings(r: UsedCarReadings): List<Finding> {
             add(
                 Finding(
                     if (serious) Severity.Problem else Severity.Caution,
-                    "${moduleName(module)}: ${count(codes.size, "fault code")}",
-                    codes.joinToString("; ") { describeModuleCode(it) },
+                    uiPlural(R.plurals.check_module_codes, codes.size, moduleName(module), codes.size),
+                    codeList(codes.map { describeModuleCode(it) }),
                 ),
             )
         }
         if (clean.isNotEmpty()) {
-            add(Finding(Severity.Good, "${count(clean.size, "other module")} without fault codes", clean.joinToString { moduleName(it) }))
+            add(
+                Finding(
+                    Severity.Good,
+                    uiPlural(R.plurals.check_clean_modules, clean.size),
+                    list(clean.map { moduleName(it) }),
+                ),
+            )
         }
     }
 }
 
-internal fun moduleName(module: ModuleScanResult): String =
-    module.identification?.systemName ?: "Module at ${formatModuleAddress(module.address)}"
+internal fun moduleName(module: ModuleScanResult): UiText =
+    module.identification?.systemName?.let(::rawText) ?: uiText(R.string.check_module_at, formatModuleAddress(module.address))
 
-private fun describeCodes(codes: List<String>): String = codes.joinToString("; ") { describeCode(it) }
+private fun sentences(vararg parts: UiText): UiText = UiText.Joined(parts.toList())
+
+private fun list(items: List<UiText>): UiText = UiText.Joined(items, uiText(R.string.list_separator))
+
+/** Fault codes with their descriptions, which come from the OBD library in English. */
+private fun codeList(items: List<UiText>): UiText = UiText.Joined(items, uiText(R.string.code_list_separator))
+
+private fun describeCodes(codes: List<String>): UiText = codeList(codes.map { rawText(describeCode(it)) })
 
 private fun describeCode(code: String): String {
     val description = DtcDescriptions.describe(code).description ?: return code
     return "$code $description"
 }
 
-private fun describeModuleCode(code: UdsTroubleCode): String {
+private fun describeModuleCode(code: UdsTroubleCode): UiText {
     val labels = dtcStatusLabels(code.status)
-    return describeCode(code.code) + if (labels.isEmpty()) "" else " (${labels.joinToString().lowercase()})"
+    if (labels.isEmpty()) return rawText(describeCode(code.code))
+    return uiText(R.string.check_code_with_status, describeCode(code.code), list(labels.map { uiText(it) }))
 }
 
-private fun count(n: Int, noun: String): String = "$n $noun${if (n == 1) "" else "s"}"
-
 /**
- * The check as plain text, to share with a mechanic or keep. Leaves out the VIN: it identifies the
- * car's owner, and whoever reads the report can see it on the car.
+ * The check as plain text in the user's language, to share with a mechanic or keep. Leaves out the
+ * VIN: it identifies the car's owner, and whoever reads the report can see it on the car.
  */
-fun usedCarReportText(check: UsedCarCheck, appVersion: String): String = buildString {
+fun usedCarReportText(check: UsedCarCheck, appVersion: String, strings: StringSource): String = buildString {
+    fun words(text: UiText) = text.resolve(strings)
+    fun words(@StringRes id: Int, vararg args: Any) = words(uiText(id, *args))
+
     val r = check.readings
-    appendLine("Used-car check, ${check.takenAt.format(REPORT_DATE)}")
+    appendLine(words(R.string.check_report_title, check.takenAt.format(REPORT_DATE)))
     appendLine()
-    appendLine("Result: ${check.verdict.headline}")
+    appendLine(words(R.string.check_report_result, uiText(check.verdict.headline)))
     for (finding in check.findings) {
         appendLine()
-        appendLine("${finding.severity.symbol} ${finding.title}")
-        appendLine("  ${finding.detail}")
+        appendLine("${finding.severity.symbol} ${words(finding.title)}")
+        appendLine("  ${words(finding.detail)}")
     }
 
     appendLine()
-    appendLine("Engine fault codes")
-    appendLine("  Stored: ${codeList(r.codes.stored)}")
-    appendLine("  Pending: ${codeList(r.codes.pending)}")
-    appendLine("  Permanent: ${r.codes.permanent?.let(::codeList) ?: "not reported by this car"}")
+    appendLine(words(R.string.check_report_engine_codes))
+    appendLine("  " + words(R.string.check_report_stored, reportCodes(r.codes.stored)))
+    appendLine("  " + words(R.string.check_report_pending, reportCodes(r.codes.pending)))
+    appendLine(
+        "  " + words(
+            R.string.check_report_permanent,
+            r.codes.permanent?.let(::reportCodes) ?: uiText(R.string.check_report_permanent_unsupported),
+        ),
+    )
 
     r.readiness?.let { readiness ->
         appendLine()
         val supported = readiness.supported
-        appendLine("Self-tests: ${supported.count { it.status == MonitorStatus.Complete }} of ${supported.size} complete")
-        supported.forEach { appendLine("  ${if (it.status == MonitorStatus.Complete) "✓" else "…"} ${it.name}") }
+        appendLine(words(R.string.check_report_self_tests, supported.count { it.status == MonitorStatus.Complete }, supported.size))
+        supported.forEach { appendLine("  ${if (it.status == MonitorStatus.Complete) "✓" else "…"} ${words(monitorLabel(it.name))}") }
     }
     sinceClear(r.readiness?.kmSinceClear, r.readiness?.warmUpsSinceClear, r.minutesSinceClear)?.let {
         appendLine()
-        appendLine("Since the codes were last cleared: $it")
+        appendLine(words(R.string.check_report_since_clear, it))
     }
 
     r.modules?.filter { it.address != ModuleAddress.ENGINE }?.takeIf { it.isNotEmpty() }?.let { modules ->
         appendLine()
-        appendLine("Other modules")
+        appendLine(words(R.string.check_report_other_modules))
         for (module in modules) {
             val codes = module.faultCodes
             val text = when {
-                codes == null -> "fault codes not reported"
-                codes.isEmpty() -> "no fault codes"
-                else -> codes.joinToString("; ") { describeModuleCode(it) }
+                codes == null -> uiText(R.string.check_report_module_codes_unknown)
+                codes.isEmpty() -> uiText(R.string.check_report_module_no_codes)
+                else -> codeList(codes.map { describeModuleCode(it) })
             }
-            appendLine("  ${moduleName(module)} (${formatModuleAddress(module.address)}): $text")
+            appendLine("  " + words(R.string.check_report_module, moduleName(module), formatModuleAddress(module.address), text))
         }
     }
 
     appendLine()
-    appendLine(CHECK_LIMITS)
-    append("Made with Car Scanner $appVersion")
+    appendLine(words(R.string.check_limits))
+    append(words(R.string.check_report_made_with, appVersion))
 }
 
-private fun codeList(codes: List<String>): String = if (codes.isEmpty()) "none" else describeCodes(codes)
+private fun reportCodes(codes: List<String>): UiText = if (codes.isEmpty()) uiText(R.string.check_report_none) else describeCodes(codes)
 
 private val REPORT_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)

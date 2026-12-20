@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codes_read">Lire</string>
+    <string name="codes_clear">Effacer les codes</string>
+    <string name="codes_intro">Lit les codes défaut, les données figées et les autotests (moniteurs de préparation) du calculateur moteur (OBD-II standard). Pour les autres calculateurs (boîte de vitesses, ABS, airbag…), voir l’onglet Calculateurs.</string>
+
+    <string name="codes_section_stored">Mémorisés (confirmés)</string>
+    <string name="codes_section_pending">En attente</string>
+    <string name="codes_section_permanent">Permanents</string>
+    <string name="codes_section_title">%1$s (%2$s)</string>
+    <string name="codes_none">Aucun code</string>
+    <string name="codes_permanent_unsupported">Codes permanents\u00A0: non pris en charge par ce calculateur</string>
+    <string name="codes_readiness_no_answer">Moniteurs de préparation\u00A0: le calculateur n’a pas répondu.</string>
+
+    <string name="codes_clear_confirm_title">Effacer les codes défaut\u00A0?</string>
+    <string name="codes_clear_confirm_text">Moteur à l’arrêt, contact mis. Cela efface aussi les données figées et réinitialise les moniteurs de préparation. Vous devrez rouler avec la voiture avant un contrôle antipollution (contrôle technique). Si le défaut est toujours présent, le code reviendra.</string>
+    <string name="codes_clear_confirm">Effacer</string>
+    <string name="codes_cancel">Annuler</string>
+
+    <string name="codes_freeze_frame_title">Données figées</string>
+    <string name="codes_freeze_frame_unavailable">Non disponibles sur ce calculateur.</string>
+    <string name="codes_freeze_frame_none">Aucune mémorisée. Le calculateur en enregistre quand il confirme un code défaut.</string>
+    <string name="codes_freeze_frame_heading">Conditions du moteur enregistrées à l’apparition de %1$s</string>
+    <string name="codes_freeze_frame_hint">Indique si le défaut est apparu à froid ou à chaud, au ralenti ou en charge, à quelle vitesse…</string>
+    <string name="codes_freeze_frame_no_values">Le calculateur n’a renvoyé aucune valeur pour ce code.</string>
+
+    <string name="codes_readiness_title">Moniteurs de préparation</string>
+    <string name="codes_readiness_intro">Les autotests antipollution du calculateur moteur. Les centres de contrôle technique les lisent via l’OBD.</string>
+    <plurals name="codes_mil_on">
+        <item quantity="one">Voyant moteur allumé (%1$s code mémorisé)</item>
+        <item quantity="many">Voyant moteur allumé (%1$s codes mémorisés)</item>
+        <item quantity="other">Voyant moteur allumé (%1$s codes mémorisés)</item>
+    </plurals>
+    <string name="codes_mil_on_detail">Un voyant moteur allumé fait échouer le contrôle antipollution. Réparez d’abord le défaut.</string>
+    <plurals name="codes_not_ready">
+        <item quantity="one">Pas prêt\u00A0: %1$s moniteur sur %2$s incomplet</item>
+        <item quantity="many">Pas prêt\u00A0: %1$s moniteurs sur %2$s incomplets</item>
+        <item quantity="other">Pas prêt\u00A0: %1$s moniteurs sur %2$s incomplets</item>
+    </plurals>
+    <string name="codes_not_ready_detail">Roulez davantage avant le contrôle technique (voir ci-dessous).</string>
+    <plurals name="codes_ready">
+        <item quantity="one">Prêt\u00A0: %1$s moniteur pris en charge terminé</item>
+        <item quantity="many">Prêt\u00A0: les %1$s moniteurs pris en charge sont terminés</item>
+        <item quantity="other">Prêt\u00A0: les %1$s moniteurs pris en charge sont terminés</item>
+    </plurals>
+    <string name="codes_ready_detail">Voyant moteur éteint.</string>
+    <string name="codes_since_clear">Depuis le dernier effacement des codes\u00A0: %1$s</string>
+    <plurals name="codes_warm_ups">
+        <item quantity="one">%1$s montée en température</item>
+        <item quantity="many">%1$s montées en température</item>
+        <item quantity="other">%1$s montées en température</item>
+    </plurals>
+    <string name="codes_monitor_complete">✓ Terminé</string>
+    <string name="codes_monitor_incomplete">… Incomplet</string>
+    <string name="codes_not_fitted">Absents sur ce moteur\u00A0: %1$s</string>
+    <string name="codes_list_separator">", "</string>
+    <string name="codes_drive_hint">Les moniteurs se réinitialisent quand les codes sont effacés ou la batterie débranchée. Pour les terminer, démarrez à froid et roulez 20 à 30 min en alternant ville, un tronçon stable à 80–100 km/h et un peu de ralenti, puis relisez. L’EVAP demande souvent un démarrage à froid avec un réservoir partiellement rempli et peut prendre plusieurs jours.</string>
+
+    <string name="codes_manufacturer_specific">Code propre au constructeur\u00A0: sa signification dépend de la marque (SEAT/VW).</string>
+    <string name="codes_no_description">Pas de description dans la liste hors ligne.</string>
+</resources>

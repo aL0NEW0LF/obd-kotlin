@@ -1,5 +1,6 @@
 package com.example.carscanner.ui
 
+import com.example.carscanner.R
 import io.github.al0new0lf.obd.DtcStatus
 import io.github.al0new0lf.obd.ModuleAddress
 import java.util.Locale
@@ -27,13 +28,13 @@ fun parseModuleAddress(text: String): ModuleAddress? {
 fun formatModuleAddress(address: ModuleAddress): String =
     String.format(Locale.ROOT, "%03X/%03X", address.request, address.response)
 
-/** Short labels for a module fault code's status, most important first. */
-fun dtcStatusLabels(status: DtcStatus): List<String> = buildList {
+/** Short labels (string resources) for a module fault code's status, most important first. */
+fun dtcStatusLabels(status: DtcStatus): List<Int> = buildList {
     when {
-        status.testFailed -> add("Failing now")
-        status.confirmed -> add("Not failing now")
+        status.testFailed -> add(R.string.dtc_status_failing_now)
+        status.confirmed -> add(R.string.dtc_status_not_failing_now)
     }
-    if (status.confirmed) add("Stored")
-    if (status.pending) add("Pending")
-    if (status.warningIndicator) add("Warning light")
+    if (status.confirmed) add(R.string.dtc_status_stored)
+    if (status.pending) add(R.string.dtc_status_pending)
+    if (status.warningIndicator) add(R.string.dtc_status_warning_light)
 }

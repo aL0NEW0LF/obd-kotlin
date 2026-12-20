@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_data_your_car">Your car</string>
+    <string name="car_data_intro">Beyond the standard OBD values, many cars report more: oil temperature, gear, battery state, distance since the last service… Which ones, and where, depends on the car. The OBDb, an open database built by its contributors, describes them for hundreds of models. Pick your car to download its definitions.</string>
+    <string name="car_data_choose_car">Choose your car</string>
+    <string name="car_data_change">Change</string>
+    <string name="car_data_make_wide_note">Definitions shared by the make\'s models: use them when your model isn\'t listed. Some may not fit your car.</string>
+    <string name="car_data_downloading">Downloading the definitions…</string>
+    <!-- %1$s: date of the download, %2$s: number of requests. -->
+    <plurals name="car_data_downloaded_on">
+        <item quantity="one">Downloaded on %1$s. %2$s request this app can send for this car.</item>
+        <item quantity="other">Downloaded on %1$s. %2$s requests this app can send for this car.</item>
+    </plurals>
+    <plurals name="car_data_downloaded">
+        <item quantity="one">Downloaded. %1$s request this app can send for this car.</item>
+        <item quantity="other">Downloaded. %1$s requests this app can send for this car.</item>
+    </plurals>
+    <string name="car_data_update">Update</string>
+    <string name="car_data_download">Download definitions</string>
+
+    <string name="car_data_model_year">Model year</string>
+    <string name="car_data_year_range">A year from %1$s to %2$s</string>
+    <string name="car_data_year_from_vin">Read from the VIN: check it, some makers code it differently.</string>
+    <string name="car_data_year_missing">Some definitions only apply to some years: without one, they are left out.</string>
+    <string name="car_data_year_note">Some definitions only apply to some years.</string>
+
+    <string name="car_data_read_values">Read values</string>
+    <string name="car_data_no_values">The OBDb has no values this app can read for this car yet.</string>
+    <string name="car_data_no_verified_values">The OBDb has no verified values this app can read for this car yet. Try including unverified ones.</string>
+    <!-- %1$s: an OBDb category, %2$s: how many values it has. -->
+    <string name="car_data_category_chip" translatable="false">%1$s (%2$s)</string>
+    <string name="car_data_include_unverified">Include unverified definitions</string>
+    <string name="car_data_unverified_note">Still being worked out in the OBDb: their values may be wrong.</string>
+    <string name="car_data_progress">Request %1$s of %2$s…</string>
+    <string name="car_data_stop">Stop</string>
+    <!-- Button; car_data_credit refers to it by name. -->
+    <string name="car_data_read">Read</string>
+    <string name="car_data_read_note">Reading only, once. Some values need a module to be put in a diagnostic session, which it leaves afterwards. Use it parked, or let a passenger do it.</string>
+    <string name="car_data_connect_to_read">Connect to the car to read its values.</string>
+    <string name="car_data_unverified">Unverified</string>
+
+    <string name="car_data_close">Close</string>
+    <string name="car_data_search_label">Make or model</string>
+    <string name="car_data_search_example">e.g. Seat Ibiza</string>
+    <string name="car_data_loading_vehicles">Loading the list of cars from GitHub…</string>
+    <string name="car_data_retry">Retry</string>
+    <!-- %1$s: cars shown, %2$s: all cars (picks the form). "any model" is how make-wide entries are labelled. -->
+    <plurals name="car_data_vehicle_count">
+        <item quantity="one">%1$s of %2$s car. Not listed? Try the make alone (\"any model\"), or add your car to the OBDb.</item>
+        <item quantity="other">%1$s of %2$s cars. Not listed? Try the make alone (\"any model\"), or add your car to the OBDb.</item>
+    </plurals>
+    <string name="car_data_make_wide_supporting">Shared definitions for this make</string>
+    <string name="car_data_reload_list">Reload the list</string>
+
+    <!-- %1$s becomes the link "OBDb", %2$s the link "CC BY-SA 4.0"; both stay untranslated. "Read" is car_data_read. -->
+    <string name="car_data_credit">Vehicle signal definitions from the %1$s, by OBDb contributors, licensed under %2$s. They are downloaded from GitHub when you pick a car or update them: GitHub sees your IP address and which car, nothing else. Values are read from the car only when you tap Read.</string>
+</resources>

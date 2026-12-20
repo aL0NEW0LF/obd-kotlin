@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codes_read">قراءة</string>
+    <string name="codes_clear">مسح الرموز</string>
+    <string name="codes_intro">يقرأ رموز الأعطال والبيانات المجمَّدة ومراقبات الجاهزية من وحدة التحكم في المحرك (OBD-II القياسي). لوحدات التحكم الأخرى (علبة التروس، ABS، الوسادة الهوائية…)، راجع تبويب «وحدات التحكم».</string>
+
+    <string name="codes_section_stored">مخزَّنة (مؤكَّدة)</string>
+    <string name="codes_section_pending">معلَّقة</string>
+    <string name="codes_section_permanent">دائمة</string>
+    <string name="codes_section_title">%1$s (%2$s)</string>
+    <string name="codes_none">لا توجد رموز</string>
+    <string name="codes_permanent_unsupported">الرموز الدائمة: غير مدعومة في وحدة التحكم هذه</string>
+    <string name="codes_readiness_no_answer">مراقبات الجاهزية: لم تستجب وحدة التحكم.</string>
+
+    <string name="codes_clear_confirm_title">مسح رموز الأعطال؟</string>
+    <string name="codes_clear_confirm_text">يجب أن يكون المحرك متوقفًا والإشعال في وضع التشغيل. يؤدي هذا أيضًا إلى مسح البيانات المجمَّدة وإعادة ضبط مراقبات الجاهزية. سيتعيّن عليك قيادة السيارة قبل فحص الانبعاثات (الفحص الفني). إذا كان العطل لا يزال موجودًا، فسيعود الرمز.</string>
+    <string name="codes_clear_confirm">مسح</string>
+    <string name="codes_cancel">إلغاء</string>
+
+    <string name="codes_freeze_frame_title">البيانات المجمَّدة</string>
+    <string name="codes_freeze_frame_unavailable">غير متاحة من وحدة التحكم هذه.</string>
+    <string name="codes_freeze_frame_none">لا توجد بيانات مخزَّنة. تحفظها وحدة التحكم عندما تؤكد رمز عطل.</string>
+    <string name="codes_freeze_frame_heading">ظروف المحرك المحفوظة عند تسجيل الرمز %1$s</string>
+    <string name="codes_freeze_frame_hint">تبيّن ما إذا ظهر العطل والمحرك بارد أو ساخن، في وضع الخمول أو تحت الحمل، وعلى أي سرعة…</string>
+    <string name="codes_freeze_frame_no_values">لم تُرجع وحدة التحكم أي قيم لهذا الرمز.</string>
+
+    <string name="codes_readiness_title">مراقبات الجاهزية</string>
+    <string name="codes_readiness_intro">الاختبارات الذاتية للانبعاثات في وحدة التحكم في المحرك. تقرؤها مراكز الفحص عبر OBD.</string>
+    <plurals name="codes_mil_on">
+        <item quantity="zero">ضوء فحص المحرك مضاء (لا رموز مخزَّنة)</item>
+        <item quantity="one">ضوء فحص المحرك مضاء (رمز واحد مخزَّن)</item>
+        <item quantity="two">ضوء فحص المحرك مضاء (رمزان مخزَّنان)</item>
+        <item quantity="few">ضوء فحص المحرك مضاء (%1$s رموز مخزَّنة)</item>
+        <item quantity="many">ضوء فحص المحرك مضاء (%1$s رمزًا مخزَّنًا)</item>
+        <item quantity="other">ضوء فحص المحرك مضاء (%1$s رمز مخزَّن)</item>
+    </plurals>
+    <string name="codes_mil_on_detail">ضوء فحص المحرك المضاء يؤدي إلى الرسوب في فحص الانبعاثات. أصلح العطل أولًا.</string>
+    <plurals name="codes_not_ready">
+        <item quantity="zero">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+        <item quantity="one">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+        <item quantity="two">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+        <item quantity="few">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+        <item quantity="many">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+        <item quantity="other">غير جاهز: %1$s من أصل %2$s من المراقبات لم تكتمل</item>
+    </plurals>
+    <string name="codes_not_ready_detail">قُد السيارة أكثر قبل الفحص الفني (انظر أدناه).</string>
+    <plurals name="codes_ready">
+        <item quantity="zero">جاهز: لا توجد مراقبات مدعومة</item>
+        <item quantity="one">جاهز: المراقبة المدعومة الوحيدة مكتملة</item>
+        <item quantity="two">جاهز: المراقبتان المدعومتان مكتملتان</item>
+        <item quantity="few">جاهز: اكتملت جميع المراقبات المدعومة، وعددها %1$s</item>
+        <item quantity="many">جاهز: اكتملت جميع المراقبات المدعومة، وعددها %1$s</item>
+        <item quantity="other">جاهز: اكتملت جميع المراقبات المدعومة، وعددها %1$s</item>
+    </plurals>
+    <string name="codes_ready_detail">ضوء فحص المحرك مطفأ.</string>
+    <string name="codes_since_clear">منذ آخر مسح للرموز: %1$s</string>
+    <plurals name="codes_warm_ups">
+        <item quantity="zero">لا دورات إحماء</item>
+        <item quantity="one">دورة إحماء واحدة</item>
+        <item quantity="two">دورتا إحماء</item>
+        <item quantity="few">%1$s دورات إحماء</item>
+        <item quantity="many">%1$s دورة إحماء</item>
+        <item quantity="other">%1$s دورة إحماء</item>
+    </plurals>
+    <string name="codes_monitor_complete">✓ مكتملة</string>
+    <string name="codes_monitor_incomplete">… غير مكتملة</string>
+    <string name="codes_not_fitted">غير موجودة في هذا المحرك: %1$s</string>
+    <string name="codes_list_separator">"، "</string>
+    <string name="codes_drive_hint">تُعاد ضبط المراقبات عند مسح الرموز أو فصل البطارية. لإكمالها، ابدأ والمحرك بارد وقُد لمدة 20 إلى 30 دقيقة تجمع بين القيادة في المدينة ومسافة بسرعة ثابتة بين 80 و100 km/h وبعض الخمول، ثم اقرأ مجددًا. غالبًا ما يحتاج EVAP إلى تشغيل والمحرك بارد مع خزان غير ممتلئ، وقد يستغرق ذلك عدة أيام.</string>
+
+    <string name="codes_manufacturer_specific">رمز خاص بالشركة المصنّعة: يعتمد معناه على صانع السيارة (SEAT/VW).</string>
+    <string name="codes_no_description">لا يوجد وصف في القائمة المحفوظة على الجهاز.</string>
+</resources>

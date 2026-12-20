@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Used-car check: verdict, findings (check/UsedCarCheck.kt) and the shared report. -->
+    <string name="check_verdict_problems">Problèmes détectés</string>
+    <string name="check_verdict_closer_look">À examiner de plus près</string>
+    <string name="check_verdict_nothing">Aucun problème signalé</string>
+    <string name="check_limits">Ce contrôle lit ce que l’électronique de la voiture signale. Il ne voit ni l’usure mécanique, ni la rouille, ni les dégâts d’accident, et il ne peut pas vérifier le kilométrage. Faites inspecter la voiture par un mécanicien avant d’acheter.</string>
+    <string name="check_mil_on_title">Le voyant moteur est allumé</string>
+    <string name="check_mil_on_detail">Le calculateur moteur a confirmé un défaut.</string>
+    <string name="check_mil_on_driven">La voiture a roulé %1$s km avec le voyant allumé.</string>
+    <string name="check_mil_recent_title">Le voyant moteur était allumé récemment</string>
+    <string name="check_mil_recent_detail">La voiture a roulé %1$s km avec le voyant allumé. Il s’éteint de lui-même quand un défaut ne se manifeste plus pendant un moment. Demandez au vendeur ce que c’était.</string>
+    <plurals name="check_stored_codes">
+        <item quantity="one">%1$s code défaut mémorisé</item>
+        <item quantity="many">%1$s codes défaut mémorisés</item>
+        <item quantity="other">%1$s codes défaut mémorisés</item>
+    </plurals>
+    <string name="check_permanent_title">Un défaut a été effacé mais n’est pas réparé</string>
+    <string name="check_permanent_detail">Le calculateur moteur garde un code permanent jusqu’à avoir vérifié que le défaut a disparu, et un outil de diagnostic ne peut pas l’effacer : %1$s</string>
+    <plurals name="check_pending_codes">
+        <item quantity="one">%1$s code défaut en attente</item>
+        <item quantity="many">%1$s codes défaut en attente</item>
+        <item quantity="other">%1$s codes défaut en attente</item>
+    </plurals>
+    <string name="check_pending_detail">Vu une fois, pas encore confirmé. Souvent le premier signe d’un défaut qui revient après l’effacement des codes : %1$s</string>
+    <string name="check_readiness_missing_title">Le moteur n’a pas indiqué ses autotests</string>
+    <string name="check_readiness_missing_detail">Les moniteurs de préparation (PID 01) n’ont pas répondu.</string>
+    <string name="check_clear_unknown_title">La voiture n’indique pas quand les codes ont été effacés pour la dernière fois</string>
+    <string name="check_clear_unknown_detail">Elle n’indique ni la distance ni les cycles de chauffe depuis.</string>
+    <string name="check_cleared_recently_title">Les codes ont été effacés récemment</string>
+    <string name="check_cleared_recently_detail">Depuis : %1$s. Effacer les codes, ou débrancher la batterie, éteint aussi le voyant moteur : un défaut peut donc rester caché un moment. Demandez au vendeur pourquoi, ou refaites le contrôle après quelques jours de conduite.</string>
+    <string name="check_not_cleared_recently_title">Les codes n’ont pas été effacés récemment</string>
+    <string name="check_not_cleared_recently_detail">Depuis le dernier effacement : %1$s.</string>
+
+    <!-- What happened since the codes were cleared: "1873 km, 112 warm-ups, 3 h 5 min of engine running". -->
+    <string name="check_since_km">%1$s km</string>
+    <plurals name="check_since_warm_ups">
+        <item quantity="one">%1$s cycle de chauffe</item>
+        <item quantity="many">%1$s cycles de chauffe</item>
+        <item quantity="other">%1$s cycles de chauffe</item>
+    </plurals>
+    <string name="check_since_engine_time">%1$s de fonctionnement moteur</string>
+    <string name="check_minutes">%1$s min</string>
+    <string name="check_hours_minutes">%1$s h %2$s min</string>
+    <plurals name="check_self_tests_complete">
+        <item quantity="one">Autotests terminés : %1$s sur %1$s</item>
+        <item quantity="many">Les %1$s autotests sont terminés</item>
+        <item quantity="other">Les %1$s autotests sont terminés</item>
+    </plurals>
+    <string name="check_self_tests_complete_detail">Le calculateur moteur a exécuté tous ses autotests antipollution (moniteurs de préparation) depuis le dernier effacement des codes.</string>
+    <string name="check_one_self_test_pending_title">Un autotest n’est pas terminé : %1$s</string>
+    <string name="check_one_self_test_pending_detail">Courant : il ne s’exécute que dans des conditions précises et peut prendre plusieurs jours.</string>
+
+    <!-- %1$s: self-tests not finished (also picks the plural), %2$s: self-tests the car has. -->
+    <plurals name="check_self_tests_incomplete">
+        <item quantity="one">%1$s autotest sur %2$s n’est pas terminé</item>
+        <item quantity="many">%1$s autotests sur %2$s ne sont pas terminés</item>
+        <item quantity="other">%1$s autotests sur %2$s ne sont pas terminés</item>
+    </plurals>
+    <string name="check_self_tests_incomplete_detail">Non terminés : %1$s. Ils recommencent quand les codes sont effacés ou la batterie débranchée, et se terminent après un peu de conduite normale. Une voiture dont les codes ont été effacés pour cacher un défaut présente exactement le même état.</string>
+    <string name="check_modules_not_checked_title">Les autres calculateurs n’ont pas été contrôlés</string>
+    <string name="check_module_scan_not_run">La recherche de calculateurs n’a pas eu lieu.</string>
+    <string name="check_no_other_module_title">Aucun autre calculateur n’a répondu</string>
+    <string name="check_no_other_module_detail">Les calculateurs hors des adresses OBD standard doivent avoir leur adresse ajoutée dans l’onglet Calculateurs.</string>
+
+    <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
+    <plurals name="check_module_codes">
+        <item quantity="one">%1$s : %2$s code défaut</item>
+        <item quantity="many">%1$s : %2$s codes défaut</item>
+        <item quantity="other">%1$s : %2$s codes défaut</item>
+    </plurals>
+    <plurals name="check_clean_modules">
+        <item quantity="one">%1$s autre calculateur sans code défaut</item>
+        <item quantity="many">%1$s autres calculateurs sans code défaut</item>
+        <item quantity="other">%1$s autres calculateurs sans code défaut</item>
+    </plurals>
+    <string name="check_module_at">Calculateur à l’adresse %1$s</string>
+
+    <!-- A module fault code with its status labels: "C0035 ABS sensor (Not failing now, Stored)". -->
+
+    <!-- The report shared with a mechanic (usedCarReportText). -->
+    <string name="check_report_title">Contrôle véhicule d’occasion, %1$s</string>
+    <string name="check_report_result">Résultat : %1$s</string>
+    <string name="check_report_engine_codes">Codes défaut moteur</string>
+    <string name="check_report_stored">Mémorisés : %1$s</string>
+    <string name="check_report_pending">En attente : %1$s</string>
+    <string name="check_report_permanent">Permanents : %1$s</string>
+    <string name="check_report_permanent_unsupported">non indiqués par cette voiture</string>
+    <string name="check_report_none">aucun</string>
+    <string name="check_report_self_tests">Autotests : %1$s sur %2$s terminés</string>
+    <string name="check_report_since_clear">Depuis le dernier effacement des codes : %1$s</string>
+    <string name="check_report_other_modules">Autres calculateurs</string>
+
+    <!-- %1$s: module name, %2$s: its address pair, %3$s: its fault codes. -->
+    <string name="check_report_module">%1$s (%2$s) : %3$s</string>
+    <string name="check_report_module_codes_unknown">codes défaut non indiqués</string>
+    <string name="check_report_module_no_codes">aucun code défaut</string>
+    <string name="check_report_made_with">Réalisé avec Car Scanner %1$s</string>
+</resources>

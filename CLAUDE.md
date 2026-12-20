@@ -126,6 +126,15 @@ separator).
   keep their math in pure files (`GaugeSpec.kt`, `ChartMath.kt`) that have unit tests.
 - Demo adapters on the Connect screen use `SimulatedElm327(DemoScenario...)`, so the whole app works
   without a car.
+- **Translations**: English (`values`), French (`values-fr`), Arabic (`values-ar`, right to left).
+  Every user-visible string is a resource, in one `strings_<area>.xml` per screen. Placeholders are
+  always `%1$s` and arguments are passed as they are, so numbers keep 0-9 digits and `.` decimals.
+  Text made outside Compose (`CarScanner`'s messages, used-car findings) is a `UiText` (resource id
+  and arguments), put into words when shown; unit tests resolve it from the XML files (`XmlStrings`),
+  and `TranslationsTest` checks keys, placeholders and plural forms across languages. The library
+  speaks English: monitor names, connection steps and demo scenarios are matched to resources in
+  `LibraryText.kt`; DTC descriptions and OBDb names stay English. The session log, the adapter
+  report (for the maintainer) and the trip CSV stay English in every language.
 - **Releases**: signed APKs on GitHub Releases, built by `.github/workflows/app-release.yml` from a
   tag `app-vX.Y.Z` matching `APP_VERSION` in `gradle.properties` (`versionCode` is derived from it).
   The signing key only comes from secrets / Gradle properties; never commit a keystore.

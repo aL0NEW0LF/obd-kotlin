@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_data_your_car">Votre voiture</string>
+    <string name="car_data_intro">Au-delà des valeurs OBD standard, beaucoup de voitures en donnent davantage\u00A0: température d’huile, rapport engagé, état de la batterie, distance depuis la dernière révision… Lesquelles, et où les trouver, dépend de la voiture. L’OBDb, une base de données ouverte construite par ses contributeurs, les décrit pour des centaines de modèles. Choisissez votre voiture pour télécharger ses définitions.</string>
+    <string name="car_data_choose_car">Choisir votre voiture</string>
+    <string name="car_data_change">Changer</string>
+    <string name="car_data_make_wide_note">Définitions communes aux modèles de la marque\u00A0: utilisez-les si votre modèle n’est pas dans la liste. Certaines peuvent ne pas convenir à votre voiture.</string>
+    <string name="car_data_downloading">Téléchargement des définitions…</string>
+    <plurals name="car_data_downloaded_on">
+        <item quantity="one">Téléchargées le %1$s. %2$s requête que l’application peut envoyer à cette voiture.</item>
+        <item quantity="many">Téléchargées le %1$s. %2$s requêtes que l’application peut envoyer à cette voiture.</item>
+        <item quantity="other">Téléchargées le %1$s. %2$s requêtes que l’application peut envoyer à cette voiture.</item>
+    </plurals>
+    <plurals name="car_data_downloaded">
+        <item quantity="one">Téléchargées. %1$s requête que l’application peut envoyer à cette voiture.</item>
+        <item quantity="many">Téléchargées. %1$s requêtes que l’application peut envoyer à cette voiture.</item>
+        <item quantity="other">Téléchargées. %1$s requêtes que l’application peut envoyer à cette voiture.</item>
+    </plurals>
+    <string name="car_data_update">Mettre à jour</string>
+    <string name="car_data_download">Télécharger les définitions</string>
+
+    <string name="car_data_model_year">Année modèle</string>
+    <string name="car_data_year_range">Une année entre %1$s et %2$s</string>
+    <string name="car_data_year_from_vin">Lue dans le VIN\u00A0: vérifiez-la, certains constructeurs la codent différemment.</string>
+    <string name="car_data_year_missing">Certaines définitions ne s’appliquent qu’à certaines années\u00A0: sans année, elles sont ignorées.</string>
+    <string name="car_data_year_note">Certaines définitions ne s’appliquent qu’à certaines années.</string>
+
+    <string name="car_data_read_values">Lire des valeurs</string>
+    <string name="car_data_no_values">L’OBDb n’a pas encore de valeurs que cette application peut lire pour cette voiture.</string>
+    <string name="car_data_no_verified_values">L’OBDb n’a pas encore de valeurs vérifiées que cette application peut lire pour cette voiture. Essayez d’inclure les valeurs non vérifiées.</string>
+    <string name="car_data_include_unverified">Inclure les définitions non vérifiées</string>
+    <string name="car_data_unverified_note">Encore en cours de mise au point dans l’OBDb\u00A0: leurs valeurs peuvent être fausses.</string>
+    <string name="car_data_progress">Requête %1$s sur %2$s…</string>
+    <string name="car_data_stop">Arrêter</string>
+    <string name="car_data_read">Lire</string>
+    <string name="car_data_read_note">Lecture seule, une fois. Certaines valeurs exigent de mettre un calculateur en session de diagnostic, qu’il quitte ensuite. À utiliser à l’arrêt, ou laissez faire un passager.</string>
+    <string name="car_data_connect_to_read">Connectez-vous à la voiture pour lire ses valeurs.</string>
+    <string name="car_data_unverified">Non vérifié</string>
+
+    <string name="car_data_close">Fermer</string>
+    <string name="car_data_search_label">Marque ou modèle</string>
+    <string name="car_data_search_example">ex. Seat Ibiza</string>
+    <string name="car_data_loading_vehicles">Chargement de la liste des voitures depuis GitHub…</string>
+    <string name="car_data_retry">Réessayer</string>
+    <plurals name="car_data_vehicle_count">
+        <item quantity="one">%1$s sur %2$s voiture. Votre voiture n’y est pas\u00A0? Essayez la marque seule («\u00A0tous modèles\u00A0»), ou ajoutez votre voiture à l’OBDb.</item>
+        <item quantity="many">%1$s sur %2$s voitures. Votre voiture n’y est pas\u00A0? Essayez la marque seule («\u00A0tous modèles\u00A0»), ou ajoutez votre voiture à l’OBDb.</item>
+        <item quantity="other">%1$s sur %2$s voitures. Votre voiture n’y est pas\u00A0? Essayez la marque seule («\u00A0tous modèles\u00A0»), ou ajoutez votre voiture à l’OBDb.</item>
+    </plurals>
+    <string name="car_data_make_wide_supporting">Définitions communes à cette marque</string>
+    <string name="car_data_reload_list">Recharger la liste</string>
+
+    <string name="car_data_credit">Définitions des signaux des véhicules issues de l’%1$s, par les contributeurs de l’OBDb, sous licence %2$s. Elles sont téléchargées depuis GitHub quand vous choisissez une voiture ou les mettez à jour\u00A0: GitHub voit votre adresse IP et la voiture choisie, rien d’autre. Les valeurs ne sont lues dans la voiture que lorsque vous appuyez sur «\u00A0Lire\u00A0».</string>
+</resources>

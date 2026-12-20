@@ -1,5 +1,6 @@
 package com.example.carscanner.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.carscanner.R
 import com.example.carscanner.ui.screens.CarDataScreen
 import com.example.carscanner.ui.screens.CheckScreen
 import com.example.carscanner.ui.screens.ConnectScreen
@@ -39,16 +42,16 @@ import com.example.carscanner.ui.screens.DtcScreen
 import com.example.carscanner.ui.screens.ModulesScreen
 import com.example.carscanner.ui.screens.TripsScreen
 
-private enum class AppTab(val title: String, val needsConnection: Boolean) {
-    Connect("Connect", false),
-    Live("Live", true),
-    Codes("Codes", true),
-    Modules("Modules", true),
-    Check("Check", true),
+private enum class AppTab(@param:StringRes val title: Int, val needsConnection: Boolean) {
+    Connect(R.string.app_tab_connect, false),
+    Live(R.string.app_tab_live, true),
+    Codes(R.string.app_tab_codes, true),
+    Modules(R.string.app_tab_modules, true),
+    Check(R.string.app_tab_check, true),
     // Picking the car and downloading its definitions works without an adapter.
-    CarData("Car data", false),
-    Trips("Trips", false),
-    Console("Console", true),
+    CarData(R.string.app_tab_car_data, false),
+    Trips(R.string.app_tab_trips, false),
+    Console(R.string.app_tab_console, true),
 }
 
 @Composable
@@ -81,7 +84,7 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(title = { Text("Car Scanner") })
+                TopAppBar(title = { Text(stringResource(R.string.app_title)) })
                 // Scrollable: eight tabs don't fit a phone's width with readable labels.
                 PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                     AppTab.entries.forEach { item ->
@@ -89,7 +92,7 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                             selected = tab == item,
                             onClick = { tab = item },
                             enabled = inSession || !item.needsConnection,
-                            text = { Text(item.title) },
+                            text = { Text(stringResource(item.title)) },
                         )
                     }
                 }
@@ -201,10 +204,10 @@ private fun ReconnectingBanner(state: ConnectionState.Reconnecting, onStop: () -
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Reconnecting to ${state.deviceName}", style = MaterialTheme.typography.titleSmall)
-                Text(state.step, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.app_reconnecting_to, state.deviceName), style = MaterialTheme.typography.titleSmall)
+                Text(state.step.asString(), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onStop) { Text("Stop") }
+            TextButton(onClick = onStop) { Text(stringResource(R.string.app_stop)) }
         }
     }
 }

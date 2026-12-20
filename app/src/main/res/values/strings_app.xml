@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Car Scanner</string>
+
+    <string name="app_tab_connect">Connect</string>
+    <string name="app_tab_live">Live</string>
+    <string name="app_tab_codes">Codes</string>
+    <string name="app_tab_modules">Modules</string>
+    <string name="app_tab_check">Check</string>
+    <string name="app_tab_car_data">Car data</string>
+    <string name="app_tab_trips">Trips</string>
+    <string name="app_tab_console">Console</string>
+
+    <string name="app_reconnecting_to">Reconnecting to %1$s</string>
+    <string name="app_stop">Stop</string>
+</resources>

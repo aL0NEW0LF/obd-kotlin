@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -26,11 +27,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import com.example.carscanner.R
 import com.example.carscanner.ui.ModulesState
+import com.example.carscanner.ui.asString
 import com.example.carscanner.ui.dtcStatusLabels
 import com.example.carscanner.ui.formatModuleAddress
 import com.example.carscanner.ui.parseModuleAddress
@@ -59,10 +66,10 @@ fun ModulesScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Checking address ${modules.checked.coerceAtLeast(1)} of ${modules.total}…",
+                            stringResource(R.string.modules_checking, modules.checked.coerceAtLeast(1), modules.total),
                             modifier = Modifier.weight(1f),
                         )
-                        OutlinedButton(onClick = onStop) { Text("Stop") }
+                        OutlinedButton(onClick = onStop) { Text(stringResource(R.string.modules_stop)) }
                     }
                     LinearProgressIndicator(
                         progress = { if (modules.total == 0) 0f else modules.checked.toFloat() / modules.total },
@@ -70,22 +77,31 @@ fun ModulesScreen(
                     )
                 }
             } else {
-                Button(onClick = onScan, enabled = connected) { Text("Scan for modules") }
+                Button(onClick = onScan, enabled = connected) { Text(stringResource(R.string.modules_scan)) }
             }
         }
         item {
-            val demo = if (modules.demoAddresses.isNotEmpty()) " For the demo car, its ${modules.demoAddresses.size} modules are included." else ""
+            val intro = stringResource(R.string.modules_intro)
+            val demoCount = modules.demoAddresses.size
             Muted(
-                "Looks for modules at the standard OBD addresses (7E0 to 7E7) and the ones you add below, then " +
-                    "reads what each one says about itself and its fault codes. Reading only: nothing is changed " +
-                    "or cleared.$demo",
+                if (demoCount == 0) {
+                    intro
+                } else {
+                    // Two whole sentences in a row, not pieces of one.
+                    intro + " " + pluralStringResource(R.plurals.modules_intro_demo, demoCount, demoCount)
+                },
             )
         }
-        modules.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium) } }
+        modules.message?.let { message -> item { Text(message.asString(), style = MaterialTheme.typography.bodyMedium) } }
 
         modules.results?.let { results ->
             if (results.isNotEmpty()) {
-                item { Text("${results.size} module${if (results.size == 1) "" else "s"} found", style = MaterialTheme.typography.titleMedium) }
+                item {
+                    Text(
+                        pluralStringResource(R.plurals.modules_found, results.size, results.size),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
             items(results, key = { formatModuleAddress(it.address) }) { ModuleCard(it) }
         }
@@ -102,29 +118,29 @@ private fun ModuleCard(module: ModuleScanResult) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val systemName = identification?.systemName
                 Text(
-                    identification?.systemName ?: "Unnamed module",
-                    style = MaterialTheme.typography.titleMedium,
+                    systemName ?: stringResource(R.string.modules_unnamed),
+                    // The car's own name for the module, in Latin script.
+                    style = if (systemName != null) MaterialTheme.typography.titleMedium.ltr() else MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                Text(formatModuleAddress(module.address), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                Text(formatModuleAddress(module.address), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium.ltr())
             }
             if (identification == null) {
-                Muted("Didn't say what it is.")
+                Muted(stringResource(R.string.modules_no_identification))
             } else {
-                identification.partNumber?.let { Detail("Part number", it) }
-                identification.softwareVersion?.let { Detail("Software", it) }
-                identification.hardwareNumber?.let { Detail("Hardware", it) }
-                identification.serialNumber?.let { Detail("Serial number", it) }
+                identification.partNumber?.let { Detail(stringResource(R.string.modules_part_number), it) }
+                identification.softwareVersion?.let { Detail(stringResource(R.string.modules_software), it) }
+                identification.hardwareNumber?.let { Detail(stringResource(R.string.modules_hardware), it) }
+                identification.serialNumber?.let { Detail(stringResource(R.string.modules_serial_number), it) }
             }
             HorizontalDivider()
             when {
-                codes == null -> Muted(
-                    "Doesn't report fault codes this way. For the engine's OBD-II codes, see the Codes tab.",
-                )
-                codes.isEmpty() -> Text("No fault codes", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                codes == null -> Muted(stringResource(R.string.modules_no_uds_codes))
+                codes.isEmpty() -> Text(stringResource(R.string.modules_no_fault_codes), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> {
-                    Text("Fault codes (${codes.size})", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.modules_fault_codes_title, codes.size), style = MaterialTheme.typography.titleSmall)
                     codes.forEach { ModuleCodeRow(it) }
                 }
             }
@@ -139,13 +155,13 @@ private fun ModuleCodeRow(code: UdsTroubleCode) {
         Text(code.code, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
         Text(
             info.description ?: if (info.manufacturerSpecific) {
-                "Manufacturer-specific code: its meaning depends on the car maker."
+                stringResource(R.string.modules_manufacturer_specific)
             } else {
-                "No description in the offline list."
+                stringResource(R.string.modules_no_description)
             },
             style = MaterialTheme.typography.bodyLarge,
         )
-        val labels = dtcStatusLabels(code.status)
+        val labels = dtcStatusLabels(code.status).map { stringResource(it) }
         Muted((listOf(info.system) + labels).joinToString(" · "))
     }
 }
@@ -171,16 +187,17 @@ private fun AddressesCard(
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("More addresses", style = MaterialTheme.typography.titleMedium)
-            Muted(
-                "Other modules use addresses chosen by the car maker. Add a pair (request / reply, e.g. 760/768) " +
-                    "only if you know it belongs to this car, from its documentation or OBDb: the scan sends " +
-                    "requests to it.",
-            )
+            Text(stringResource(R.string.modules_more_addresses), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.modules_more_addresses_help))
             addresses.forEach { address ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatModuleAddress(address), fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onRemove(address) }) { Text("Remove") }
+                    Text(
+                        formatModuleAddress(address),
+                        fontFamily = FontFamily.Monospace,
+                        style = LocalTextStyle.current.ltr(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onRemove(address) }) { Text(stringResource(R.string.modules_remove)) }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,12 +207,13 @@ private fun AddressesCard(
                         text = it
                         invalid = false
                     },
-                    label = { Text("Address pair") },
-                    placeholder = { Text("760/768") },
+                    label = { Text(stringResource(R.string.modules_address_pair)) },
+                    placeholder = { Text(stringResource(R.string.modules_address_placeholder), style = LocalTextStyle.current.ltr()) },
+                    textStyle = LocalTextStyle.current.ltr(),
                     singleLine = true,
                     isError = invalid,
                     supportingText = if (invalid) {
-                        { Text("Two different 3-digit hex IDs up to 7FF, request first and not 7DF (that one reaches every ECU), e.g. 760/768") }
+                        { Text(stringResource(R.string.modules_address_invalid)) }
                     } else {
                         null
                     },
@@ -203,7 +221,7 @@ private fun AddressesCard(
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { submit() }, enabled = text.isNotBlank()) { Text("Add") }
+                Button(onClick = { submit() }, enabled = text.isNotBlank()) { Text(stringResource(R.string.modules_add)) }
             }
         }
     }
@@ -213,7 +231,7 @@ private fun AddressesCard(
 private fun Detail(label: String, value: String) {
     Row {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1.5f))
+        Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium.ltr(), modifier = Modifier.weight(1.5f))
     }
 }
 
@@ -221,3 +239,6 @@ private fun Detail(label: String, value: String) {
 private fun Muted(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+// Addresses, part numbers and the car's own names read left to right, also in Arabic.
+private fun TextStyle.ltr(): TextStyle = copy(textDirection = TextDirection.Ltr)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_hint">أرسل أوامر ELM327 / OBD الخام. تعرض الردود ترويسة CAN (7E8 = وحدة التحكم في المحرك). تُرفض الأوامر التي قد تُفسد الجلسة (ATZ، ATSP، ATH0، ATCAF0…)؛ أعد الاتصال بدلًا من ذلك.</string>
+    <string name="console_input_hint">مثال: 010C</string>
+    <string name="console_send">إرسال</string>
+</resources>

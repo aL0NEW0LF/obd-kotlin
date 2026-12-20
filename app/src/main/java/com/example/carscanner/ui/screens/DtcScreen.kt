@@ -23,8 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.example.carscanner.R
 import io.github.al0new0lf.obd.DtcDescriptions
 import io.github.al0new0lf.obd.DtcInfo
 import io.github.al0new0lf.obd.FreezeFrame
@@ -33,7 +36,9 @@ import io.github.al0new0lf.obd.Readiness
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextAlign
 import com.example.carscanner.ui.DtcState
+import com.example.carscanner.ui.asString
 import com.example.carscanner.ui.liveReading
+import com.example.carscanner.ui.monitorLabel
 
 @Composable
 fun DtcScreen(
@@ -51,31 +56,30 @@ fun DtcScreen(
     ) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onRead, enabled = !dtc.loading) { Text("Read") }
-                OutlinedButton(onClick = { confirmClear = true }, enabled = !dtc.loading) { Text("Clear codes") }
+                Button(onClick = onRead, enabled = !dtc.loading) { Text(stringResource(R.string.codes_read)) }
+                OutlinedButton(onClick = { confirmClear = true }, enabled = !dtc.loading) { Text(stringResource(R.string.codes_clear)) }
                 if (dtc.loading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
             }
         }
         item {
             Text(
-                "Reads fault codes, the freeze frame and the readiness monitors of the engine ECU (standard " +
-                    "OBD-II). For other modules (gearbox, ABS, airbag…), see the Modules tab.",
+                stringResource(R.string.codes_intro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        dtc.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium) } }
+        dtc.message?.let { message -> item { Text(message.asString(), style = MaterialTheme.typography.bodyMedium) } }
 
         dtc.report?.let { report ->
-            item { CodeSection("Stored (confirmed)", report.stored) }
-            item { CodeSection("Pending", report.pending) }
+            item { CodeSection(stringResource(R.string.codes_section_stored), report.stored) }
+            item { CodeSection(stringResource(R.string.codes_section_pending), report.pending) }
             item {
                 val permanent = report.permanent
                 if (permanent != null) {
-                    CodeSection("Permanent", permanent)
+                    CodeSection(stringResource(R.string.codes_section_permanent), permanent)
                 } else {
                     Text(
-                        "Permanent codes: not supported by this ECU",
+                        stringResource(R.string.codes_permanent_unsupported),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -84,7 +88,7 @@ fun DtcScreen(
             item { FreezeFrameCard(dtc.freezeFrame) }
             item {
                 dtc.readiness?.let { ReadinessCard(it) } ?: Text(
-                    "Readiness monitors: the ECU didn't answer.",
+                    stringResource(R.string.codes_readiness_no_answer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -95,21 +99,17 @@ fun DtcScreen(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear fault codes?") },
+            title = { Text(stringResource(R.string.codes_clear_confirm_title)) },
             text = {
-                Text(
-                    "Engine OFF, ignition ON. This also erases freeze-frame data and resets the readiness " +
-                        "monitors. You'll have to drive the car before an emissions test (contrôle technique). " +
-                        "If the fault is still there, the code will come back.",
-                )
+                Text(stringResource(R.string.codes_clear_confirm_text))
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
                     onClear()
-                }) { Text("Clear") }
+                }) { Text(stringResource(R.string.codes_clear_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.codes_cancel)) } },
         )
     }
 }
@@ -118,9 +118,9 @@ fun DtcScreen(
 private fun CodeSection(title: String, codes: List<String>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("$title (${codes.size})", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.codes_section_title, title, codes.size), style = MaterialTheme.typography.titleMedium)
             if (codes.isEmpty()) {
-                Text("No codes", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.codes_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 codes.forEach { code -> CodeRow(DtcDescriptions.describe(code)) }
             }
@@ -132,23 +132,21 @@ private fun CodeSection(title: String, codes: List<String>) {
 private fun FreezeFrameCard(freezeFrame: FreezeFrame?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Freeze frame", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.codes_freeze_frame_title), style = MaterialTheme.typography.titleMedium)
             // A local copy: properties from another module (the OBD library) can't be smart-cast.
             val dtc = freezeFrame?.dtc
             when {
-                freezeFrame == null -> Muted("Not available from this ECU.")
-                dtc == null -> Muted(
-                    "None stored. The ECU saves one when it confirms a fault code.",
-                )
+                freezeFrame == null -> Muted(stringResource(R.string.codes_freeze_frame_unavailable))
+                dtc == null -> Muted(stringResource(R.string.codes_freeze_frame_none))
                 else -> {
                     Text(
-                        "Engine conditions saved when $dtc was set",
+                        stringResource(R.string.codes_freeze_frame_heading, dtc),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     DtcDescriptions.describe(dtc).description?.let { Muted("$dtc: $it") }
-                    Muted("Shows whether the fault appeared cold or hot, at idle or under load, at what speed…")
+                    Muted(stringResource(R.string.codes_freeze_frame_hint))
                     if (freezeFrame.values.isEmpty()) {
-                        Muted("The ECU didn't return any values for it.")
+                        Muted(stringResource(R.string.codes_freeze_frame_no_values))
                     }
                     freezeFrame.values.forEach { value ->
                         val reading = liveReading(value)
@@ -180,26 +178,26 @@ private fun ReadinessCard(readiness: Readiness) {
     val verdict = when {
         readiness.milOn -> Verdict(
             "✕",
-            "Check-engine light ON (${readiness.storedCodeCount} stored code${if (readiness.storedCodeCount == 1) "" else "s"})",
-            "A lit check-engine light fails an emissions inspection. Fix the fault first.",
+            pluralStringResource(R.plurals.codes_mil_on, readiness.storedCodeCount, readiness.storedCodeCount),
+            stringResource(R.string.codes_mil_on_detail),
         )
         incomplete.isNotEmpty() -> Verdict(
             "!",
-            "Not ready: ${incomplete.size} of ${supported.size} monitors incomplete",
-            "Drive more before the contrôle technique (see below).",
+            pluralStringResource(R.plurals.codes_not_ready, supported.size, incomplete.size, supported.size),
+            stringResource(R.string.codes_not_ready_detail),
         )
         else -> Verdict(
             "✓",
-            "Ready: all ${supported.size} supported monitors complete",
-            "Check-engine light off.",
+            pluralStringResource(R.plurals.codes_ready, supported.size, supported.size),
+            stringResource(R.string.codes_ready_detail),
         )
     }
     val failing = readiness.milOn
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Readiness monitors", style = MaterialTheme.typography.titleMedium)
-            Muted("The engine ECU's emissions self-tests. Inspection stations read them over OBD.")
+            Text(stringResource(R.string.codes_readiness_title), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.codes_readiness_intro))
 
             // Verdict: symbol + words, colour only reinforces it.
             Card(
@@ -220,16 +218,18 @@ private fun ReadinessCard(readiness: Readiness) {
 
             val sinceClear = listOfNotNull(
                 readiness.kmSinceClear?.let { "$it km" },
-                readiness.warmUpsSinceClear?.let { "$it warm-ups" },
+                readiness.warmUpsSinceClear?.let { pluralStringResource(R.plurals.codes_warm_ups, it, it) },
             )
-            if (sinceClear.isNotEmpty()) Muted("Since codes were last cleared: ${sinceClear.joinToString(" · ")}")
+            if (sinceClear.isNotEmpty()) {
+                Muted(stringResource(R.string.codes_since_clear, sinceClear.joinToString(" · ")))
+            }
 
             supported.forEach { monitor ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(monitor.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(monitorLabel(monitor.name).asString(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     val done = monitor.status == MonitorStatus.Complete
                     Text(
-                        if (done) "✓ Complete" else "… Incomplete",
+                        stringResource(if (done) R.string.codes_monitor_complete else R.string.codes_monitor_incomplete),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     )
@@ -237,14 +237,12 @@ private fun ReadinessCard(readiness: Readiness) {
             }
             val notFitted = readiness.monitors.filter { it.status == MonitorStatus.NotSupported }
             if (notFitted.isNotEmpty()) {
-                Muted("Not fitted on this engine: ${notFitted.joinToString { it.name }}")
+                val names = notFitted.map { monitorLabel(it.name).asString() }
+                Muted(stringResource(R.string.codes_not_fitted, names.joinToString(stringResource(R.string.codes_list_separator))))
             }
             if (incomplete.isNotEmpty()) {
                 Text(
-                    "Monitors reset when codes are cleared or the battery is disconnected. To complete them, " +
-                        "start from cold and drive 20–30 min mixing town driving, a steady 80–100 km/h stretch and " +
-                        "some idling, then read again. EVAP often needs a cold start with a part-full tank and " +
-                        "can take several days.",
+                    stringResource(R.string.codes_drive_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -265,8 +263,8 @@ private fun CodeRow(info: DtcInfo) {
         Text(info.code, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
         Text(
             text = info.description ?: when {
-                info.manufacturerSpecific -> "Manufacturer-specific code: its meaning depends on the car maker (SEAT/VW)."
-                else -> "No description in the offline list."
+                info.manufacturerSpecific -> stringResource(R.string.codes_manufacturer_specific)
+                else -> stringResource(R.string.codes_no_description)
             },
             style = MaterialTheme.typography.bodyLarge,
         )

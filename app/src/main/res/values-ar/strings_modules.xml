@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="modules_checking">جارٍ فحص العنوان %1$s من %2$s…</string>
+    <string name="modules_stop">إيقاف</string>
+    <string name="modules_scan">البحث عن وحدات التحكم</string>
+    <string name="modules_intro">يبحث عن وحدات التحكم في عناوين OBD القياسية (من 7E0 إلى 7E7) وفي العناوين التي تضيفها أدناه، ثم يقرأ ما تُبلغ به كل وحدة عن نفسها وعن رموز أعطالها. قراءة فقط: لا يُغيَّر أي شيء ولا يُمسح.</string>
+    <plurals name="modules_intro_demo">
+        <item quantity="zero">لا تُضاف للسيارة التجريبية أي وحدات تحكم.</item>
+        <item quantity="one">تُضاف أيضًا وحدة التحكم الخاصة بالسيارة التجريبية.</item>
+        <item quantity="two">تُضاف أيضًا وحدتا التحكم الخاصتان بالسيارة التجريبية.</item>
+        <item quantity="few">تُضاف أيضًا وحدات التحكم الخاصة بالسيارة التجريبية، وعددها %1$s.</item>
+        <item quantity="many">تُضاف أيضًا وحدات التحكم الخاصة بالسيارة التجريبية، وعددها %1$s.</item>
+        <item quantity="other">تُضاف أيضًا وحدات التحكم الخاصة بالسيارة التجريبية، وعددها %1$s.</item>
+    </plurals>
+    <plurals name="modules_found">
+        <item quantity="zero">لم يُعثر على أي وحدة تحكم</item>
+        <item quantity="one">تم العثور على وحدة تحكم واحدة</item>
+        <item quantity="two">تم العثور على وحدتَي تحكم</item>
+        <item quantity="few">تم العثور على %1$s وحدات تحكم</item>
+        <item quantity="many">تم العثور على %1$s وحدة تحكم</item>
+        <item quantity="other">تم العثور على %1$s وحدة تحكم</item>
+    </plurals>
+
+    <string name="modules_unnamed">وحدة تحكم بلا اسم</string>
+    <string name="modules_no_identification">لم تُعرِّف بنفسها.</string>
+    <string name="modules_part_number">رقم القطعة</string>
+    <string name="modules_software">البرنامج</string>
+    <string name="modules_hardware">العتاد</string>
+    <string name="modules_serial_number">الرقم التسلسلي</string>
+    <string name="modules_no_uds_codes">لا تُبلغ عن رموز الأعطال بهذه الطريقة. لرموز OBD-II الخاصة بالمحرك، راجع تبويب «رموز الأعطال».</string>
+    <string name="modules_no_fault_codes">لا توجد رموز أعطال</string>
+    <string name="modules_fault_codes_title">رموز الأعطال (%1$s)</string>
+    <string name="modules_manufacturer_specific">رمز خاص بالشركة المصنّعة: يعتمد معناه على صانع السيارة.</string>
+    <string name="modules_no_description">لا يوجد وصف في القائمة المحفوظة على الجهاز.</string>
+
+    <string name="modules_more_addresses">عناوين إضافية</string>
+    <string name="modules_more_addresses_help">تستخدم وحدات التحكم الأخرى عناوين يختارها صانع السيارة. لا تُضف زوجًا (طلب / رد، مثل 760/768) إلا إذا كنت تعلم أنه يخص هذه السيارة، من وثائقها أو من OBDb: فالبحث يرسل إليه طلبات.</string>
+    <string name="modules_remove">إزالة</string>
+    <string name="modules_address_pair">زوج العناوين</string>
+    <string name="modules_address_invalid">معرّفان سداسيّان عشريّان مختلفان من 3 خانات حتى 7FF، الطلب أولًا، وليس 7DF (فهو يصل إلى جميع وحدات التحكم)، مثل 760/768</string>
+    <string name="modules_add">إضافة</string>
+</resources>

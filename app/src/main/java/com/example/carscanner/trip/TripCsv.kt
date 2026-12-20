@@ -22,7 +22,7 @@ object TripCsv {
     private val TIMESTAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
 
     fun columnsFor(pids: List<LivePid>): List<TripColumn> =
-        pids.map { TripColumn(it.pid, header(it.label, it.unit)) }
+        pids.map { TripColumn(it.pid, header(it.name, it.unit)) }
 
     fun header(label: String, unit: String): String {
         val asciiUnit = unit.trim()

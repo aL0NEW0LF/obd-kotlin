@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_intro">الرحلات المسجَّلة ملفات CSV: صف لكل تحديث، وعمود لكل قيمة. افتحها في Excel أو Google Sheets أو Python.</string>
+    <string name="trips_empty">لا توجد رحلات بعد. اتصل بالمحوّل، وافتح تبويب «مباشر»، ثم اضغط «تسجيل الرحلة».</string>
+
+    <string name="trips_delete_title">حذف هذه الرحلة؟</string>
+    <string name="trips_delete_message">ستُحذف رحلة %1$s نهائيًا من الهاتف.</string>
+    <string name="trips_delete">حذف</string>
+    <string name="trips_cancel">إلغاء</string>
+
+    <plurals name="trips_rows">
+        <item quantity="zero">لا صفوف</item>
+        <item quantity="one">صف واحد</item>
+        <item quantity="two">صفّان</item>
+        <item quantity="few">%1$s صفوف</item>
+        <item quantity="many">%1$s صفًا</item>
+        <item quantity="other">%1$s صف</item>
+    </plurals>
+    <string name="trips_recording_details">جارٍ التسجيل… · %1$s</string>
+
+    <string name="trips_share">مشاركة</string>
+    <string name="trips_save_as">حفظ باسم…</string>
+    <string name="trips_share_subject">رحلة Car Scanner %1$s</string>
+    <string name="trips_share_chooser">مشاركة الرحلة</string>
+</resources>

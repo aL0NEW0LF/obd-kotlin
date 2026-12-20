@@ -1,5 +1,9 @@
 package com.example.carscanner.check
 
+import com.example.carscanner.R
+import com.example.carscanner.ui.English
+import com.example.carscanner.ui.XmlStrings
+import com.example.carscanner.ui.inEnglish
 import io.github.al0new0lf.obd.DtcStatus
 import io.github.al0new0lf.obd.ModuleAddress
 import io.github.al0new0lf.obd.ModuleIdentification
@@ -41,8 +45,10 @@ class UsedCarCheckTest {
 
     private fun check(readings: UsedCarReadings) = UsedCarCheck(readings, LocalDateTime.of(2026, 12, 20, 15, 46))
 
+    /** The finding whose English title starts with [title]. */
     private fun UsedCarCheck.finding(title: String): Finding =
-        findings.firstOrNull { it.title.startsWith(title) } ?: throw AssertionError("No \"$title\" in ${findings.map { it.title }}")
+        findings.firstOrNull { it.title.inEnglish().startsWith(title) }
+            ?: throw AssertionError("No \"$title\" in ${findings.map { it.title.inEnglish() }}")
 
     @Test
     fun aCleanCarReportsNothingWrong() {
@@ -52,7 +58,7 @@ class UsedCarCheckTest {
         assertTrue(result.findings.all { it.severity == Severity.Good })
         assertEquals(Severity.Good, result.finding("All 7 self-tests have completed").severity)
         assertEquals(Severity.Good, result.finding("The codes weren't cleared recently").severity)
-        assertEquals("GEARBOX", result.finding("1 other module without fault codes").detail)
+        assertEquals("GEARBOX", result.finding("1 other module without fault codes").detail.inEnglish())
     }
 
     @Test
@@ -61,9 +67,9 @@ class UsedCarCheckTest {
         val result = check(UsedCarReadings(codes, readiness(milOn = true, stored = 2, incomplete = 0x04), kmWithMilOn = 37))
 
         assertEquals(Verdict.ProblemsFound, result.verdict)
-        assertEquals("Check-engine light is on", result.findings.first().title)
-        assertTrue(result.findings.first().detail.contains("37 km"))
-        assertTrue(result.finding("2 stored fault codes").detail.startsWith("P0301 Cylinder 1 misfire detected; P0171"))
+        assertEquals("Check-engine light is on", result.findings.first().title.inEnglish())
+        assertTrue(result.findings.first().detail.inEnglish().contains("37 km"))
+        assertTrue(result.finding("2 stored fault codes").detail.inEnglish().startsWith("P0301 Cylinder 1 misfire detected; P0171"))
         assertEquals(Severity.Caution, result.finding("1 pending fault code").severity)
         // EVAP alone is common: worth mentioning, not worrying about.
         assertEquals(Severity.Info, result.finding("One self-test hasn't finished").severity)
@@ -78,7 +84,7 @@ class UsedCarCheckTest {
         assertEquals(Verdict.WorthACloserLook, result.verdict)
         val cleared = result.finding("The codes were cleared recently")
         assertEquals(Severity.Caution, cleared.severity)
-        assertTrue(cleared.detail, cleared.detail.startsWith("Since then: 0 km, 0 warm-ups."))
+        assertTrue(cleared.detail.inEnglish(), cleared.detail.inEnglish().startsWith("Since then: 0 km, 0 warm-ups."))
         assertEquals(Severity.Caution, result.finding("7 of 7 self-tests haven't finished").severity)
     }
 
@@ -86,7 +92,7 @@ class UsedCarCheckTest {
     fun anyCounterUnderItsThresholdMeansRecentlyCleared() {
         fun cleared(km: Int?, warmUps: Int?, minutes: Int? = null) = check(
             UsedCarReadings(noCodes, readiness(km = km, warmUps = warmUps), minutesSinceClear = minutes),
-        ).findings.any { it.title == "The codes were cleared recently" }
+        ).findings.any { it.title.inEnglish() == "The codes were cleared recently" }
 
         assertTrue(cleared(km = RECENT_CLEAR_KM - 1, warmUps = 100))
         assertTrue(cleared(km = 5000, warmUps = RECENT_CLEAR_WARM_UPS - 1))
@@ -106,7 +112,7 @@ class UsedCarCheckTest {
         val result = check(UsedCarReadings(codes, readiness()))
 
         assertEquals(Verdict.ProblemsFound, result.verdict)
-        assertTrue(result.finding("A fault was cleared but isn't fixed").detail.endsWith("P0301 Cylinder 1 misfire detected"))
+        assertTrue(result.finding("A fault was cleared but isn't fixed").detail.inEnglish().endsWith("P0301 Cylinder 1 misfire detected"))
     }
 
     @Test
@@ -114,7 +120,7 @@ class UsedCarCheckTest {
         val result = check(UsedCarReadings(noCodes, readiness(), kmWithMilOn = 12))
         val finding = result.finding("The check-engine light was on recently")
         assertEquals(Severity.Caution, finding.severity)
-        assertTrue(finding.detail.contains("12 km"))
+        assertTrue(finding.detail.inEnglish().contains("12 km"))
     }
 
     @Test
@@ -129,17 +135,17 @@ class UsedCarCheckTest {
 
         assertEquals(Severity.Caution, result.finding("ABS ESP: 1 fault code").severity)
         assertEquals(Severity.Problem, result.finding("AIRBAG: 1 fault code").severity)
-        assertTrue(result.finding("ABS ESP").detail.contains("C0035"))
-        assertFalse(result.findings.any { it.title.startsWith("ENGINE") })
-        assertEquals("GEARBOX", result.finding("1 other module without fault codes").detail)
+        assertTrue(result.finding("ABS ESP").detail.inEnglish().contains("C0035"))
+        assertFalse(result.findings.any { it.title.inEnglish().startsWith("ENGINE") })
+        assertEquals("GEARBOX", result.finding("1 other module without fault codes").detail.inEnglish())
     }
 
     @Test
     fun aModuleScanThatCouldNotRunIsExplained() {
-        val result = check(UsedCarReadings(noCodes, readiness(), modules = null, moduleScanProblem = "Not on CAN."))
+        val result = check(UsedCarReadings(noCodes, readiness(), modules = null, moduleScanProblem = com.example.carscanner.ui.rawText("Not on CAN.")))
         val finding = result.finding("Other modules weren't checked")
         assertEquals(Severity.Info, finding.severity)
-        assertEquals("Not on CAN.", finding.detail)
+        assertEquals("Not on CAN.", finding.detail.inEnglish())
     }
 
     @Test
@@ -150,7 +156,7 @@ class UsedCarCheckTest {
             readiness(continuousIncomplete = true, incomplete = 0x65, warmUps = 0, km = 0),
             modules = listOf(module(0x760, "ABS ESP", "C0035" to 0x28), gearbox),
         )
-        val text = usedCarReportText(check(readings), appVersion = "0.1.0")
+        val text = usedCarReportText(check(readings), appVersion = "0.1.0", English)
 
         assertTrue(text.startsWith("Used-car check, 2026-12-20 15:46\n\nResult: Worth a closer look\n"))
         assertTrue(text.contains("! The codes were cleared recently\n"))
@@ -158,8 +164,28 @@ class UsedCarCheckTest {
         assertTrue(text.contains("  Permanent: not reported by this car\n"))
         assertTrue(text.contains("Self-tests: 0 of 7 complete\n"))
         assertTrue(text.contains("Since the codes were last cleared: 0 km, 0 warm-ups\n"))
-        assertTrue(text.contains("  ABS ESP (760/768): C0035 (not failing now, stored)\n"))
+        assertTrue(text.contains("  ABS ESP (760/768): C0035 (Not failing now, Stored)\n"))
         assertTrue(text.contains("  GEARBOX (7E1/7E9): no fault codes\n"))
-        assertTrue(text.endsWith("$CHECK_LIMITS\nMade with Car Scanner 0.1.0"))
+        assertTrue(text.endsWith("${English.string(R.string.check_limits)}\nMade with Car Scanner 0.1.0"))
+    }
+
+    /** Every finding and the report put into words in each language, without a missing argument. */
+    @Test
+    fun theReportReadsInEveryLanguage() {
+        val codes = TroubleCodes(stored = listOf("P0301"), pending = listOf("P0420"), permanent = listOf("P0171"))
+        val readings = UsedCarReadings(
+            codes,
+            readiness(milOn = true, continuousIncomplete = true, incomplete = 0x65, warmUps = 3, km = 12),
+            kmWithMilOn = 37,
+            minutesSinceClear = 75,
+            modules = listOf(module(0x760, "ABS ESP", "C0035" to 0x28), module(0x770, "AIRBAG", "B0001" to 0x89), gearbox),
+        )
+        val french = usedCarReportText(check(readings), "0.1.0", XmlStrings("fr"))
+        assertTrue(french, french.startsWith("Contrôle véhicule d’occasion, 2026-12-20 15:46\n\nRésultat\u00A0: Problèmes détectés\n"))
+        assertTrue(french, french.contains("12 km, 3 cycles de chauffe, 1 h 15 min de fonctionnement moteur"))
+        val arabic = usedCarReportText(check(readings), "0.1.0", XmlStrings("ar"))
+        assertTrue(arabic, arabic.contains("النتيجة: وُجدت مشكلات"))
+        assertTrue(arabic, arabic.contains("12 كم، 3 دورات تسخين"))
+        for (text in listOf(french, arabic)) assertFalse(text, text.contains("%"))
     }
 }

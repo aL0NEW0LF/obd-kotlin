@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live dashboard -->
+    <string name="live_no_supported_pids">The ECU didn\'t report any of the dashboard PIDs as supported.</string>
+    <string name="live_no_values_selected">No values selected. Tap “Choose values” to pick what to show.</string>
+    <plurals name="live_header">
+        <item quantity="one">%1$s of %2$s value · tap a tile for its chart, hold to move it</item>
+        <item quantity="other">%1$s of %2$s values · tap a tile for its chart, hold to move it</item>
+    </plurals>
+    <!-- %3$s: seconds between refreshes, e.g. 1.2 -->
+    <plurals name="live_header_with_refresh">
+        <item quantity="one">%1$s of %2$s value · updates every %3$s s · tap a tile for its chart, hold to move it</item>
+        <item quantity="other">%1$s of %2$s values · updates every %3$s s · tap a tile for its chart, hold to move it</item>
+    </plurals>
+    <string name="live_choose_values">Choose values</string>
+    <string name="live_choose_values_hint">The adapter reads values one after another, so fewer values refresh faster.</string>
+    <string name="live_choose_values_hint_recording">The adapter reads values one after another, so fewer values refresh faster. The trip being recorded keeps its columns until you stop it.</string>
+    <string name="live_round_gauges">Round gauges for RPM and speed</string>
+    <string name="live_done">Done</string>
+    <string name="live_show_all">Show all</string>
+    <string name="live_record_trip">Record trip</string>
+    <!-- %1$s: elapsed time, e.g. 12:05; %2$s: number of rows written -->
+    <plurals name="live_recording_status">
+        <item quantity="one">Recording · %1$s · %2$s row</item>
+        <item quantity="other">Recording · %1$s · %2$s rows</item>
+    </plurals>
+    <string name="live_stop">Stop</string>
+    <!-- %1$s: label of a round gauge; %2$s: its value; %3$s: its unit -->
+    <string name="live_gauge_description">%1$s: %2$s %3$s. Tap for its chart.</string>
+
+    <!-- Live chart -->
+    <string name="live_duration_seconds">%1$s s</string>
+    <string name="live_duration_minutes">%1$s min</string>
+    <!-- %1$s: value label; %2$s: unit -->
+    <string name="live_chart_title_with_unit">%1$s (%2$s)</string>
+    <string name="live_chart_close">Close</string>
+    <string name="live_stat_now">Now</string>
+    <string name="live_stat_min">Min</string>
+    <string name="live_stat_avg">Avg</string>
+    <string name="live_stat_max">Max</string>
+    <string name="live_chart_description_empty">%1$s chart, no data yet</string>
+    <!-- %1$s: value label; %2$s: seconds shown; %3$s: latest value with its unit; %4$s, %5$s: lowest and highest value -->
+    <plurals name="live_chart_description">
+        <item quantity="one">%1$s chart over the last %2$s second: now %3$s, min %4$s, max %5$s</item>
+        <item quantity="other">%1$s chart over the last %2$s seconds: now %3$s, min %4$s, max %5$s</item>
+    </plurals>
+    <string name="live_chart_collecting">Collecting data…</string>
+    <!-- Time axis and touch tooltip: the latest sample -->
+    <string name="live_chart_now">now</string>
+    <!-- Time axis labels, drawn left to right in every language -->
+    <string name="live_chart_axis_seconds_ago">−%1$s s</string>
+    <string name="live_chart_axis_minutes_ago">−%1$s min</string>
+    <!-- %1$s: seconds with one decimal, e.g. 3.5 -->
+    <string name="live_chart_seconds_ago">%1$s s ago</string>
+</resources>

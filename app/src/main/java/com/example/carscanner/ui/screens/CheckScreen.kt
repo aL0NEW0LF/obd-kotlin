@@ -22,17 +22,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import com.example.carscanner.check.CHECK_LIMITS
+import com.example.carscanner.R
 import com.example.carscanner.check.Finding
 import com.example.carscanner.check.Severity
 import com.example.carscanner.check.UsedCarCheck
 import com.example.carscanner.check.Verdict
 import com.example.carscanner.ui.CheckState
+import com.example.carscanner.ui.asString
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.format.FormatStyle
 
 @Composable
 fun CheckScreen(
@@ -54,30 +58,32 @@ fun CheckScreen(
             if (check.running) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(check.step ?: "Checking…", modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = onStop) { Text("Stop") }
+                        Text(check.step?.asString() ?: stringResource(R.string.check_screen_checking), modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onStop) { Text(stringResource(R.string.check_screen_stop)) }
                     }
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onRun, enabled = connected) {
-                        Text(if (check.result == null) "Check this car" else "Check again")
+                        Text(
+                            stringResource(
+                                if (check.result == null) R.string.check_screen_run else R.string.check_screen_run_again,
+                            ),
+                        )
                     }
                     if (check.result != null) {
-                        OutlinedButton(onClick = { report()?.let { shareReport(context, it) } }) { Text("Share report") }
+                        OutlinedButton(onClick = { report()?.let { shareReport(context, it) } }) {
+                            Text(stringResource(R.string.check_screen_share_report))
+                        }
                     }
                 }
             }
         }
         item {
-            Muted(
-                "For buying a used car: reads the engine's fault codes and self-tests, looks for signs that the " +
-                    "codes were cleared recently, and checks the other modules (ABS, airbag…). Reading only: " +
-                    "nothing is changed or cleared. Run it with the engine running or the ignition on.",
-            )
+            Muted(stringResource(R.string.check_screen_intro))
         }
-        check.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium) } }
+        check.message?.let { message -> item { Text(message.asString(), style = MaterialTheme.typography.bodyMedium) } }
 
         check.result?.let { result ->
             item { VerdictCard(result) }
@@ -86,17 +92,18 @@ fun CheckScreen(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("VIN reported by the engine", style = MaterialTheme.typography.titleSmall)
-                            Text(vin, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
-                            Muted(
-                                "Compare it with the registration papers and the plate on the car. It is left out " +
-                                    "of the shared report.",
+                            Text(stringResource(R.string.check_screen_vin_title), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                vin,
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
                             )
+                            Muted(stringResource(R.string.check_screen_vin_note))
                         }
                     }
                 }
             }
-            item { Muted(CHECK_LIMITS) }
+            item { Muted(stringResource(R.string.check_limits)) }
         }
     }
 }
@@ -112,9 +119,10 @@ private fun VerdictCard(check: UsedCarCheck) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(check.verdict.headline, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(check.verdict.headline), style = MaterialTheme.typography.titleLarge)
+            val locale = LocalConfiguration.current.locales[0]
             Text(
-                "Checked at ${check.takenAt.format(TIME)}",
+                stringResource(R.string.check_screen_checked_at, check.takenAt.format(TIME.withLocale(locale))),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -133,8 +141,8 @@ private fun FindingRow(finding: Finding) {
             modifier = Modifier.width(28.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(finding.title, style = MaterialTheme.typography.titleMedium)
-            Text(finding.detail, style = MaterialTheme.typography.bodyMedium)
+            Text(finding.title.asString(), style = MaterialTheme.typography.titleMedium)
+            Text(finding.detail.asString(), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -155,9 +163,10 @@ private fun Muted(text: String) {
 private fun shareReport(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "Used-car check")
+        .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.check_screen_share_subject))
         .putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, "Share report"))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.check_screen_share_report)))
 }
 
-private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+// In the user's language (12 or 24 hours, its own words); java.time keeps 0-9 digits.
+private val TIME: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)

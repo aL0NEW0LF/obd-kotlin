@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_screen_checking">Contrôle en cours…</string>
+    <string name="check_screen_stop">Arrêter</string>
+    <string name="check_screen_run">Contrôler cette voiture</string>
+    <string name="check_screen_run_again">Contrôler à nouveau</string>
+    <string name="check_screen_share_report">Partager le rapport</string>
+    <string name="check_screen_share_subject">Contrôle véhicule d’occasion</string>
+    <string name="check_screen_intro">Pour l’achat d’une voiture d’occasion\u00A0: lit les codes défaut et les autotests du moteur, cherche des signes d’un effacement récent des codes et vérifie les autres calculateurs (ABS, airbag…). Lecture seule\u00A0: rien n’est modifié ni effacé. Lancez-le avec le moteur tournant ou le contact mis.</string>
+    <string name="check_screen_vin_title">VIN indiqué par le moteur</string>
+    <string name="check_screen_vin_note">Comparez-le avec les papiers d’immatriculation et la plaque de la voiture. Il n’apparaît pas dans le rapport partagé.</string>
+    <string name="check_screen_checked_at">Contrôlé à %1$s</string>
+</resources>

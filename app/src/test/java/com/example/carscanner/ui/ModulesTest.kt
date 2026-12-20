@@ -1,5 +1,6 @@
 package com.example.carscanner.ui
 
+import com.example.carscanner.R
 import io.github.al0new0lf.obd.DtcStatus
 import io.github.al0new0lf.obd.ModuleAddress
 import org.junit.Assert.assertEquals
@@ -34,10 +35,10 @@ class ModulesTest {
 
     @Test
     fun labelsTheStatusOfAModuleCode() {
-        assertEquals(listOf("Failing now", "Stored", "Warning light"), dtcStatusLabels(DtcStatus(0x89)))
-        assertEquals(listOf("Not failing now", "Stored"), dtcStatusLabels(DtcStatus(0x28)))
-        assertEquals(listOf("Pending"), dtcStatusLabels(DtcStatus(0x24)))
-        assertEquals(listOf("Failing now", "Pending"), dtcStatusLabels(DtcStatus(0x05)))
-        assertEquals(emptyList<String>(), dtcStatusLabels(DtcStatus(0x00)))
+        assertEquals(listOf(R.string.dtc_status_failing_now, R.string.dtc_status_stored, R.string.dtc_status_warning_light), dtcStatusLabels(DtcStatus(0x89)))
+        assertEquals(listOf(R.string.dtc_status_not_failing_now, R.string.dtc_status_stored), dtcStatusLabels(DtcStatus(0x28)))
+        assertEquals(listOf(R.string.dtc_status_pending), dtcStatusLabels(DtcStatus(0x24)))
+        assertEquals(listOf(R.string.dtc_status_failing_now, R.string.dtc_status_pending), dtcStatusLabels(DtcStatus(0x05)))
+        assertEquals(emptyList<Int>(), dtcStatusLabels(DtcStatus(0x00)))
     }
 }

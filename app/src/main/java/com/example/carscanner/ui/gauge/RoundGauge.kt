@@ -25,12 +25,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.carscanner.R
 import com.example.carscanner.ui.LiveReading
 import kotlin.math.cos
 import kotlin.math.min
@@ -71,11 +73,12 @@ fun RoundGaugeCard(
         value == null -> "—"
         else -> reading.value
     }
+    val description = stringResource(R.string.live_gauge_description, label, shownValue, spec.unit)
 
     Card(
         onClick = onClick,
         modifier = modifier.clearAndSetSemantics {
-            contentDescription = "$label: $shownValue ${spec.unit}. Tap for its chart."
+            contentDescription = description
         },
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {

@@ -41,6 +41,9 @@ later.
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
 
+The app is in English, French and Arabic. It follows the phone's language; Android's per-app language
+setting can choose another. Fault code descriptions and the OBDb's value names are in English for now.
+
 Requirements: Android 16 (API 36) or later and an ELM327-compatible adapter, Bluetooth or Wi-Fi (or
 a demo adapter).
 
