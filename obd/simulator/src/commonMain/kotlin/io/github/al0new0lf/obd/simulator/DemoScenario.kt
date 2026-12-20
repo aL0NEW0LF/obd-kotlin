@@ -1,5 +1,7 @@
 package io.github.al0new0lf.obd.simulator
 
+import io.github.al0new0lf.obd.ModuleAddress
+
 /** Built-in simulated adapters, so an app can be developed and demoed without a car. */
 public enum class DemoScenario(public val displayName: String, public val description: String) {
     IBIZA_RUNNING(
@@ -15,4 +17,12 @@ public enum class DemoScenario(public val displayName: String, public val descri
         displayName = "Demo · ignition off",
         description = "The adapter answers but the car doesn't (tests the error path)",
     ),
+    ;
+
+    /**
+     * The request / reply address pairs of the simulated car's modules (engine, gearbox, ABS, airbag,
+     * body, instrument cluster), to pass to `ObdClient.scanModules`. Outside 7E0-7E7 they are made up
+     * for the demo, not taken from a real car.
+     */
+    public val moduleAddresses: List<ModuleAddress> get() = SimulatedModule.DEMO_CAR_ADDRESSES
 }

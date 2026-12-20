@@ -5,6 +5,7 @@ public final class io/github/al0new0lf/obd/simulator/DemoScenario : java/lang/En
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getDisplayName ()Ljava/lang/String;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getModuleAddresses ()Ljava/util/List;
 	public static fun valueOf (Ljava/lang/String;)Lio/github/al0new0lf/obd/simulator/DemoScenario;
 	public static fun values ()[Lio/github/al0new0lf/obd/simulator/DemoScenario;
 }

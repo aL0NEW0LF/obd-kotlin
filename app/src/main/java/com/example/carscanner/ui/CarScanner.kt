@@ -39,6 +39,8 @@ import io.github.al0new0lf.obd.AdapterInfo
 import io.github.al0new0lf.obd.ConnectionLostException
 import io.github.al0new0lf.obd.EcuNotRespondingException
 import io.github.al0new0lf.obd.FreezeFrame
+import io.github.al0new0lf.obd.ModuleAddress
+import io.github.al0new0lf.obd.ModuleScanResult
 import io.github.al0new0lf.obd.ObdClient
 import io.github.al0new0lf.obd.ObdException
 import io.github.al0new0lf.obd.ObdOptions
@@ -47,6 +49,7 @@ import io.github.al0new0lf.obd.PidValue
 import io.github.al0new0lf.obd.Readiness
 import io.github.al0new0lf.obd.RecordingTransport
 import io.github.al0new0lf.obd.TroubleCodes
+import io.github.al0new0lf.obd.scanModules
 import io.github.al0new0lf.obd.android.BleConnector
 import io.github.al0new0lf.obd.android.BleScanner
 import io.github.al0new0lf.obd.android.BluetoothConnector
@@ -131,6 +134,24 @@ data class DtcState(
     val message: String? = null,
 )
 
+data class ModulesState(
+    val scanning: Boolean = false,
+    /** Addresses checked so far in the running scan, and how many there are. */
+    val checked: Int = 0,
+    val total: Int = 0,
+    /** The modules that answered the last scan of this connection; null before one completes. */
+    val results: List<ModuleScanResult>? = null,
+    val message: String? = null,
+    /** Address pairs the user added (persisted). */
+    val userAddresses: List<ModuleAddress> = emptyList(),
+    /** The simulated car's modules, when connected to a demo adapter. */
+    val demoAddresses: List<ModuleAddress> = emptyList(),
+) {
+    /** What a scan tries: the standard OBD addresses, then the demo car's and the user's. */
+    val candidates: List<ModuleAddress>
+        get() = (ModuleAddress.OBD_ECUS + demoAddresses + userAddresses).distinct()
+}
+
 data class ConsoleLine(val text: String, val kind: Kind) {
     enum class Kind { Sent, Reply, Error }
 }
@@ -157,6 +178,7 @@ data class UiState(
     /** Last [HISTORY_WINDOW_MS] of numeric readings per PID, oldest first. */
     val history: Map<Int, List<Sample>> = emptyMap(),
     val dtc: DtcState = DtcState(),
+    val modules: ModulesState = ModulesState(),
     val console: List<ConsoleLine> = emptyList(),
     val consoleBusy: Boolean = false,
     /** Non-null while a trip is being recorded. */
@@ -218,6 +240,10 @@ class CarScanner(private val app: Application) {
     }
     private var connectJob: Job? = null
     private var pollJob: Job? = null
+    private var moduleScanJob: Job? = null
+
+    /** Set by [connectDemo]: the simulated car's module addresses, for the module scan. */
+    private var demoModules: List<ModuleAddress> = emptyList()
 
     /** Polling runs while the Live tab is visible OR a trip is being recorded. */
     private var dashboardVisible = false
@@ -229,6 +255,7 @@ class CarScanner(private val app: Application) {
     private var recordedPids: Set<Int> = emptySet()
     private val prefs = DashboardPrefs(app)
     private val wifiPrefs = WifiAdapterPrefs(app)
+    private val modulePrefs = ModulePrefs(app)
 
     private val _state = MutableStateFlow(
         UiState(
@@ -237,6 +264,7 @@ class CarScanner(private val app: Application) {
             roundGauges = prefs.roundGauges,
             wifiHost = wifiPrefs.host,
             wifiPort = wifiPrefs.port,
+            modules = ModulesState(userAddresses = modulePrefs.addresses),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -361,11 +389,17 @@ class CarScanner(private val app: Application) {
 
     /** Connects to the built-in ELM327 simulator: no car, adapter or Bluetooth needed. */
     fun connectDemo(scenario: DemoScenario) {
-        connect(scenario.displayName, link = "Demo") { SimulatedElm327(scenario) }
+        connect(scenario.displayName, link = "Demo", modules = scenario.moduleAddresses) { SimulatedElm327(scenario) }
     }
 
-    private fun connect(name: String, link: String, open: suspend () -> ObdTransport) {
+    private fun connect(
+        name: String,
+        link: String,
+        modules: List<ModuleAddress> = emptyList(),
+        open: suspend () -> ObdTransport,
+    ) {
         if (connectJob?.isActive == true || this.link != null) return
+        demoModules = modules
 
         val attempt = ConnectionAttempt(adapter = name, link = link, date = LocalDate.now())
         this.attempt = attempt
@@ -389,6 +423,13 @@ class CarScanner(private val app: Application) {
                         history = emptyMap(),
                         roundMs = null,
                         dtc = DtcState(),
+                        modules = it.modules.copy(
+                            checked = 0,
+                            total = 0,
+                            results = null,
+                            message = null,
+                            demoAddresses = demoModules,
+                        ),
                         console = emptyList(),
                     )
                 }
@@ -420,6 +461,7 @@ class CarScanner(private val app: Application) {
     fun disconnect() {
         connectJob?.cancel()
         reconnectJob?.cancel()
+        moduleScanJob?.cancel()
         finishRecording()
         cancelPolling()
         session = null
@@ -781,6 +823,74 @@ class CarScanner(private val app: Application) {
             }
             _state.update { it.copy(dtc = result) }
         }
+    }
+
+    // ---- Modules ----
+
+    /** Looks for the car's modules at [ModulesState.candidates] and reads each one. Reading only. */
+    fun scanModules() {
+        val session = session ?: return
+        if (moduleScanJob?.isActive == true) return
+        val candidates = _state.value.modules.candidates
+        moduleScanJob = scope.launch {
+            updateModules {
+                copy(scanning = true, checked = 0, total = candidates.size, results = null, message = null)
+            }
+            try {
+                val found = session.scanModules(candidates) { checked, total ->
+                    updateModules { copy(checked = checked, total = total) }
+                }
+                updateModules {
+                    copy(
+                        results = found,
+                        message = if (found.isEmpty()) {
+                            "No module answered. Check that the ignition is ON. Modules outside the standard " +
+                                "addresses need their address pair added below."
+                        } else {
+                            null
+                        },
+                    )
+                }
+            } catch (e: CancellationException) {
+                updateModules { copy(message = "Scan stopped.") }
+                throw e
+            } catch (_: ConnectionLostException) {
+                onConnectionLost(session)
+                updateModules { copy(message = "Connection lost.") }
+            } catch (_: IllegalStateException) {
+                // ObdClient.module needs 11-bit CAN.
+                updateModules {
+                    copy(message = "The module scan needs a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.")
+                }
+            } catch (e: ObdException) {
+                updateModules {
+                    copy(message = "The adapter refused a command needed to address a single module (${e.message}). Some clone adapters can't do this.")
+                }
+            } finally {
+                updateModules { copy(scanning = false) }
+            }
+        }
+    }
+
+    fun stopModuleScan() {
+        moduleScanJob?.cancel()
+    }
+
+    fun addModuleAddress(address: ModuleAddress) {
+        val addresses = _state.value.modules.userAddresses
+        if (address in addresses) return
+        modulePrefs.addresses = addresses + address
+        updateModules { copy(userAddresses = addresses + address) }
+    }
+
+    fun removeModuleAddress(address: ModuleAddress) {
+        val addresses = _state.value.modules.userAddresses - address
+        modulePrefs.addresses = addresses
+        updateModules { copy(userAddresses = addresses) }
+    }
+
+    private fun updateModules(change: ModulesState.() -> ModulesState) {
+        _state.update { it.copy(modules = it.modules.change()) }
     }
 
     // ---- Console ----

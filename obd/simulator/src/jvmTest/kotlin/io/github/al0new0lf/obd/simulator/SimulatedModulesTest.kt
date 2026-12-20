@@ -217,9 +217,7 @@ class SimulatedModulesTest {
 
     @Test
     fun scanWithTheCarsAddressesFindsEveryModule() = runBlocking {
-        val addresses = SimulatedModule.demoCar(SimulatedEcu(0)).map { ModuleAddress(it.requestId, it.responseId) }
-
-        val found = connected().scanModules(ModuleAddress.OBD_ECUS + addresses)
+        val found = connected().scanModules(ModuleAddress.OBD_ECUS + DemoScenario.IBIZA_RUNNING.moduleAddresses)
 
         assertEquals(
             listOf("ENGINE", "GEARBOX", "ABS ESP", "AIRBAG", "BODY", "CLUSTER"),
