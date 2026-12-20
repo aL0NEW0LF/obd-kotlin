@@ -17,6 +17,7 @@ dependencies {
     dokka(project(":obd-core"))
     dokka(project(":obd-android"))
     dokka(project(":obd-simulator"))
+    dokka(project(":obd-signalsets"))
 }
 
 dokka {
