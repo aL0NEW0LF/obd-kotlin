@@ -64,6 +64,25 @@ You don't need a car or an adapter: the Connect screen has demo adapters backed 
 - **Safety**: anything that changes the car's state (clearing codes, mode 08, UDS writes, routines,
   resets, security access) must stay behind the library's write guard and must ask the user in the
   app.
+- **Text in the app** goes in `app/src/main/res/values*/strings_<area>.xml`, in English, French and
+  Arabic (see [Translations](#translations)).
+
+## Translations
+
+The app is translated into French (`values-fr`) and Arabic (`values-ar`, Modern Standard Arabic, right
+to left). Corrections from native speakers, and especially from mechanics, are welcome: open a pull
+request that changes the `values-fr` or `values-ar` files.
+
+- Every text exists in all three languages with the same name; `TranslationsTest` checks this, and
+  that the placeholders match.
+- Placeholders are always `%1$s`, `%2$s`…, never `%d`: numbers are passed as text, so they keep the
+  digits 0-9 and the `.` decimal separator of the gauges in every language.
+- Counts use `<plurals>`: English needs `one` and `other`, French `one`, `many` and `other`, Arabic
+  all six forms (`zero`, `one`, `two`, `few`, `many`, `other`).
+- Keep technical terms as they are: OBD, PID, VIN, CAN, ELM327, Bluetooth, Wi-Fi, units.
+
+To add a language, copy the `values-fr` folder to `values-<code>`, translate it, and add the code to
+`TranslationsTest`. Android lists it in the per-app language setting by itself.
 
 ## Commit messages
 
