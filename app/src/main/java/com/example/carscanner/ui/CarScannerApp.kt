@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.carscanner.ui.screens.CarDataScreen
 import com.example.carscanner.ui.screens.ConnectScreen
 import com.example.carscanner.ui.screens.ConsoleScreen
 import com.example.carscanner.ui.screens.DashboardScreen
@@ -42,6 +43,8 @@ private enum class AppTab(val title: String, val needsConnection: Boolean) {
     Live("Live", true),
     Codes("Codes", true),
     Modules("Modules", true),
+    // Picking the car and downloading its definitions works without an adapter.
+    CarData("Car data", false),
     Trips("Trips", false),
     Console("Console", true),
 }
@@ -77,7 +80,7 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
         topBar = {
             Column {
                 TopAppBar(title = { Text("Car Scanner") })
-                // Scrollable: six tabs don't fit a phone's width with readable labels.
+                // Scrollable: seven tabs don't fit a phone's width with readable labels.
                 PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                     AppTab.entries.forEach { item ->
                         Tab(
@@ -141,6 +144,19 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onStop = scanner::stopModuleScan,
                 onAddAddress = scanner::addModuleAddress,
                 onRemoveAddress = scanner::removeModuleAddress,
+                modifier = contentModifier,
+            )
+            AppTab.CarData -> CarDataScreen(
+                carData = state.carData,
+                connected = state.connection is ConnectionState.Connected,
+                onLoadVehicles = scanner::loadVehicles,
+                onChooseVehicle = scanner::chooseVehicle,
+                onUpdate = scanner::updateSignalSet,
+                onSetModelYear = scanner::setModelYear,
+                onSetIncludeUnverified = scanner::setIncludeUnverified,
+                onSetCategoryIncluded = scanner::setCategoryIncluded,
+                onRead = scanner::readCarValues,
+                onStop = scanner::stopCarData,
                 modifier = contentModifier,
             )
             AppTab.Trips -> TripsScreen(
