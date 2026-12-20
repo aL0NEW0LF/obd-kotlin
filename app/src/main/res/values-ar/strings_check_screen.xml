@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_screen_checking">جارٍ الفحص…</string>
+    <string name="check_screen_stop">إيقاف</string>
+    <string name="check_screen_run">افحص هذه السيارة</string>
+    <string name="check_screen_run_again">افحص مجددًا</string>
+    <string name="check_screen_share_report">مشاركة التقرير</string>
+    <string name="check_screen_share_subject">فحص السيارة المستعملة</string>
+    <string name="check_screen_intro">لشراء سيارة مستعملة: يقرأ رموز أعطال المحرك واختباراته الذاتية، ويبحث عن علامات تدل على أن الرموز مُسحت مؤخرًا، ويفحص وحدات التحكم الأخرى (ABS، الوسائد الهوائية…). قراءة فقط: لا يُغيَّر شيء ولا يُمسح. شغّله والمحرك يعمل أو الإشعال في وضع التشغيل.</string>
+    <string name="check_screen_vin_title">رقم VIN الذي أبلغ عنه المحرك</string>
+    <string name="check_screen_vin_note">قارنه بأوراق التسجيل وباللوحة الموجودة على السيارة. لا يُدرج في التقرير المُشارَك.</string>
+    <string name="check_screen_checked_at">وقت الفحص: %1$s</string>
+</resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live dashboard -->
+    <string name="live_no_supported_pids">Le calculateur n’a signalé aucun des PID du tableau de bord comme pris en charge.</string>
+    <string name="live_no_values_selected">Aucune valeur sélectionnée. Appuyez sur «\u00A0Choisir les valeurs\u00A0» pour choisir ce qui s’affiche.</string>
+    <plurals name="live_header">
+        <item quantity="one">%1$s sur %2$s valeur · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+        <item quantity="many">%1$s sur %2$s valeurs · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+        <item quantity="other">%1$s sur %2$s valeurs · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+    </plurals>
+    <plurals name="live_header_with_refresh">
+        <item quantity="one">%1$s sur %2$s valeur · actualisation toutes les %3$s s · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+        <item quantity="many">%1$s sur %2$s valeurs · actualisation toutes les %3$s s · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+        <item quantity="other">%1$s sur %2$s valeurs · actualisation toutes les %3$s s · appuyez sur une tuile pour son graphique, maintenez-la pour la déplacer</item>
+    </plurals>
+    <string name="live_choose_values">Choisir les valeurs</string>
+    <string name="live_choose_values_hint">L’adaptateur lit les valeurs l’une après l’autre\u00A0: moins il y en a, plus elles s’actualisent vite.</string>
+    <string name="live_choose_values_hint_recording">L’adaptateur lit les valeurs l’une après l’autre\u00A0: moins il y en a, plus elles s’actualisent vite. Le trajet en cours d’enregistrement garde ses colonnes jusqu’à ce que vous l’arrêtiez.</string>
+    <string name="live_round_gauges">Cadrans ronds pour le régime et la vitesse</string>
+    <string name="live_done">OK</string>
+    <string name="live_show_all">Tout afficher</string>
+    <string name="live_record_trip">Enregistrer le trajet</string>
+    <plurals name="live_recording_status">
+        <item quantity="one">Enregistrement · %1$s · %2$s ligne</item>
+        <item quantity="many">Enregistrement · %1$s · %2$s lignes</item>
+        <item quantity="other">Enregistrement · %1$s · %2$s lignes</item>
+    </plurals>
+    <string name="live_stop">Arrêter</string>
+    <string name="live_gauge_description">%1$s\u00A0: %2$s %3$s. Appuyez pour afficher son graphique.</string>
+
+    <!-- Live chart -->
+    <string name="live_duration_seconds">%1$s s</string>
+    <string name="live_duration_minutes">%1$s min</string>
+    <string name="live_chart_title_with_unit">%1$s (%2$s)</string>
+    <string name="live_chart_close">Fermer</string>
+    <string name="live_stat_now">Actuel</string>
+    <string name="live_stat_min">Min</string>
+    <string name="live_stat_avg">Moy.</string>
+    <string name="live_stat_max">Max</string>
+    <string name="live_chart_description_empty">Graphique %1$s, aucune donnée pour l’instant</string>
+    <plurals name="live_chart_description">
+        <item quantity="one">Graphique %1$s sur la dernière seconde\u00A0: actuellement %3$s, min %4$s, max %5$s</item>
+        <item quantity="many">Graphique %1$s sur les %2$s dernières secondes\u00A0: actuellement %3$s, min %4$s, max %5$s</item>
+        <item quantity="other">Graphique %1$s sur les %2$s dernières secondes\u00A0: actuellement %3$s, min %4$s, max %5$s</item>
+    </plurals>
+    <string name="live_chart_collecting">Collecte des données…</string>
+    <string name="live_chart_now">maintenant</string>
+    <string name="live_chart_axis_seconds_ago">−%1$s s</string>
+    <string name="live_chart_axis_minutes_ago">−%1$s min</string>
+    <string name="live_chart_seconds_ago">il y a %1$s s</string>
+</resources>

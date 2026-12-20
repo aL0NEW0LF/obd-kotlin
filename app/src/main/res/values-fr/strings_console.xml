@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_hint">Envoyez des commandes ELM327 / OBD brutes. Les réponses affichent l’en-tête CAN (7E8 = calculateur moteur). Les commandes qui casseraient la session (ATZ, ATSP, ATH0, ATCAF0…) sont refusées\u00A0: reconnectez-vous plutôt.</string>
+    <string name="console_input_hint">p.\u00A0ex. 010C</string>
+    <string name="console_send">Envoyer</string>
+</resources>

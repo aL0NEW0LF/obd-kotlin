@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluetooth availability -->
+    <string name="connect_no_bluetooth">لا يحتوي هذا الجهاز على Bluetooth.</string>
+    <string name="connect_permission_needed">يلزم إذن Bluetooth للتواصل مع محوّل ELM327.</string>
+    <string name="connect_grant_permission">منح إذن Bluetooth</string>
+    <string name="connect_turn_on_bluetooth">تشغيل Bluetooth</string>
+
+    <!-- Setup instructions -->
+    <string name="connect_setup_title">قبل الاتصال</string>
+    <string name="connect_setup_step_plug">1. ركّب ELM327 في منفذ OBD (أسفل لوحة القيادة، على يسار عمود التوجيه).</string>
+    <string name="connect_setup_step_ignition">2. ضع الإشعال في وضع التشغيل (لا بأس إن كان المحرك يعمل).</string>
+    <string name="connect_setup_step_pair">3. أقرِن المحوّل من إعدادات Bluetooth. يُسمّى عادةً «OBDII»، ورمز PIN هو 1234 أو 0000.</string>
+    <string name="connect_setup_step_pick">4. اختره من القائمة أدناه.</string>
+    <string name="connect_setup_ble_note">محوّلات Bluetooth LE (التي تُباع غالبًا على أنها متوافقة مع iPhone) لا تُقرَن: تخطَّ الخطوة 3 واستخدم «بحث» ضمن محوّلات Bluetooth LE.</string>
+
+    <!-- Paired (classic Bluetooth) devices -->
+    <string name="connect_paired_devices">الأجهزة المقترنة</string>
+    <string name="connect_pair_new">إقران جهاز</string>
+    <string name="connect_no_paired_devices">لا توجد أجهزة مقترنة بعد. اضغط على «إقران جهاز» وأقرِن المحوّل (رمز PIN هو 1234 أو 0000).</string>
+    <string name="connect_paired_likely_obd">%1$s · محوّل OBD على الأرجح</string>
+
+    <!-- Bluetooth LE -->
+    <string name="connect_ble_title">محوّلات Bluetooth LE</string>
+    <string name="connect_ble_stop">إيقاف</string>
+    <string name="connect_ble_scan">بحث</string>
+    <string name="connect_ble_details">%1$s · %2$s dBm</string>
+    <string name="connect_ble_details_likely_obd">%1$s · %2$s dBm · محوّل OBD على الأرجح</string>
+
+    <!-- Wi-Fi -->
+    <string name="connect_wifi_title">محوّلات Wi-Fi</string>
+    <string name="connect_wifi_settings">إعدادات Wi-Fi</string>
+    <string name="connect_wifi_hint">انضمّ أولًا إلى شبكة Wi-Fi الخاصة بالمحوّل (تُسمّى غالبًا «WiFi_OBDII» أو «V-LINK»). قد ينبّهك Android إلى أن الشبكة لا تتيح الوصول إلى الإنترنت: ابقَ متصلًا رغم ذلك.</string>
+    <string name="connect_wifi_address">العنوان</string>
+    <string name="connect_wifi_port">المنفذ</string>
+    <string name="connect_wifi_connect">الاتصال عبر Wi-Fi</string>
+
+    <!-- Demo -->
+    <string name="connect_demo_title">محوّلات تجريبية (لا حاجة إلى سيارة)</string>
+
+    <!-- Connection status card -->
+    <string name="connect_not_connected">غير متصل</string>
+    <string name="connect_connecting_to">جارٍ الاتصال بـ %1$s</string>
+    <string name="connect_reconnecting_to">جارٍ إعادة الاتصال بـ %1$s</string>
+    <string name="connect_connection_dropped">انقطع الاتصال. يستمر تسجيل الرحلة الجارية بمجرد عودة المحوّل.</string>
+    <string name="connect_stop_and_disconnect">إيقاف وقطع الاتصال</string>
+    <string name="connect_connected_to">متصل بـ %1$s</string>
+    <string name="connect_adapter_version">المحوّل: %1$s</string>
+    <string name="connect_protocol">البروتوكول: %1$s</string>
+    <string name="connect_battery">البطارية (عند منفذ OBD): %1$s</string>
+    <string name="connect_vin">رقم VIN: %1$s</string>
+    <string name="connect_not_reported">غير مُبلَّغ عنه</string>
+    <string name="connect_supported_pids">معرّفات PID المباشرة المدعومة: %1$s</string>
+    <string name="connect_ecus_answering">وحدات التحكم المستجيبة: %1$s</string>
+    <string name="connect_disconnect">قطع الاتصال</string>
+    <string name="connect_failed">فشل الاتصال</string>
+    <string name="connect_send_diagnostics_hint">إذا كان من المفترض أن يعمل المحوّل أو السيارة، فأرسل بيانات التشخيص ليتسنّى إصلاح المشكلة. رقم VIN مُخفى.</string>
+    <string name="connect_send_diagnostics">إرسال بيانات التشخيص</string>
+    <string name="connect_save_session_log">حفظ سجل الجلسة</string>
+
+    <!-- Send diagnostics dialog -->
+    <string name="connect_diagnostics_intro">تساعد بيانات التشخيص على تشغيل المحوّل والسيارة. وهي تتضمّن:</string>
+    <string name="connect_diagnostics_item_log">• سجل الجلسة: كل ما أرسله المحوّل واستقبله، مع إخفاء رقم VIN</string>
+    <string name="connect_diagnostics_item_result">• النتيجة (%1$s) وأي خطأ</string>
+    <string name="connect_diagnostics_item_device">• اسم المحوّل وطراز هاتفك وإصدار Android وإصدار التطبيق</string>
+    <string name="connect_diagnostics_privacy_with_log">لا عنوان Bluetooth ولا موقع. لا يُرسَل أي شيء حتى تختار وجهته. يحفظ «الإبلاغ على GitHub» السجل، ثم يفتح نموذج الإبلاغ عن المحوّل وقد مُلئت فيه هذه التفاصيل: أضف سيارتك وأرفق السجل هناك.</string>
+    <string name="connect_diagnostics_privacy_no_log">لا عنوان Bluetooth ولا موقع. لا يُرسَل أي شيء حتى تختار وجهته. يفتح «الإبلاغ على GitHub» نموذج الإبلاغ عن المحوّل وقد مُلئت فيه هذه التفاصيل.</string>
+    <string name="connect_report_on_github">الإبلاغ على GitHub</string>
+    <string name="connect_share">مشاركة…</string>
+    <string name="connect_cancel">إلغاء</string>
+    <string name="connect_no_browser">لم يُعثر على متصفح لفتح نموذج الإبلاغ.</string>
+
+    <!-- How the connection went -->
+    <string name="connect_result_unfinished">لم يكتمل الاتصال</string>
+    <string name="connect_result_connected">تم الاتصال</string>
+    <string name="connect_result_connected_lost">تم الاتصال ثم انقطع</string>
+    <string name="connect_result_failed">تعذّر الاتصال</string>
+</resources>

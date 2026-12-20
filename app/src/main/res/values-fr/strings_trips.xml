@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trips_intro">Les trajets enregistrés sont des fichiers CSV\u00A0: une ligne par actualisation, une colonne par valeur. Ouvrez-les dans Excel, Google Sheets ou Python.</string>
+    <string name="trips_empty">Aucun trajet pour l’instant. Connectez-vous, ouvrez l’onglet En direct et appuyez sur «\u00A0Enregistrer le trajet\u00A0».</string>
+
+    <string name="trips_delete_title">Supprimer ce trajet\u00A0?</string>
+    <string name="trips_delete_message">Le trajet %1$s sera définitivement supprimé du téléphone.</string>
+    <string name="trips_delete">Supprimer</string>
+    <string name="trips_cancel">Annuler</string>
+
+    <plurals name="trips_rows">
+        <item quantity="one">%1$s ligne</item>
+        <item quantity="many">%1$s lignes</item>
+        <item quantity="other">%1$s lignes</item>
+    </plurals>
+    <string name="trips_recording_details">Enregistrement… · %1$s</string>
+
+    <string name="trips_share">Partager</string>
+    <string name="trips_save_as">Enregistrer sous…</string>
+    <string name="trips_share_subject">Trajet Car Scanner %1$s</string>
+    <string name="trips_share_chooser">Partager le trajet</string>
+</resources>

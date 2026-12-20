@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Between the items of a list: "Misfire, Catalyst". Quoted to keep the spaces. -->
+    <string name="list_separator">"، "</string>
+
+    <!-- Between fault codes with their descriptions, which may contain commas. -->
+    <string name="code_list_separator">"؛ "</string>
+    <string name="vehicle_any_model">%1$s (أي طراز)</string>
+    <string name="car_data_other_category">أخرى</string>
+
+    <!-- Dashboard values (LivePid.label). The trip CSV keeps the English names. -->
+    <string name="pid_engine_speed">سرعة دوران المحرك</string>
+    <string name="pid_vehicle_speed">سرعة السيارة</string>
+    <string name="pid_coolant_temp">حرارة سائل التبريد</string>
+    <string name="pid_engine_load">حِمل المحرك</string>
+    <string name="pid_throttle">فتحة الخانق</string>
+    <string name="pid_intake_pressure">ضغط السحب</string>
+    <string name="pid_intake_air_temp">حرارة هواء السحب</string>
+    <string name="pid_maf">تدفق الهواء (MAF)</string>
+    <string name="pid_timing_advance">تقديم الإشعال</string>
+    <string name="pid_short_fuel_trim_b1">تصحيح الوقود القصير B1</string>
+    <string name="pid_long_fuel_trim_b1">تصحيح الوقود الطويل B1</string>
+    <string name="pid_battery_voltage">جهد البطارية</string>
+    <string name="pid_ecu_voltage">جهد وحدة التحكم</string>
+    <string name="pid_ambient_temp">حرارة الجو</string>
+    <string name="pid_barometric_pressure">الضغط الجوي</string>
+    <string name="pid_fuel_level">مستوى الوقود</string>
+    <string name="pid_oil_temp">حرارة الزيت</string>
+    <string name="pid_time_since_start">الوقت منذ التشغيل</string>
+
+    <!-- Status of a module fault code (dtcStatusLabels). -->
+    <string name="dtc_status_failing_now">العطل قائم الآن</string>
+    <string name="dtc_status_not_failing_now">العطل غير قائم الآن</string>
+    <string name="dtc_status_stored">مخزَّن</string>
+    <string name="dtc_status_pending">معلَّق</string>
+    <string name="dtc_status_warning_light">ضوء التحذير</string>
+
+    <!-- Readiness monitors: the OBD library's names, matched in LibraryText.kt. -->
+    <string name="monitor_misfire">تعثُّر الاحتراق</string>
+    <string name="monitor_fuel_system">نظام الوقود</string>
+    <string name="monitor_components">المكوّنات</string>
+    <string name="monitor_catalyst">المحفِّز</string>
+    <string name="monitor_heated_catalyst">المحفِّز المسخَّن</string>
+    <string name="monitor_evap">نظام التبخير (EVAP)</string>
+    <string name="monitor_secondary_air">نظام الهواء الثانوي</string>
+    <string name="monitor_ac_refrigerant">غاز التكييف</string>
+    <string name="monitor_oxygen_sensor">حساس الأكسجين</string>
+    <string name="monitor_oxygen_sensor_heater">سخّان حساس الأكسجين</string>
+    <string name="monitor_egr_vvt">نظام EGR / VVT</string>
+    <string name="monitor_nmhc_catalyst">محفِّز NMHC</string>
+    <string name="monitor_nox_scr">المعالجة اللاحقة NOx / SCR</string>
+    <string name="monitor_boost_pressure">ضغط الشحن</string>
+    <string name="monitor_exhaust_gas_sensor">حساس غازات العادم</string>
+    <string name="monitor_dpf">مرشِّح الجسيمات (DPF)</string>
+
+    <!-- Connection steps: the OBD library's, matched in LibraryText.kt. %1$s: protocol name. -->
+    <string name="step_opening">جارٍ فتح الاتصال…</string>
+    <string name="step_resetting">جارٍ إعادة ضبط المحوّل…</string>
+    <string name="step_configuring">جارٍ إعداد المحوّل…</string>
+    <string name="step_searching_protocol">جارٍ البحث عن بروتوكول السيارة…</string>
+    <string name="step_contacting">جارٍ الاتصال بالسيارة (%1$s)…</string>
+    <string name="step_reading_info">جارٍ قراءة معلومات السيارة…</string>
+
+    <!-- Demo adapters (the simulator's scenarios), matched in LibraryText.kt. -->
+    <string name="demo_ibiza_running">تجريبي · Ibiza 1.2 والمحرك يعمل</string>
+    <string name="demo_ibiza_running_description">محاكاة لـ ELM327 v2.1 ولوحدة تحكم المحرك: بيانات مباشرة على مسار قيادة، ورمزا عطل مخزَّنان + رمز معلَّق واحد؛ وتستجيب وحدات علبة التروس وABS والوسادة الهوائية والهيكل ولوحة العدادات عبر UDS</string>
+    <string name="demo_codes_cleared">تجريبي · رموز مُسحت للتو</string>
+    <string name="demo_codes_cleared_description">السيارة نفسها، لكن رموز أعطال محركها مُسحت قبيل الاتصال، كما قد يفعل بائع: الضوء مطفأ والاختبارات الذاتية تبدأ من جديد. وتحتفظ وحدات التحكم الأخرى برموزها</string>
+    <string name="demo_flaky_clone">تجريبي · محوّل مقلَّد غير مستقر</string>
+    <string name="demo_flaky_clone_description">السيارة نفسها، لكن المحوّل بطيء ويُسقط بعض الردود ويرفض بعض أوامر AT</string>
+    <string name="demo_ignition_off">تجريبي · الإشعال مطفأ</string>
+    <string name="demo_ignition_off_description">يستجيب المحوّل لكن السيارة لا تستجيب (لاختبار حالة الخطأ)</string>
+
+    <!-- Messages from the state holder (CarScanner). -->
+    <string name="msg_connection_lost">انقطع الاتصال.</string>
+    <string name="msg_ble_none_found">لم يُعثر على أي محوّل Bluetooth LE. تحقق من أنه موصول وأن الإشعال في وضع التشغيل.</string>
+    <string name="msg_ble_scan_failed">فشل البحث: %1$s</string>
+    <string name="msg_connect_car_silent">المحوّل يعمل، لكن السيارة لم تستجب. شغّل الإشعال (أو شغّل المحرك) ثم أعد المحاولة.</string>
+    <string name="msg_connect_ble_failed">تعذّر الاتصال بـ %1$s عبر Bluetooth LE: %2$s. تحقق من أنه موصول، وأن الإشعال في وضع التشغيل، وأنه لا يوجد تطبيق آخر متصل به.</string>
+    <string name="msg_connect_no_wifi">الهاتف غير متصل بشبكة Wi-Fi. انضم إلى شبكة Wi-Fi الخاصة بالمحوّل (تُسمّى غالبًا «WiFi_OBDII» أو «V-LINK») ثم أعد المحاولة.</string>
+    <string name="msg_connect_wifi_unreachable">لم يستجب أي محوّل على العنوان %1$s. تحقق من أن الهاتف على شبكة Wi-Fi الخاصة بالمحوّل، وأن المحوّل موصول والإشعال في وضع التشغيل، وأنه لا يوجد تطبيق آخر متصل به، ومن العنوان (عادةً 192.168.0.10، المنفذ 35000).</string>
+    <string name="msg_connect_failed_device">تعذّر الاتصال بـ %1$s. تحقق من أنه موصول، وأن الإشعال في وضع التشغيل، وأنه لا يوجد تطبيق آخر متصل به.</string>
+    <string name="msg_connect_failed">فشل الاتصال: %1$s</string>
+    <string name="msg_reconnect_attempt_failed">فشلت المحاولة %1$s: %2$s.</string>
+    <string name="msg_reconnect_waiting">إعادة المحاولة بعد %1$s ث…</string>
+    <string name="msg_reconnect_trying">المحاولة %1$s: %2$s</string>
+    <plurals name="msg_reconnect_failed">
+        <item quantity="zero">انقطع الاتصال بـ %1$s وفشلت %2$s محاولة لإعادة الاتصال.</item>
+        <item quantity="one">انقطع الاتصال بـ %1$s وفشلت محاولة واحدة لإعادة الاتصال.</item>
+        <item quantity="two">انقطع الاتصال بـ %1$s وفشلت محاولتان لإعادة الاتصال.</item>
+        <item quantity="few">انقطع الاتصال بـ %1$s وفشلت %2$s محاولات لإعادة الاتصال.</item>
+        <item quantity="many">انقطع الاتصال بـ %1$s وفشلت %2$s محاولة لإعادة الاتصال.</item>
+        <item quantity="other">انقطع الاتصال بـ %1$s وفشلت %2$s محاولة لإعادة الاتصال.</item>
+    </plurals>
+    <string name="msg_reconnect_last_error">آخر خطأ: %1$s.</string>
+    <string name="msg_reconnect_failed_hint">تحقق من أن المحوّل موصول وأن الإشعال في وضع التشغيل، ثم اتصل من جديد.</string>
+    <string name="msg_reason_car_silent">لم تستجب السيارة (هل الإشعال مطفأ؟)</string>
+    <string name="msg_reason_dropped_again">انقطع الاتصال مرة أخرى</string>
+    <string name="msg_trip_start_failed">تعذّر بدء التسجيل: %1$s</string>
+    <string name="msg_trip_write_failed">توقف التسجيل: %1$s</string>
+    <string name="msg_trip_connection_not_restored">انقطع الاتصال بالمحوّل وتعذّرت استعادته.</string>
+    <plurals name="msg_trip_rows_saved">
+        <item quantity="zero">لم يُحفظ أي صف.</item>
+        <item quantity="one">حُفظ صف واحد.</item>
+        <item quantity="two">حُفظ صفّان.</item>
+        <item quantity="few">حُفظت %1$s صفوف.</item>
+        <item quantity="many">حُفظ %1$s صفًا.</item>
+        <item quantity="other">حُفظ %1$s صف.</item>
+    </plurals>
+    <string name="msg_trip_saved">حُفظت الرحلة.</string>
+    <string name="msg_trip_save_failed">تعذّر حفظ الرحلة: %1$s</string>
+    <string name="msg_session_log_saved">حُفظ سجل الجلسة (مع إخفاء VIN).</string>
+    <string name="msg_session_log_save_failed">تعذّر حفظ سجل الجلسة: %1$s</string>
+    <string name="msg_session_log_prepare_failed">تعذّر تجهيز سجل الجلسة: %1$s</string>
+    <string name="msg_codes_cleared">مُسحت رموز الأعطال. وأُعيد ضبط مراقبات الجاهزية أيضًا.</string>
+    <string name="msg_car_refused_the_request">رفضت السيارة الطلب: %1$s</string>
+    <string name="msg_car_refused_a_request">رفضت السيارة أحد الطلبات: %1$s</string>
+    <string name="msg_modules_none_answered">لم تستجب أي وحدة تحكم. تحقق من أن الإشعال في وضع التشغيل. وحدات التحكم خارج العناوين القياسية تحتاج إلى إضافة زوج عناوينها أدناه.</string>
+    <string name="msg_scan_stopped">توقف البحث.</string>
+    <string name="msg_module_scan_needs_can">يتطلب البحث عن وحدات التحكم سيارة تعمل بـ CAN بعناوين 11 بت (معظم السيارات منذ نحو 2008). هذه السيارة تستخدم بروتوكولًا آخر.</string>
+    <string name="msg_definitions_need_can">تتطلب هذه التعريفات سيارة تعمل بـ CAN بعناوين 11 بت (معظم السيارات منذ نحو 2008). هذه السيارة تستخدم بروتوكولًا آخر.</string>
+    <string name="msg_adapter_refused_module_command">رفض المحوّل أمرًا لازمًا لمخاطبة وحدة تحكم واحدة (%1$s). بعض المحوّلات المقلَّدة لا تستطيع ذلك.</string>
+    <string name="msg_github_rate_limited">يحدّ GitHub من عدد مرات التنزيل منه دون حساب. أعد المحاولة بعد ساعة.</string>
+    <string name="msg_obdb_no_definitions">لا تتوفر في OBDb تعريفات لهذه السيارة بعد. قد تعمل التعريفات المشتركة لعلامتها («أي طراز»).</string>
+    <string name="msg_vehicles_download_failed">تعذّر تنزيل قائمة السيارات من GitHub. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</string>
+    <string name="msg_definitions_download_failed">تعذّر تنزيل تعريفات %1$s من GitHub. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</string>
+    <string name="msg_obdb_file_unreadable">تعذّرت قراءة ملف OBDb الخاص بـ %1$s (%2$s). قد يتمكن إصدار أحدث من التطبيق من قراءته.</string>
+    <string name="msg_reading_stopped">توقفت القراءة.</string>
+    <string name="msg_car_data_no_values">لا توجد قيم.</string>
+
+    <!-- After a read: "24 values from 9 requests." %1$s: msg_car_data_values, %2$s: msg_car_data_requests. -->
+    <string name="msg_car_data_values_from">%1$s من %2$s.</string>
+    <plurals name="msg_car_data_values">
+        <item quantity="zero">لا قيم</item>
+        <item quantity="one">قيمة واحدة</item>
+        <item quantity="two">قيمتان</item>
+        <item quantity="few">%1$s قيم</item>
+        <item quantity="many">%1$s قيمة</item>
+        <item quantity="other">%1$s قيمة</item>
+    </plurals>
+    <plurals name="msg_car_data_requests">
+        <item quantity="zero">لا طلبات</item>
+        <item quantity="one">طلب واحد</item>
+        <item quantity="two">طلبان</item>
+        <item quantity="few">%1$s طلبات</item>
+        <item quantity="many">%1$s طلبًا</item>
+        <item quantity="other">%1$s طلب</item>
+    </plurals>
+    <plurals name="msg_car_data_refused">
+        <item quantity="zero">رفضت السيارة %1$s طلب: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+        <item quantity="one">رفضت السيارة طلبًا واحدًا: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+        <item quantity="two">رفضت السيارة طلبين: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+        <item quantity="few">رفضت السيارة %1$s طلبات: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+        <item quantity="many">رفضت السيارة %1$s طلبًا: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+        <item quantity="other">رفضت السيارة %1$s طلب: هذه القيم غير موجودة في هذا المحرك أو هذه الفئة.</item>
+    </plurals>
+    <plurals name="msg_car_data_no_answer">
+        <item quantity="zero">%1$s طلب إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+        <item quantity="one">طلب واحد إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+        <item quantity="two">طلبان إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+        <item quantity="few">%1$s طلبات إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+        <item quantity="many">%1$s طلبًا إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+        <item quantity="other">%1$s طلب إلى وحدات تحكم لم تستجب: قد لا تكون موجودة في هذه السيارة.</item>
+    </plurals>
+    <plurals name="msg_car_data_skipped">
+        <item quantity="zero">%1$s طلب لم يُرسَل: موجَّه إلى وحدة تحكم لم تستجب، أو رُفض من قبل.</item>
+        <item quantity="one">طلب واحد لم يُرسَل: موجَّه إلى وحدة تحكم لم تستجب، أو رُفض من قبل.</item>
+        <item quantity="two">طلبان لم يُرسَلا: موجَّهان إلى وحدة تحكم لم تستجب، أو رُفضا من قبل.</item>
+        <item quantity="few">%1$s طلبات لم تُرسَل: موجَّهة إلى وحدة تحكم لم تستجب، أو رُفضت من قبل.</item>
+        <item quantity="many">%1$s طلبًا لم يُرسَل: موجَّهة إلى وحدة تحكم لم تستجب، أو رُفضت من قبل.</item>
+        <item quantity="other">%1$s طلب لم يُرسَل: موجَّهة إلى وحدة تحكم لم تستجب، أو رُفضت من قبل.</item>
+    </plurals>
+    <string name="msg_check_step_codes">جارٍ قراءة رموز الأعطال…</string>
+    <string name="msg_check_step_self_tests">جارٍ قراءة الاختبارات الذاتية…</string>
+    <string name="msg_check_step_modules">البحث عن وحدات تحكم أخرى: %1$s من %2$s…</string>
+    <string name="msg_check_module_scan_needs_can">يتطلب البحث عن وحدات التحكم سيارة تعمل بـ CAN بعناوين 11 بت، وهذه السيارة تستخدم بروتوكولًا آخر.</string>
+    <string name="msg_check_adapter_refused_module_command">رفض المحوّل أمرًا لازمًا لمخاطبة وحدة تحكم واحدة (%1$s).</string>
+    <string name="msg_check_stopped">توقف الفحص.</string>
+    <string name="msg_console_empty_reply">(رد فارغ)</string>
+    <string name="msg_console_connection_lost">انقطع الاتصال: %1$s</string>
+
+    <!-- Trip recording notifications. -->
+    <string name="notification_channel_recording">تسجيل الرحلة</string>
+    <string name="notification_channel_recording_description">يظهر أثناء تسجيل رحلة</string>
+    <string name="notification_channel_events">تنبيهات الرحلة</string>
+    <string name="notification_channel_events_description">توقف تسجيل من تلقاء نفسه، مثلًا عند انقطاع المحوّل</string>
+    <string name="notification_recording_title">جارٍ تسجيل الرحلة</string>
+    <string name="notification_recording_starting">جارٍ البدء…</string>
+    <string name="notification_recording_stop">إيقاف</string>
+    <plurals name="notification_recording_rows">
+        <item quantity="zero">لا صفوف محفوظة · اضغط للفتح</item>
+        <item quantity="one">صف واحد محفوظ · اضغط للفتح</item>
+        <item quantity="two">صفّان محفوظان · اضغط للفتح</item>
+        <item quantity="few">%1$s صفوف محفوظة · اضغط للفتح</item>
+        <item quantity="many">%1$s صفًا محفوظًا · اضغط للفتح</item>
+        <item quantity="other">%1$s صف محفوظ · اضغط للفتح</item>
+    </plurals>
+    <plurals name="notification_recording_reconnecting">
+        <item quantity="zero">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · لا صفوف محفوظة</item>
+        <item quantity="one">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · صف واحد محفوظ</item>
+        <item quantity="two">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · صفّان محفوظان</item>
+        <item quantity="few">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · %1$s صفوف محفوظة</item>
+        <item quantity="many">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · %1$s صفًا محفوظًا</item>
+        <item quantity="other">انقطع الاتصال بالمحوّل، جارٍ إعادة الاتصال… · %1$s صف محفوظ</item>
+    </plurals>
+    <string name="notification_recording_stopped_title">توقف تسجيل الرحلة</string>
+</resources>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Used-car check: verdict, findings (check/UsedCarCheck.kt) and the shared report. -->
+    <string name="check_verdict_problems">وُجدت مشكلات</string>
+    <string name="check_verdict_closer_look">تستحق فحصًا أدق</string>
+    <string name="check_verdict_nothing">لم يُبلَّغ عن أي مشكلة</string>
+    <string name="check_limits">يقرأ هذا الفحص ما تُبلغ عنه إلكترونيات السيارة. لا يمكنه رؤية التآكل الميكانيكي أو الصدأ أو أضرار الحوادث، ولا يمكنه التحقق من عدد الكيلومترات. اطلب من ميكانيكي فحص السيارة قبل الشراء.</string>
+    <string name="check_mil_on_title">ضوء فحص المحرك مضاء</string>
+    <string name="check_mil_on_detail">أكّد وحدة تحكم المحرك وجود عطل.</string>
+    <string name="check_mil_on_driven">قُطعت بالسيارة مسافة %1$s كم والضوء مضاء.</string>
+    <string name="check_mil_recent_title">كان ضوء فحص المحرك مضاءً مؤخرًا</string>
+    <string name="check_mil_recent_detail">قُطعت بالسيارة مسافة %1$s كم وهو مضاء. ينطفئ من تلقاء نفسه عندما يتوقف العطل عن الظهور لفترة. اسأل البائع عن سببه.</string>
+    <plurals name="check_stored_codes">
+        <item quantity="zero">%1$s رمز عطل مخزَّن</item>
+        <item quantity="one">رمز عطل مخزَّن واحد</item>
+        <item quantity="two">رمزا عطل مخزَّنان</item>
+        <item quantity="few">%1$s رموز أعطال مخزَّنة</item>
+        <item quantity="many">%1$s رمز عطل مخزَّنًا</item>
+        <item quantity="other">%1$s رمز عطل مخزَّن</item>
+    </plurals>
+    <string name="check_permanent_title">مُسح عطل لكنه لم يُصلَح</string>
+    <string name="check_permanent_detail">يحتفظ وحدة تحكم المحرك برمز دائم إلى أن يتحقق من زوال العطل، ولا تستطيع أداة الفحص مسحه: %1$s</string>
+    <plurals name="check_pending_codes">
+        <item quantity="zero">%1$s رمز عطل معلَّق</item>
+        <item quantity="one">رمز عطل معلَّق واحد</item>
+        <item quantity="two">رمزا عطل معلَّقان</item>
+        <item quantity="few">%1$s رموز أعطال معلَّقة</item>
+        <item quantity="many">%1$s رمز عطل معلَّقًا</item>
+        <item quantity="other">%1$s رمز عطل معلَّق</item>
+    </plurals>
+    <string name="check_pending_detail">ظهر مرة واحدة ولم يتأكد بعد. وغالبًا ما يكون أول علامة على عودة عطل بعد مسح الرموز: %1$s</string>
+    <string name="check_readiness_missing_title">لم يُبلغ المحرك عن اختباراته الذاتية</string>
+    <string name="check_readiness_missing_detail">لم تأتِ إجابة عن مراقبات الجاهزية (PID 01).</string>
+    <string name="check_clear_unknown_title">لا تُبيّن السيارة متى مُسحت الرموز آخر مرة</string>
+    <string name="check_clear_unknown_detail">فهي لا تُبلغ عن المسافة ولا عن دورات التسخين منذ ذلك الحين.</string>
+    <string name="check_cleared_recently_title">مُسحت الرموز مؤخرًا</string>
+    <string name="check_cleared_recently_detail">منذ ذلك الحين: %1$s. مسح الرموز، أو فصل البطارية، يُطفئ أيضًا ضوء فحص المحرك، لذا قد يبقى العطل مخفيًا لفترة. اسأل البائع عن السبب، أو أعد الفحص بعد بضعة أيام من القيادة.</string>
+    <string name="check_not_cleared_recently_title">لم تُمسح الرموز مؤخرًا</string>
+    <string name="check_not_cleared_recently_detail">منذ آخر مسح: %1$s.</string>
+
+    <!-- What happened since the codes were cleared: "1873 km, 112 warm-ups, 3 h 5 min of engine running". -->
+    <string name="check_since_km">%1$s كم</string>
+    <plurals name="check_since_warm_ups">
+        <item quantity="zero">%1$s دورة تسخين</item>
+        <item quantity="one">دورة تسخين واحدة</item>
+        <item quantity="two">دورتا تسخين</item>
+        <item quantity="few">%1$s دورات تسخين</item>
+        <item quantity="many">%1$s دورة تسخين</item>
+        <item quantity="other">%1$s دورة تسخين</item>
+    </plurals>
+    <string name="check_since_engine_time">%1$s من تشغيل المحرك</string>
+    <string name="check_minutes">%1$s د</string>
+    <string name="check_hours_minutes">%1$s س %2$s د</string>
+    <plurals name="check_self_tests_complete">
+        <item quantity="zero">اكتملت جميع الاختبارات الذاتية (%1$s)</item>
+        <item quantity="one">اكتمل اختباره الذاتي الوحيد</item>
+        <item quantity="two">اكتمل الاختباران الذاتيان</item>
+        <item quantity="few">اكتملت جميع الاختبارات الذاتية (%1$s)</item>
+        <item quantity="many">اكتملت جميع الاختبارات الذاتية (%1$s)</item>
+        <item quantity="other">اكتملت جميع الاختبارات الذاتية (%1$s)</item>
+    </plurals>
+    <string name="check_self_tests_complete_detail">أجرى وحدة تحكم المحرك كل اختبارات الانبعاثات الذاتية (مراقبات الجاهزية) لديه منذ آخر مسح للرموز.</string>
+    <string name="check_one_self_test_pending_title">لم يكتمل اختبار ذاتي واحد: %1$s</string>
+    <string name="check_one_self_test_pending_detail">أمر شائع: لا يعمل إلا في ظروف معيّنة وقد يستغرق عدة أيام.</string>
+
+    <!-- %1$s: self-tests not finished (also picks the plural), %2$s: self-tests the car has. -->
+    <plurals name="check_self_tests_incomplete">
+        <item quantity="zero">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+        <item quantity="one">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+        <item quantity="two">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+        <item quantity="few">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+        <item quantity="many">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+        <item quantity="other">اختبارات ذاتية غير مكتملة: %1$s من أصل %2$s</item>
+    </plurals>
+    <string name="check_self_tests_incomplete_detail">غير المكتملة: %1$s. تبدأ من جديد عند مسح الرموز أو فصل البطارية، وتكتمل بعد شيء من القيادة العادية. والسيارة التي مُسحت رموزها لإخفاء عطل تبدو بالحالة نفسها.</string>
+    <string name="check_modules_not_checked_title">لم تُفحص وحدات التحكم الأخرى</string>
+    <string name="check_module_scan_not_run">لم يُجرَ البحث عن وحدات التحكم.</string>
+    <string name="check_no_other_module_title">لم تستجب أي وحدة تحكم أخرى</string>
+    <string name="check_no_other_module_detail">وحدات التحكم خارج عناوين OBD القياسية تحتاج إلى إضافة عنوانها في تبويب «وحدات التحكم».</string>
+
+    <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
+    <plurals name="check_module_codes">
+        <item quantity="zero">%1$s: %2$s رمز عطل</item>
+        <item quantity="one">%1$s: رمز عطل واحد</item>
+        <item quantity="two">%1$s: رمزا عطل</item>
+        <item quantity="few">%1$s: %2$s رموز أعطال</item>
+        <item quantity="many">%1$s: %2$s رمز عطل</item>
+        <item quantity="other">%1$s: %2$s رمز عطل</item>
+    </plurals>
+    <plurals name="check_clean_modules">
+        <item quantity="zero">%1$s وحدة تحكم أخرى بلا رموز أعطال</item>
+        <item quantity="one">وحدة تحكم أخرى واحدة بلا رموز أعطال</item>
+        <item quantity="two">وحدتا تحكم أخريان بلا رموز أعطال</item>
+        <item quantity="few">%1$s وحدات تحكم أخرى بلا رموز أعطال</item>
+        <item quantity="many">%1$s وحدة تحكم أخرى بلا رموز أعطال</item>
+        <item quantity="other">%1$s وحدة تحكم أخرى بلا رموز أعطال</item>
+    </plurals>
+    <string name="check_module_at">وحدة تحكم على العنوان %1$s</string>
+
+    <!-- A module fault code with its status labels: "C0035 ABS sensor (Not failing now, Stored)". -->
+
+    <!-- The report shared with a mechanic (usedCarReportText). -->
+    <string name="check_report_title">فحص السيارة المستعملة، %1$s</string>
+    <string name="check_report_result">النتيجة: %1$s</string>
+    <string name="check_report_engine_codes">رموز أعطال المحرك</string>
+    <string name="check_report_stored">المخزَّنة: %1$s</string>
+    <string name="check_report_pending">المعلَّقة: %1$s</string>
+    <string name="check_report_permanent">الدائمة: %1$s</string>
+    <string name="check_report_permanent_unsupported">لا تُبلغ عنها هذه السيارة</string>
+    <string name="check_report_none">لا يوجد</string>
+    <string name="check_report_self_tests">الاختبارات الذاتية: اكتمل %1$s من %2$s</string>
+    <string name="check_report_since_clear">منذ آخر مسح للرموز: %1$s</string>
+    <string name="check_report_other_modules">وحدات التحكم الأخرى</string>
+
+    <!-- %1$s: module name, %2$s: its address pair, %3$s: its fault codes. -->
+    <string name="check_report_module">%1$s (%2$s): %3$s</string>
+    <string name="check_report_module_codes_unknown">لم يُبلَّغ عن رموز الأعطال</string>
+    <string name="check_report_module_no_codes">لا رموز أعطال</string>
+    <string name="check_report_made_with">أُنشئ باستخدام Car Scanner %1$s</string>
+</resources>

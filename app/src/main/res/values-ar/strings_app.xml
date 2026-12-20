@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Car Scanner</string>
+
+    <string name="app_tab_connect">الاتصال</string>
+    <string name="app_tab_live">مباشر</string>
+    <string name="app_tab_codes">رموز الأعطال</string>
+    <string name="app_tab_modules">وحدات التحكم</string>
+    <string name="app_tab_check">الفحص</string>
+    <string name="app_tab_car_data">بيانات السيارة</string>
+    <string name="app_tab_trips">الرحلات</string>
+    <string name="app_tab_console">الطرفية</string>
+
+    <string name="app_reconnecting_to">جارٍ إعادة الاتصال بـ %1$s</string>
+    <string name="app_stop">إيقاف</string>
+</resources>

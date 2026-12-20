@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="modules_checking">Vérification de l’adresse %1$s sur %2$s…</string>
+    <string name="modules_stop">Arrêter</string>
+    <string name="modules_scan">Rechercher les calculateurs</string>
+    <string name="modules_intro">Cherche les calculateurs aux adresses OBD standard (7E0 à 7E7) et à celles que vous ajoutez ci-dessous, puis lit ce que chacun indique sur lui-même et sur ses codes défaut. Lecture seule\u00A0: rien n’est modifié ni effacé.</string>
+    <plurals name="modules_intro_demo">
+        <item quantity="one">Pour la voiture de démo, son %1$s calculateur est inclus.</item>
+        <item quantity="many">Pour la voiture de démo, ses %1$s calculateurs sont inclus.</item>
+        <item quantity="other">Pour la voiture de démo, ses %1$s calculateurs sont inclus.</item>
+    </plurals>
+    <plurals name="modules_found">
+        <item quantity="one">%1$s calculateur trouvé</item>
+        <item quantity="many">%1$s calculateurs trouvés</item>
+        <item quantity="other">%1$s calculateurs trouvés</item>
+    </plurals>
+
+    <string name="modules_unnamed">Calculateur sans nom</string>
+    <string name="modules_no_identification">Ne s’est pas identifié.</string>
+    <string name="modules_part_number">Référence</string>
+    <string name="modules_software">Logiciel</string>
+    <string name="modules_hardware">Matériel</string>
+    <string name="modules_serial_number">Numéro de série</string>
+    <string name="modules_no_uds_codes">Ne transmet pas ses codes défaut de cette façon. Pour les codes OBD-II du moteur, voir l’onglet Codes.</string>
+    <string name="modules_no_fault_codes">Aucun code défaut</string>
+    <string name="modules_fault_codes_title">Codes défaut (%1$s)</string>
+    <string name="modules_manufacturer_specific">Code propre au constructeur\u00A0: sa signification dépend de la marque.</string>
+    <string name="modules_no_description">Pas de description dans la liste hors ligne.</string>
+
+    <string name="modules_more_addresses">Autres adresses</string>
+    <string name="modules_more_addresses_help">Les autres calculateurs utilisent des adresses choisies par le constructeur. N’ajoutez une paire (requête / réponse, p.\u00A0ex. 760/768) que si vous savez qu’elle appartient à cette voiture, d’après sa documentation ou l’OBDb\u00A0: la recherche lui envoie des requêtes.</string>
+    <string name="modules_remove">Retirer</string>
+    <string name="modules_address_pair">Paire d’adresses</string>
+    <string name="modules_address_invalid">Deux identifiants hexadécimaux différents de 3 chiffres, jusqu’à 7FF, la requête en premier et pas 7DF (celui-ci atteint tous les calculateurs), p.\u00A0ex. 760/768</string>
+    <string name="modules_add">Ajouter</string>
+</resources>

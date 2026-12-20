@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Between the items of a list: "Misfire, Catalyst". Quoted to keep the spaces. -->
+    <string name="list_separator">", "</string>
+
+    <!-- Between fault codes with their descriptions, which may contain commas. -->
+    <string name="code_list_separator">" ; "</string>
+    <string name="vehicle_any_model">%1$s (tous modèles)</string>
+    <string name="car_data_other_category">Autre</string>
+
+    <!-- Dashboard values (LivePid.label). The trip CSV keeps the English names. -->
+    <string name="pid_engine_speed">Régime moteur</string>
+    <string name="pid_vehicle_speed">Vitesse</string>
+    <string name="pid_coolant_temp">Temp. liquide de refroidissement</string>
+    <string name="pid_engine_load">Charge moteur</string>
+    <string name="pid_throttle">Papillon</string>
+    <string name="pid_intake_pressure">Pression d’admission</string>
+    <string name="pid_intake_air_temp">Temp. air d’admission</string>
+    <string name="pid_maf">Débit d’air (MAF)</string>
+    <string name="pid_timing_advance">Avance à l’allumage</string>
+    <string name="pid_short_fuel_trim_b1">Correction court terme B1</string>
+    <string name="pid_long_fuel_trim_b1">Correction long terme B1</string>
+    <string name="pid_battery_voltage">Tension batterie</string>
+    <string name="pid_ecu_voltage">Tension calculateur</string>
+    <string name="pid_ambient_temp">Temp. extérieure</string>
+    <string name="pid_barometric_pressure">Pression atmosphérique</string>
+    <string name="pid_fuel_level">Niveau de carburant</string>
+    <string name="pid_oil_temp">Temp. huile</string>
+    <string name="pid_time_since_start">Temps depuis le démarrage</string>
+
+    <!-- Status of a module fault code (dtcStatusLabels). -->
+    <string name="dtc_status_failing_now">En défaut actuellement</string>
+    <string name="dtc_status_not_failing_now">Pas en défaut actuellement</string>
+    <string name="dtc_status_stored">Mémorisé</string>
+    <string name="dtc_status_pending">En attente</string>
+    <string name="dtc_status_warning_light">Voyant d’alerte</string>
+
+    <!-- Readiness monitors: the OBD library's names, matched in LibraryText.kt. -->
+    <string name="monitor_misfire">Ratés d’allumage</string>
+    <string name="monitor_fuel_system">Système de carburant</string>
+    <string name="monitor_components">Composants</string>
+    <string name="monitor_catalyst">Catalyseur</string>
+    <string name="monitor_heated_catalyst">Catalyseur chauffé</string>
+    <string name="monitor_evap">Système d’évaporation (EVAP)</string>
+    <string name="monitor_secondary_air">Système d’air secondaire</string>
+    <string name="monitor_ac_refrigerant">Fluide de climatisation</string>
+    <string name="monitor_oxygen_sensor">Sonde lambda</string>
+    <string name="monitor_oxygen_sensor_heater">Chauffage de sonde lambda</string>
+    <string name="monitor_egr_vvt">Système EGR / VVT</string>
+    <string name="monitor_nmhc_catalyst">Catalyseur NMHC</string>
+    <string name="monitor_nox_scr">Post-traitement NOx / SCR</string>
+    <string name="monitor_boost_pressure">Pression de suralimentation</string>
+    <string name="monitor_exhaust_gas_sensor">Capteur de gaz d’échappement</string>
+    <string name="monitor_dpf">Filtre à particules (FAP)</string>
+
+    <!-- Connection steps: the OBD library's, matched in LibraryText.kt. %1$s: protocol name. -->
+    <string name="step_opening">Ouverture de la connexion…</string>
+    <string name="step_resetting">Réinitialisation de l’adaptateur…</string>
+    <string name="step_configuring">Configuration de l’adaptateur…</string>
+    <string name="step_searching_protocol">Recherche du protocole de la voiture…</string>
+    <string name="step_contacting">Contact avec la voiture (%1$s)…</string>
+    <string name="step_reading_info">Lecture des informations du véhicule…</string>
+
+    <!-- Demo adapters (the simulator's scenarios), matched in LibraryText.kt. -->
+    <string name="demo_ibiza_running">Démo · Ibiza 1.2 moteur tournant</string>
+    <string name="demo_ibiza_running_description">ELM327 v2.1 et calculateur moteur simulés : données en direct sur un parcours, 2 codes défaut mémorisés + 1 en attente ; les calculateurs de boîte de vitesses, ABS, airbag, habitacle et combiné répondent en UDS</string>
+    <string name="demo_codes_cleared">Démo · codes tout juste effacés</string>
+    <string name="demo_codes_cleared_description">Même voiture, mais ses codes défaut moteur ont été effacés juste avant la connexion, comme pourrait le faire un vendeur : le voyant est éteint et les autotests recommencent. Les autres calculateurs gardent leurs codes</string>
+    <string name="demo_flaky_clone">Démo · adaptateur clone instable</string>
+    <string name="demo_flaky_clone_description">Même voiture, mais l’adaptateur est lent, perd des réponses et refuse certaines commandes AT</string>
+    <string name="demo_ignition_off">Démo · contact coupé</string>
+    <string name="demo_ignition_off_description">L’adaptateur répond mais pas la voiture (teste le cas d’erreur)</string>
+
+    <!-- Messages from the state holder (CarScanner). -->
+    <string name="msg_connection_lost">Connexion perdue.</string>
+    <string name="msg_ble_none_found">Aucun adaptateur Bluetooth LE trouvé. Vérifiez qu’il est branché et que le contact est mis.</string>
+    <string name="msg_ble_scan_failed">Échec de la recherche : %1$s</string>
+    <string name="msg_connect_car_silent">L’adaptateur fonctionne, mais la voiture n’a pas répondu. Mettez le contact (ou démarrez le moteur) et réessayez.</string>
+    <string name="msg_connect_ble_failed">Impossible de se connecter à %1$s en Bluetooth LE : %2$s. Vérifiez qu’il est branché, que le contact est mis et qu’aucune autre application n’y est connectée.</string>
+    <string name="msg_connect_no_wifi">Le téléphone n’est pas connecté au Wi-Fi. Rejoignez le réseau Wi-Fi de l’adaptateur (souvent appelé « WiFi_OBDII » ou « V-LINK ») et réessayez.</string>
+    <string name="msg_connect_wifi_unreachable">Aucun adaptateur n’a répondu à %1$s. Vérifiez que le téléphone est sur le réseau Wi-Fi de l’adaptateur, que l’adaptateur est branché avec le contact mis, qu’aucune autre application n’y est connectée, et l’adresse (en général 192.168.0.10, port 35000).</string>
+    <string name="msg_connect_failed_device">Impossible de se connecter à %1$s. Vérifiez qu’il est branché, que le contact est mis et qu’aucune autre application n’y est connectée.</string>
+    <string name="msg_connect_failed">Échec de la connexion : %1$s</string>
+    <string name="msg_reconnect_attempt_failed">Échec de la tentative %1$s : %2$s.</string>
+    <string name="msg_reconnect_waiting">Nouvel essai dans %1$s s…</string>
+    <string name="msg_reconnect_trying">Tentative %1$s : %2$s</string>
+    <plurals name="msg_reconnect_failed">
+        <item quantity="one">La connexion à %1$s a été perdue et %2$s tentative de reconnexion a échoué.</item>
+        <item quantity="many">La connexion à %1$s a été perdue et %2$s tentatives de reconnexion ont échoué.</item>
+        <item quantity="other">La connexion à %1$s a été perdue et %2$s tentatives de reconnexion ont échoué.</item>
+    </plurals>
+    <string name="msg_reconnect_last_error">Dernière erreur : %1$s.</string>
+    <string name="msg_reconnect_failed_hint">Vérifiez que l’adaptateur est branché et que le contact est mis, puis reconnectez-vous.</string>
+    <string name="msg_reason_car_silent">la voiture n’a pas répondu (contact coupé ?)</string>
+    <string name="msg_reason_dropped_again">la connexion a de nouveau été coupée</string>
+    <string name="msg_trip_start_failed">Impossible de démarrer l’enregistrement : %1$s</string>
+    <string name="msg_trip_write_failed">Enregistrement arrêté : %1$s</string>
+    <string name="msg_trip_connection_not_restored">La connexion à l’adaptateur a été perdue et n’a pas pu être rétablie.</string>
+    <plurals name="msg_trip_rows_saved">
+        <item quantity="one">%1$s ligne a été enregistrée.</item>
+        <item quantity="many">%1$s lignes ont été enregistrées.</item>
+        <item quantity="other">%1$s lignes ont été enregistrées.</item>
+    </plurals>
+    <string name="msg_trip_saved">Trajet enregistré.</string>
+    <string name="msg_trip_save_failed">Impossible d’enregistrer le trajet : %1$s</string>
+    <string name="msg_session_log_saved">Journal de session enregistré (VIN masqué).</string>
+    <string name="msg_session_log_save_failed">Impossible d’enregistrer le journal de session : %1$s</string>
+    <string name="msg_session_log_prepare_failed">Impossible de préparer le journal de session : %1$s</string>
+    <string name="msg_codes_cleared">Codes défaut effacés. Les moniteurs de préparation sont aussi réinitialisés.</string>
+    <string name="msg_car_refused_the_request">La voiture a refusé la requête : %1$s</string>
+    <string name="msg_car_refused_a_request">La voiture a refusé une requête : %1$s</string>
+    <string name="msg_modules_none_answered">Aucun calculateur n’a répondu. Vérifiez que le contact est mis. Les calculateurs hors des adresses standard doivent avoir leur paire d’adresses ajoutée ci-dessous.</string>
+    <string name="msg_scan_stopped">Recherche arrêtée.</string>
+    <string name="msg_module_scan_needs_can">La recherche de calculateurs nécessite une voiture en CAN 11 bits (la plupart des voitures depuis 2008 environ). Cette voiture utilise un autre protocole.</string>
+    <string name="msg_definitions_need_can">Ces définitions nécessitent une voiture en CAN 11 bits (la plupart des voitures depuis 2008 environ). Cette voiture utilise un autre protocole.</string>
+    <string name="msg_adapter_refused_module_command">L’adaptateur a refusé une commande nécessaire pour s’adresser à un seul calculateur (%1$s). Certains adaptateurs clones ne savent pas le faire.</string>
+    <string name="msg_github_rate_limited">GitHub limite la fréquence des téléchargements sans compte. Réessayez dans une heure.</string>
+    <string name="msg_obdb_no_definitions">L’OBDb n’a pas encore de définitions pour cette voiture. Les définitions communes de sa marque (« tous modèles ») peuvent fonctionner.</string>
+    <string name="msg_vehicles_download_failed">Impossible de télécharger la liste des voitures depuis GitHub. Vérifiez la connexion Internet et réessayez.</string>
+    <string name="msg_definitions_download_failed">Impossible de télécharger les définitions de %1$s depuis GitHub. Vérifiez la connexion Internet et réessayez.</string>
+    <string name="msg_obdb_file_unreadable">Le fichier OBDb de %1$s n’a pas pu être lu (%2$s). Une version plus récente de l’application pourra peut-être le lire.</string>
+    <string name="msg_reading_stopped">Lecture arrêtée.</string>
+    <string name="msg_car_data_no_values">Aucune valeur.</string>
+
+    <!-- After a read: "24 values from 9 requests." %1$s: msg_car_data_values, %2$s: msg_car_data_requests. -->
+    <string name="msg_car_data_values_from">%2$s, %1$s.</string>
+    <plurals name="msg_car_data_values">
+        <item quantity="one">%1$s valeur</item>
+        <item quantity="many">%1$s valeurs</item>
+        <item quantity="other">%1$s valeurs</item>
+    </plurals>
+    <plurals name="msg_car_data_requests">
+        <item quantity="one">%1$s requête</item>
+        <item quantity="many">%1$s requêtes</item>
+        <item quantity="other">%1$s requêtes</item>
+    </plurals>
+    <plurals name="msg_car_data_refused">
+        <item quantity="one">%1$s requête refusée par la voiture : ces valeurs n’existent pas sur ce moteur ou cette finition.</item>
+        <item quantity="many">%1$s requêtes refusées par la voiture : ces valeurs n’existent pas sur ce moteur ou cette finition.</item>
+        <item quantity="other">%1$s requêtes refusées par la voiture : ces valeurs n’existent pas sur ce moteur ou cette finition.</item>
+    </plurals>
+    <plurals name="msg_car_data_no_answer">
+        <item quantity="one">%1$s requête vers des calculateurs qui n’ont pas répondu : ils ne sont peut-être pas dans cette voiture.</item>
+        <item quantity="many">%1$s requêtes vers des calculateurs qui n’ont pas répondu : ils ne sont peut-être pas dans cette voiture.</item>
+        <item quantity="other">%1$s requêtes vers des calculateurs qui n’ont pas répondu : ils ne sont peut-être pas dans cette voiture.</item>
+    </plurals>
+    <plurals name="msg_car_data_skipped">
+        <item quantity="one">%1$s requête non envoyée : vers un calculateur qui n’a pas répondu, ou déjà refusée.</item>
+        <item quantity="many">%1$s requêtes non envoyées : vers un calculateur qui n’a pas répondu, ou déjà refusées.</item>
+        <item quantity="other">%1$s requêtes non envoyées : vers un calculateur qui n’a pas répondu, ou déjà refusées.</item>
+    </plurals>
+    <string name="msg_check_step_codes">Lecture des codes défaut…</string>
+    <string name="msg_check_step_self_tests">Lecture des autotests…</string>
+    <string name="msg_check_step_modules">Recherche d’autres calculateurs : %1$s sur %2$s…</string>
+    <string name="msg_check_module_scan_needs_can">La recherche de calculateurs nécessite une voiture en CAN 11 bits ; cette voiture utilise un autre protocole.</string>
+    <string name="msg_check_adapter_refused_module_command">L’adaptateur a refusé une commande nécessaire pour s’adresser à un seul calculateur (%1$s).</string>
+    <string name="msg_check_stopped">Contrôle arrêté.</string>
+    <string name="msg_console_empty_reply">(réponse vide)</string>
+    <string name="msg_console_connection_lost">Connexion perdue : %1$s</string>
+
+    <!-- Trip recording notifications. -->
+    <string name="notification_channel_recording">Enregistrement de trajet</string>
+    <string name="notification_channel_recording_description">Affichée pendant l’enregistrement d’un trajet</string>
+    <string name="notification_channel_events">Alertes de trajet</string>
+    <string name="notification_channel_events_description">Un enregistrement s’est arrêté de lui-même, par exemple quand l’adaptateur s’est déconnecté</string>
+    <string name="notification_recording_title">Enregistrement du trajet</string>
+    <string name="notification_recording_starting">Démarrage…</string>
+    <string name="notification_recording_stop">Arrêter</string>
+    <plurals name="notification_recording_rows">
+        <item quantity="one">%1$s ligne enregistrée · appuyez pour ouvrir</item>
+        <item quantity="many">%1$s lignes enregistrées · appuyez pour ouvrir</item>
+        <item quantity="other">%1$s lignes enregistrées · appuyez pour ouvrir</item>
+    </plurals>
+    <plurals name="notification_recording_reconnecting">
+        <item quantity="one">Connexion à l’adaptateur perdue, reconnexion… · %1$s ligne enregistrée</item>
+        <item quantity="many">Connexion à l’adaptateur perdue, reconnexion… · %1$s lignes enregistrées</item>
+        <item quantity="other">Connexion à l’adaptateur perdue, reconnexion… · %1$s lignes enregistrées</item>
+    </plurals>
+    <string name="notification_recording_stopped_title">Enregistrement du trajet arrêté</string>
+</resources>

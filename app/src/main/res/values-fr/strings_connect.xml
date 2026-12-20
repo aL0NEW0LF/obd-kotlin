@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluetooth availability -->
+    <string name="connect_no_bluetooth">Cet appareil n’a pas de Bluetooth.</string>
+    <string name="connect_permission_needed">L’autorisation Bluetooth est nécessaire pour communiquer avec l’adaptateur ELM327.</string>
+    <string name="connect_grant_permission">Autoriser le Bluetooth</string>
+    <string name="connect_turn_on_bluetooth">Activer le Bluetooth</string>
+
+    <!-- Setup instructions -->
+    <string name="connect_setup_title">Avant de vous connecter</string>
+    <string name="connect_setup_step_plug">1. Branchez l’ELM327 sur la prise OBD (sous le tableau de bord, à gauche de la colonne de direction).</string>
+    <string name="connect_setup_step_ignition">2. Mettez le contact (le moteur peut tourner).</string>
+    <string name="connect_setup_step_pair">3. Associez l’adaptateur dans les paramètres Bluetooth. Il s’appelle généralement «\u00A0OBDII\u00A0», code PIN 1234 ou 0000.</string>
+    <string name="connect_setup_step_pick">4. Choisissez-le dans la liste ci-dessous.</string>
+    <string name="connect_setup_ble_note">Les adaptateurs Bluetooth LE (souvent vendus comme compatibles iPhone) ne s’associent pas\u00A0: passez l’étape 3 et utilisez «\u00A0Rechercher\u00A0» sous Adaptateurs Bluetooth LE.</string>
+
+    <!-- Paired (classic Bluetooth) devices -->
+    <string name="connect_paired_devices">Appareils associés</string>
+    <string name="connect_pair_new">Associer</string>
+    <string name="connect_no_paired_devices">Aucun appareil associé pour l’instant. Touchez «\u00A0Associer\u00A0» et associez votre adaptateur (code PIN 1234 ou 0000).</string>
+    <string name="connect_paired_likely_obd">%1$s · probablement un adaptateur OBD</string>
+
+    <!-- Bluetooth LE -->
+    <string name="connect_ble_title">Adaptateurs Bluetooth LE</string>
+    <string name="connect_ble_stop">Arrêter</string>
+    <string name="connect_ble_scan">Rechercher</string>
+    <string name="connect_ble_details">%1$s · %2$s dBm</string>
+    <string name="connect_ble_details_likely_obd">%1$s · %2$s dBm · probablement un adaptateur OBD</string>
+
+    <!-- Wi-Fi -->
+    <string name="connect_wifi_title">Adaptateurs Wi-Fi</string>
+    <string name="connect_wifi_settings">Paramètres Wi-Fi</string>
+    <string name="connect_wifi_hint">Connectez-vous d’abord au réseau Wi-Fi de l’adaptateur (souvent nommé «\u00A0WiFi_OBDII\u00A0» ou «\u00A0V-LINK\u00A0»). Android peut signaler que ce réseau n’a pas d’accès à Internet\u00A0: restez connecté malgré tout.</string>
+    <string name="connect_wifi_address">Adresse</string>
+    <string name="connect_wifi_port">Port</string>
+    <string name="connect_wifi_connect">Connecter en Wi-Fi</string>
+
+    <!-- Demo -->
+    <string name="connect_demo_title">Adaptateurs de démo (sans voiture)</string>
+
+    <!-- Connection status card -->
+    <string name="connect_not_connected">Non connecté</string>
+    <string name="connect_connecting_to">Connexion à %1$s</string>
+    <string name="connect_reconnecting_to">Reconnexion à %1$s</string>
+    <string name="connect_connection_dropped">La connexion a été perdue. Un trajet en cours d’enregistrement reprend dès que l’adaptateur est de retour.</string>
+    <string name="connect_stop_and_disconnect">Arrêter et déconnecter</string>
+    <string name="connect_connected_to">Connecté à %1$s</string>
+    <string name="connect_adapter_version">Adaptateur\u00A0: %1$s</string>
+    <string name="connect_protocol">Protocole\u00A0: %1$s</string>
+    <string name="connect_battery">Batterie (à la prise OBD)\u00A0: %1$s</string>
+    <string name="connect_vin">VIN\u00A0: %1$s</string>
+    <string name="connect_not_reported">non communiqué</string>
+    <string name="connect_supported_pids">PID en direct pris en charge\u00A0: %1$s</string>
+    <string name="connect_ecus_answering">Calculateurs qui répondent\u00A0: %1$s</string>
+    <string name="connect_disconnect">Déconnecter</string>
+    <string name="connect_failed">Échec de la connexion</string>
+    <string name="connect_send_diagnostics_hint">Si votre adaptateur ou votre voiture devrait fonctionner, envoyez le diagnostic pour que le problème soit corrigé. Le VIN est masqué.</string>
+    <string name="connect_send_diagnostics">Envoyer le diagnostic</string>
+    <string name="connect_save_session_log">Enregistrer le journal de session</string>
+
+    <!-- Send diagnostics dialog -->
+    <string name="connect_diagnostics_intro">Le diagnostic aide à faire fonctionner votre adaptateur et votre voiture. Il contient\u00A0:</string>
+    <string name="connect_diagnostics_item_log">• le journal de session\u00A0: tout ce que l’adaptateur a envoyé et reçu, avec le VIN masqué</string>
+    <string name="connect_diagnostics_item_result">• le résultat (%1$s) et l’éventuelle erreur</string>
+    <string name="connect_diagnostics_item_device">• le nom de l’adaptateur, le modèle de votre téléphone, les versions d’Android et de l’application</string>
+    <string name="connect_diagnostics_privacy_with_log">Aucune adresse Bluetooth, aucune position. Rien n’est envoyé tant que vous n’avez pas choisi où. «\u00A0Signaler sur GitHub\u00A0» enregistre le journal, puis ouvre le formulaire de rapport d’adaptateur avec ces informations déjà remplies\u00A0: ajoutez-y votre voiture et joignez-y le journal.</string>
+    <string name="connect_diagnostics_privacy_no_log">Aucune adresse Bluetooth, aucune position. Rien n’est envoyé tant que vous n’avez pas choisi où. «\u00A0Signaler sur GitHub\u00A0» ouvre le formulaire de rapport d’adaptateur avec ces informations déjà remplies.</string>
+    <string name="connect_report_on_github">Signaler sur GitHub</string>
+    <string name="connect_share">Partager…</string>
+    <string name="connect_cancel">Annuler</string>
+    <string name="connect_no_browser">Aucun navigateur trouvé pour ouvrir le formulaire de rapport.</string>
+
+    <!-- How the connection went -->
+    <string name="connect_result_unfinished">connexion non terminée</string>
+    <string name="connect_result_connected">connecté</string>
+    <string name="connect_result_connected_lost">connecté, puis connexion perdue</string>
+    <string name="connect_result_failed">ne se connecte pas</string>
+</resources>

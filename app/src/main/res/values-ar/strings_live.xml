@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live dashboard -->
+    <string name="live_no_supported_pids">لم تُشِر وحدة التحكم إلى دعم أيٍّ من قيم PID الخاصة بلوحة القياس.</string>
+    <string name="live_no_values_selected">لم تُحدَّد أي قيم. اضغط «اختيار القيم» لتحديد ما يُعرض.</string>
+    <plurals name="live_header">
+        <item quantity="zero">%1$s من %2$s قيم · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="one">%1$s من قيمة واحدة · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="two">%1$s من قيمتين · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="few">%1$s من %2$s قيم · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="many">%1$s من %2$s قيمة · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="other">%1$s من %2$s قيمة · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+    </plurals>
+    <plurals name="live_header_with_refresh">
+        <item quantity="zero">%1$s من %2$s قيم · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="one">%1$s من قيمة واحدة · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="two">%1$s من قيمتين · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="few">%1$s من %2$s قيم · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="many">%1$s من %2$s قيمة · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+        <item quantity="other">%1$s من %2$s قيمة · تحديث كل %3$s ث · اضغط على بطاقة لعرض رسمها البياني، واضغط عليها مطوّلًا لنقلها</item>
+    </plurals>
+    <string name="live_choose_values">اختيار القيم</string>
+    <string name="live_choose_values_hint">يقرأ المحوّل القيم واحدة تلو الأخرى، لذا كلما قلّ عدد القيم زادت سرعة تحديثها.</string>
+    <string name="live_choose_values_hint_recording">يقرأ المحوّل القيم واحدة تلو الأخرى، لذا كلما قلّ عدد القيم زادت سرعة تحديثها. تحتفظ الرحلة الجاري تسجيلها بأعمدتها حتى توقفها.</string>
+    <string name="live_round_gauges">عدّادات دائرية لدورات المحرك والسرعة</string>
+    <string name="live_done">تم</string>
+    <string name="live_show_all">إظهار الكل</string>
+    <string name="live_record_trip">تسجيل الرحلة</string>
+    <plurals name="live_recording_status">
+        <item quantity="zero">جارٍ التسجيل · %1$s · لا صفوف</item>
+        <item quantity="one">جارٍ التسجيل · %1$s · صف واحد</item>
+        <item quantity="two">جارٍ التسجيل · %1$s · صفّان</item>
+        <item quantity="few">جارٍ التسجيل · %1$s · %2$s صفوف</item>
+        <item quantity="many">جارٍ التسجيل · %1$s · %2$s صفًا</item>
+        <item quantity="other">جارٍ التسجيل · %1$s · %2$s صف</item>
+    </plurals>
+    <string name="live_stop">إيقاف</string>
+    <string name="live_gauge_description">%1$s: %2$s %3$s. اضغط لعرض الرسم البياني.</string>
+
+    <!-- Live chart -->
+    <string name="live_duration_seconds">%1$s ث</string>
+    <string name="live_duration_minutes">%1$s د</string>
+    <string name="live_chart_title_with_unit">%1$s (%2$s)</string>
+    <string name="live_chart_close">إغلاق</string>
+    <string name="live_stat_now">الآن</string>
+    <string name="live_stat_min">الأدنى</string>
+    <string name="live_stat_avg">المتوسط</string>
+    <string name="live_stat_max">الأقصى</string>
+    <string name="live_chart_description_empty">الرسم البياني لـ%1$s، لا توجد بيانات بعد</string>
+    <plurals name="live_chart_description">
+        <item quantity="zero">الرسم البياني لـ%1$s خلال آخر %2$s ثانية: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+        <item quantity="one">الرسم البياني لـ%1$s خلال آخر ثانية: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+        <item quantity="two">الرسم البياني لـ%1$s خلال آخر ثانيتين: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+        <item quantity="few">الرسم البياني لـ%1$s خلال آخر %2$s ثوانٍ: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+        <item quantity="many">الرسم البياني لـ%1$s خلال آخر %2$s ثانية: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+        <item quantity="other">الرسم البياني لـ%1$s خلال آخر %2$s ثانية: الآن %3$s، الأدنى %4$s، الأقصى %5$s</item>
+    </plurals>
+    <string name="live_chart_collecting">جارٍ جمع البيانات…</string>
+    <string name="live_chart_now">الآن</string>
+    <string name="live_chart_axis_seconds_ago">−%1$s s</string>
+    <string name="live_chart_axis_minutes_ago">−%1$s min</string>
+    <string name="live_chart_seconds_ago">قبل %1$s ث</string>
+</resources>
