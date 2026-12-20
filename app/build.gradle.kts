@@ -46,7 +46,17 @@ android {
         }
     }
 
+    // Lists the translations (values-fr, values-ar…) for Android's per-app language setting; the
+    // default language is in res/resources.properties.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildTypes {
+        // Pseudo-locales en-XA (long text) and ar-XB (right to left) to check layouts without a translator.
+        debug {
+            isPseudoLocalesEnabled = true
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             optimization {
