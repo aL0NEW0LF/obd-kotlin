@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.carscanner.ui.screens.CarDataScreen
+import com.example.carscanner.ui.screens.CheckScreen
 import com.example.carscanner.ui.screens.ConnectScreen
 import com.example.carscanner.ui.screens.ConsoleScreen
 import com.example.carscanner.ui.screens.DashboardScreen
@@ -43,6 +44,7 @@ private enum class AppTab(val title: String, val needsConnection: Boolean) {
     Live("Live", true),
     Codes("Codes", true),
     Modules("Modules", true),
+    Check("Check", true),
     // Picking the car and downloading its definitions works without an adapter.
     CarData("Car data", false),
     Trips("Trips", false),
@@ -80,7 +82,7 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
         topBar = {
             Column {
                 TopAppBar(title = { Text("Car Scanner") })
-                // Scrollable: seven tabs don't fit a phone's width with readable labels.
+                // Scrollable: eight tabs don't fit a phone's width with readable labels.
                 PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                     AppTab.entries.forEach { item ->
                         Tab(
@@ -144,6 +146,15 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onStop = scanner::stopModuleScan,
                 onAddAddress = scanner::addModuleAddress,
                 onRemoveAddress = scanner::removeModuleAddress,
+                modifier = contentModifier,
+            )
+            AppTab.Check -> CheckScreen(
+                check = state.check,
+                connected = state.connection is ConnectionState.Connected,
+                vin = (state.connection as? ConnectionState.Connected)?.info?.vin,
+                onRun = scanner::runUsedCarCheck,
+                onStop = scanner::stopUsedCarCheck,
+                report = scanner::usedCarReport,
                 modifier = contentModifier,
             )
             AppTab.CarData -> CarDataScreen(

@@ -1,4 +1,5 @@
 public final class io/github/al0new0lf/obd/simulator/DemoScenario : java/lang/Enum {
+	public static final field CODES_CLEARED Lio/github/al0new0lf/obd/simulator/DemoScenario;
 	public static final field FLAKY_CLONE Lio/github/al0new0lf/obd/simulator/DemoScenario;
 	public static final field IBIZA_RUNNING Lio/github/al0new0lf/obd/simulator/DemoScenario;
 	public static final field IGNITION_OFF Lio/github/al0new0lf/obd/simulator/DemoScenario;

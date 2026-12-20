@@ -9,6 +9,11 @@ public enum class DemoScenario(public val displayName: String, public val descri
         description = "Simulated ELM327 v2.1 and engine ECU: live data on a drive loop, 2 stored + 1 pending fault code; " +
             "gearbox, ABS, airbag, body and cluster modules answer UDS",
     ),
+    CODES_CLEARED(
+        displayName = "Demo · codes just cleared",
+        description = "Same car, but its engine fault codes were cleared just before you connected, as a seller " +
+            "might do: the light is off and the self-tests start again. The other modules keep their codes",
+    ),
     FLAKY_CLONE(
         displayName = "Demo · flaky clone adapter",
         description = "Same car, but the adapter is slow, drops some replies and rejects some AT commands",

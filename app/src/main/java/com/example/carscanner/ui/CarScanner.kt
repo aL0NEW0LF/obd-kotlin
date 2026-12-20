@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.example.carscanner.check.UsedCarCheck
+import com.example.carscanner.check.UsedCarReadings
+import com.example.carscanner.check.usedCarReportText
 import com.example.carscanner.obd.AdapterLink
 import com.example.carscanner.obd.BATTERY_VOLTAGE
 import com.example.carscanner.obd.DASHBOARD_PIDS
@@ -100,6 +103,11 @@ private const val PIDS_PER_READ = 6
 
 /** PID 1F, run time since engine start: shown as hh:mm:ss, recorded in seconds. */
 private const val RUN_TIME_PID = 0x1F
+
+/** PID 21 (distance with the check-engine light on) and 4E (engine time since codes cleared). */
+private const val KM_WITH_MIL_ON_PID = 0x21
+private const val MINUTES_SINCE_CLEAR_PID = 0x4E
+private val CLEAR_COUNTER_PIDS = listOf(KM_WITH_MIL_ON_PID, MINUTES_SINCE_CLEAR_PID)
 
 /** When to try again after the adapter connection drops. */
 private val RECONNECT_POLICY = ReconnectPolicy()
@@ -194,6 +202,15 @@ data class CarDataState(
     val message: String? = null,
 )
 
+data class CheckState(
+    val running: Boolean = false,
+    /** What the running check is doing, for its progress line. */
+    val step: String? = null,
+    /** The last check of this connection; null before one completes. */
+    val result: UsedCarCheck? = null,
+    val message: String? = null,
+)
+
 data class ConsoleLine(val text: String, val kind: Kind) {
     enum class Kind { Sent, Reply, Error }
 }
@@ -222,6 +239,7 @@ data class UiState(
     val dtc: DtcState = DtcState(),
     val modules: ModulesState = ModulesState(),
     val carData: CarDataState = CarDataState(),
+    val check: CheckState = CheckState(),
     val console: List<ConsoleLine> = emptyList(),
     val consoleBusy: Boolean = false,
     /** Non-null while a trip is being recorded. */
@@ -289,6 +307,7 @@ class CarScanner(private val app: Application) {
 
     /** What the car showed it doesn't have; reset for each connection, since it may be another car. */
     private var carDataMemory = CarDataMemory()
+    private var checkJob: Job? = null
 
     /** Set by [connectDemo]: the simulated car's module addresses, for the module scan. */
     private var demoModules: List<ModuleAddress> = emptyList()
@@ -488,6 +507,7 @@ class CarScanner(private val app: Application) {
                             demoAddresses = demoModules,
                         ),
                         carData = it.carData.withYearFromVin(connected.info.vin).copy(values = emptyList(), message = null),
+                        check = CheckState(),
                         console = emptyList(),
                     )
                 }
@@ -521,6 +541,7 @@ class CarScanner(private val app: Application) {
         reconnectJob?.cancel()
         moduleScanJob?.cancel()
         carDataJob?.cancel()
+        checkJob?.cancel()
         finishRecording()
         cancelPolling()
         session = null
@@ -1099,6 +1120,70 @@ class CarScanner(private val app: Application) {
 
     private fun updateCarData(change: CarDataState.() -> CarDataState) {
         _state.update { it.copy(carData = it.carData.change()) }
+    }
+
+    // ---- Used-car check ----
+
+    /**
+     * Reads what a buyer should know (fault codes, self-tests, when the codes were cleared, the other
+     * modules) and assesses it. Reading only: nothing is cleared.
+     */
+    fun runUsedCarCheck() {
+        val session = session ?: return
+        if (checkJob?.isActive == true) return
+        val candidates = _state.value.modules.candidates
+        checkJob = scope.launch {
+            updateCheck { CheckState(running = true, step = "Reading the fault codes…") }
+            try {
+                val codes = session.readTroubleCodes()
+                updateCheck { copy(step = "Reading the self-tests…") }
+                val readiness = session.readReadiness()
+                val counters = session.readPids(CLEAR_COUNTER_PIDS.filter { it in session.supportedPids })
+                var moduleScanProblem: String? = null
+                val modules = try {
+                    session.scanModules(candidates) { checked, total ->
+                        updateCheck { copy(step = "Looking for other modules: ${checked.coerceAtLeast(1)} of $total…") }
+                    }
+                } catch (_: IllegalStateException) {
+                    moduleScanProblem = "The module scan needs a car on 11-bit CAN; this car uses another protocol."
+                    null
+                } catch (e: ObdException) {
+                    if (e is ConnectionLostException) throw e
+                    moduleScanProblem = "The adapter refused a command needed to address a single module (${e.message})."
+                    null
+                }
+                val readings = UsedCarReadings(
+                    codes = codes,
+                    readiness = readiness,
+                    kmWithMilOn = counters[KM_WITH_MIL_ON_PID]?.value?.toInt(),
+                    minutesSinceClear = counters[MINUTES_SINCE_CLEAR_PID]?.value?.toInt(),
+                    modules = modules,
+                    moduleScanProblem = moduleScanProblem,
+                )
+                updateCheck { copy(result = UsedCarCheck(readings, LocalDateTime.now())) }
+            } catch (e: CancellationException) {
+                updateCheck { copy(message = "Check stopped.") }
+                throw e
+            } catch (_: ConnectionLostException) {
+                onConnectionLost(session)
+                updateCheck { copy(message = "Connection lost.") }
+            } catch (e: ObdException) {
+                updateCheck { copy(message = "The car refused a request: ${e.message}") }
+            } finally {
+                updateCheck { copy(running = false, step = null) }
+            }
+        }
+    }
+
+    fun stopUsedCarCheck() {
+        checkJob?.cancel()
+    }
+
+    /** The finished check as text for the share sheet; null if there is none. */
+    fun usedCarReport(): String? = _state.value.check.result?.let { usedCarReportText(it, appVersion()) }
+
+    private fun updateCheck(change: CheckState.() -> CheckState) {
+        _state.update { it.copy(check = it.check.change()) }
     }
 
     // ---- Console ----
