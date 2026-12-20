@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.carscanner.ui.screens.CheckScreen
 import com.example.carscanner.ui.screens.ConnectScreen
 import com.example.carscanner.ui.screens.ConsoleScreen
 import com.example.carscanner.ui.screens.DashboardScreen
@@ -42,6 +43,7 @@ private enum class AppTab(val title: String, val needsConnection: Boolean) {
     Live("Live", true),
     Codes("Codes", true),
     Modules("Modules", true),
+    Check("Check", true),
     Trips("Trips", false),
     Console("Console", true),
 }
@@ -141,6 +143,15 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 onStop = scanner::stopModuleScan,
                 onAddAddress = scanner::addModuleAddress,
                 onRemoveAddress = scanner::removeModuleAddress,
+                modifier = contentModifier,
+            )
+            AppTab.Check -> CheckScreen(
+                check = state.check,
+                connected = state.connection is ConnectionState.Connected,
+                vin = (state.connection as? ConnectionState.Connected)?.info?.vin,
+                onRun = scanner::runUsedCarCheck,
+                onStop = scanner::stopUsedCarCheck,
+                report = scanner::usedCarReport,
                 modifier = contentModifier,
             )
             AppTab.Trips -> TripsScreen(
