@@ -74,7 +74,8 @@ type(scope): short summary in the imperative
 ```
 
 - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`.
-- Scopes: `app`, `obd` (several library modules), `obd-core`, `obd-android`, `obd-simulator`.
+- Scopes: `app`, `obd` (several library modules), `obd-core`, `obd-android`, `obd-simulator`,
+  `obd-signalsets`.
   Leave the scope out for repository-wide changes.
 - Mark breaking library changes with `!` (e.g. `feat(obd-core)!: ...`) and explain them in the
   body.
@@ -147,7 +148,7 @@ never in the repository). Without them, `assembleRelease` builds an unsigned APK
 
 ## Releasing (maintainers)
 
-The library (`obd-core`, `obd-android`, `obd-simulator`) is released under
+The library (`obd-core`, `obd-android`, `obd-simulator`, `obd-signalsets`) is released under
 `io.github.al0new0lf.obd` to a Maven repository on GitHub Pages,
 <https://al0new0lf.github.io/obd-kotlin/maven>, by `.github/workflows/release.yml`. (Only `0.2.0` is
 on Maven Central: Central's free tier allows too few releases a month.) Pushing a tag starts it:
@@ -162,7 +163,7 @@ on Maven Central: Central's free tier allows too few releases a month.) Pushing 
    ```
 
 The workflow checks that the tag matches `OBD_VERSION` and that the version isn't released yet, runs
-`./gradlew check`, signs the three modules and commits them to the `maven-repo` branch, which holds
+`./gradlew check`, signs the four modules and commits them to the `maven-repo` branch, which holds
 the repository's files. It then deploys GitHub Pages: the API docs at
 <https://al0new0lf.github.io/obd-kotlin/> and the whole `maven-repo` branch under `/maven`. The new
 version can be downloaded a few minutes later. A released version must never be changed or deleted;

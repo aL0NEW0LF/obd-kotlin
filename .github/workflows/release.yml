@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the OBD library (obd-core, obd-android, obd-simulator) to the Maven repository on GitHub
+# Publishes the OBD library (obd-core, obd-android, obd-simulator, obd-signalsets) to the Maven repository on GitHub
 # Pages (https://al0new0lf.github.io/obd-kotlin/maven) when a tag obd-vX.Y.Z is pushed, then
 # redeploys the Pages site: the API docs plus that repository. The tag must match OBD_VERSION in
 # gradle.properties. See "Releasing" in CONTRIBUTING.md for the steps and the secrets it needs.
@@ -99,7 +99,7 @@ jobs:
       - name: Check
         run: ./gradlew check
 
-      # Writes the signed artifacts, checksums and updated maven-metadata.xml of all three modules
+      # Writes the signed artifacts, checksums and updated maven-metadata.xml of all four modules
       # into the checked-out branch.
       - name: Publish
         run: ./gradlew publishAllPublicationsToGithubPagesRepository -PobdMavenRepo="$MAVEN_REPO"

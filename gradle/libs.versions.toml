@@ -11,6 +11,7 @@ composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 coroutines = "1.11.0"
+serialization = "1.13.0"
 reorderable = "3.1.0"
 annotation = "1.11.0"
 dokka = "2.3.1"
@@ -36,6 +37,7 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 

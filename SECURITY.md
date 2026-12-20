@@ -22,7 +22,7 @@ normal issue.
 Use GitHub's private vulnerability reporting: on the repository page, go to **Security** >
 **Report a vulnerability**. Don't open a public issue for these.
 
-Please include the affected module (`app`, `obd-core`, `obd-android`, `obd-simulator`), the version
+Please include the affected module (`app`, `obd-core`, `obd-android`, `obd-simulator`, `obd-signalsets`), the version
 or commit, and steps to reproduce. Reproducing with the simulator (`SimulatedElm327`) is preferred;
 don't test write-guard bypasses on a car you depend on. Redact your VIN.
 

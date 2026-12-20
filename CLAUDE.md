@@ -31,6 +31,7 @@ Per-module tests (KMP modules only have a JVM target, so their tests run as `jvm
 ```shell
 ./gradlew :obd-core:jvmTest
 ./gradlew :obd-simulator:jvmTest
+./gradlew :obd-signalsets:jvmTest
 ./gradlew :obd-android:testDebugUnitTest
 ./gradlew :app:testDebugUnitTest
 
@@ -42,7 +43,8 @@ Per-module tests (KMP modules only have a JVM target, so their tests run as `jvm
 ## Module layout and boundaries
 
 Gradle project paths don't match directories: `:obd-core` → `obd/core`, `:obd-android` →
-`obd/android`, `:obd-simulator` → `obd/simulator` (see `settings.gradle.kts`).
+`obd/android`, `:obd-simulator` → `obd/simulator`, `:obd-signalsets` → `obd/signalsets` (see
+`settings.gradle.kts`).
 
 - **`obd/` must never depend on `app/`.** It is designed to be split out with
   `git subtree split --prefix=obd` and keeps its own `LICENSE` and `README.md`.
@@ -51,6 +53,10 @@ Gradle project paths don't match directories: `:obd-core` → `obd/core`, `:obd-
 - **`obd-android`** is an Android library with `minSdk 23` (the app is `minSdk 36`); don't raise it
   casually. It depends on `obd-core` via `api`.
 - **`obd-simulator`** is KMP and exposes `obd-core` via `api`.
+- **`obd-signalsets`** is KMP, exposes `obd-core` via `api`, and reads OBDb signal sets (JSON tree
+  API of kotlinx-serialization, no compiler plugin). It ships no OBDb data: that data is CC BY-SA
+  4.0, and the only copy in the repo is the test excerpt in `src/jvmTest/resources/obdb`, with its
+  attribution README.
 - All `obd-*` modules use `explicitApi()`, so public declarations need explicit visibility and KDoc.
 - Maven coordinates, POM metadata, Dokka and signing for all `obd-*` modules are configured once in
   the root `build.gradle.kts` `subprojects {}` block; each module only sets its `description`.
@@ -132,7 +138,8 @@ separator).
 - The VIN is personal data (EU): don't log it or put it in fixtures/screenshots unredacted.
 - Comments explain why, not what. Official Kotlin code style.
 - Conventional Commits: `type(scope): summary`, types `feat fix docs refactor test build ci chore`,
-  scopes `app`, `obd` (several library modules), `obd-core`, `obd-android`, `obd-simulator` (omit for
+  scopes `app`, `obd` (several library modules), `obd-core`, `obd-android`, `obd-simulator`,
+  `obd-signalsets` (omit for
   repo-wide). Breaking library changes use `!`. Branch per change (`feat/...`, `fix/...`, `docs/...`,
   `ci/...`, `chore/...`) off `main`; merge commits read `merge: <branch> into main`. Don't bump
   versions in feature branches.
