@@ -32,6 +32,8 @@ later.
 - **Modules**: scans for the car's modules (engine, gearbox, ABS, airbag…) at the standard OBD
   addresses and any address pairs you add, and shows what each one says about itself and its fault
   codes. Reading only.
+- **Check**: a used-car check for buyers: fault codes, self-tests, signs that the codes were cleared
+  recently and the other modules' codes, with a verdict and a report to share (VIN left out).
 - **Trips**: record a trip in the background (foreground service with a Stop button in the
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
