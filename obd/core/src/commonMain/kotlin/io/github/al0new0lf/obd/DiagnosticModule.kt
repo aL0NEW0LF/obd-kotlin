@@ -30,6 +30,12 @@ public data class ModuleAddress(val request: Int, val response: Int) {
         /** The engine ECU's address pair, defined by ISO 15765-4 for OBD-II. */
         public val ENGINE: ModuleAddress = ModuleAddress(0x7E0, 0x7E8)
 
+        /**
+         * The 8 address pairs ISO 15765-4 reserves for emission-related ECUs, 7E0 / 7E8 to 7E7 / 7EF.
+         * Which module sits at each one (after the engine at 7E0) depends on the car.
+         */
+        public val OBD_ECUS: List<ModuleAddress> = (0..7).map { ModuleAddress(0x7E0 + it, 0x7E8 + it) }
+
         internal const val FUNCTIONAL_ID = 0x7DF
     }
 }
@@ -155,15 +161,30 @@ public class DiagnosticModule internal constructor(
 
     /**
      * Reads the module's name, part number, software and hardware numbers and serial number, one
-     * identifier at a time (many modules refuse several in one request).
+     * identifier at a time (many modules refuse several in one request). An identifier the module
+     * refuses or doesn't answer is null; [NoDataException] only if it answered none of them.
      */
-    public suspend fun readIdentification(): ModuleIdentification = ModuleIdentification(
-        systemName = readTextOrNull(SYSTEM_NAME),
-        partNumber = readTextOrNull(SPARE_PART_NUMBER),
-        softwareVersion = readTextOrNull(SOFTWARE_VERSION),
-        hardwareNumber = readTextOrNull(HARDWARE_NUMBER),
-        serialNumber = readTextOrNull(SERIAL_NUMBER),
-    )
+    public suspend fun readIdentification(): ModuleIdentification {
+        var answered = false
+        suspend fun text(identifier: Int): String? = try {
+            decodeIdentifierText(readIdentifier(identifier)).also { answered = true }
+        } catch (_: NegativeResponseException) {
+            answered = true
+            null
+        } catch (_: NoDataException) {
+            null // some modules stay silent instead of refusing
+        }
+
+        val identification = ModuleIdentification(
+            systemName = text(SYSTEM_NAME),
+            partNumber = text(SPARE_PART_NUMBER),
+            softwareVersion = text(SOFTWARE_VERSION),
+            hardwareNumber = text(HARDWARE_NUMBER),
+            serialNumber = text(SERIAL_NUMBER),
+        )
+        if (!answered) throw NoDataException("22F197")
+        return identification
+    }
 
     /**
      * Reads the fault codes whose status matches [statusMask] (UDS service 19, sub-function 02).
@@ -177,12 +198,6 @@ public class DiagnosticModule internal constructor(
     /** Clears every fault code of this module (UDS service 14, all groups). Requires [ObdOptions.allowWrites]. */
     public suspend fun clearFaultCodes() {
         request(0x14, 0xFF, 0xFF, 0xFF, timeout = maxOf(client.options.commandTimeout, 10.seconds))
-    }
-
-    private suspend fun readTextOrNull(identifier: Int): String? = try {
-        decodeIdentifierText(readIdentifier(identifier))
-    } catch (_: NegativeResponseException) {
-        null
     }
 
     override fun toString(): String = "DiagnosticModule($address)"

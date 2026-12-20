@@ -8,37 +8,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * An ELM327 with headers off (the client's state before connect) that answers AT commands with OK,
- * except those in [rejected], and requests from [replies]; anything else gets NO DATA.
- */
-private class ScriptedAdapter(
-    private val replies: Map<String, List<String>> = emptyMap(),
-    private val rejected: Set<String> = emptySet(),
-) : ObdTransport {
-    val sent = mutableListOf<String>()
-    private val pending = ArrayDeque<Byte>()
-
-    override suspend fun write(bytes: ByteArray) {
-        val command = bytes.decodeToString().trimEnd('\r')
-        sent += command
-        val lines = when {
-            command in rejected -> listOf("?")
-            command.startsWith("AT") -> listOf("OK")
-            else -> replies[command] ?: listOf("NO DATA")
-        }
-        (lines.joinToString("") { "$it\r" } + "\r>").encodeToByteArray().forEach { pending.addLast(it) }
-    }
-
-    override suspend fun read(buffer: ByteArray): Int {
-        var n = 0
-        while (n < buffer.size && pending.isNotEmpty()) buffer[n++] = pending.removeFirst()
-        return n
-    }
-
-    override fun close() = Unit
-}
-
 class DiagnosticModuleTest {
 
     private val abs = ModuleAddress(0x760, 0x768)
