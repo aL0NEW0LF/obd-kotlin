@@ -1,6 +1,7 @@
 package com.example.carscanner.obdb
 
 import com.example.carscanner.ui.carDataSummaryText
+import com.example.carscanner.ui.inEnglish
 import io.github.al0new0lf.obd.ObdClient
 import io.github.al0new0lf.obd.ObdOptions
 import io.github.al0new0lf.obd.signalsets.SignalSet
@@ -85,16 +86,16 @@ class CarDataReaderTest {
 
     @Test
     fun summarisesARead() {
-        assertEquals("1 value from 1 request.", carDataSummaryText(CarDataSummary(1, 0, 0, 0), values = 1))
+        assertEquals("1 value from 1 request.", carDataSummaryText(CarDataSummary(1, 0, 0, 0), values = 1).inEnglish())
         assertEquals(
             "12 values from 5 requests. 3 requests refused by the car: those values aren't on this engine or trim. " +
                 "1 request to modules that didn't answer: they may not be in this car. 4 requests not sent: to a " +
                 "module that didn't answer, or refused before.",
-            carDataSummaryText(CarDataSummary(5, 3, 1, 4), values = 12),
+            carDataSummaryText(CarDataSummary(5, 3, 1, 4), values = 12).inEnglish(),
         )
         assertEquals(
             "No values. 2 requests refused by the car: those values aren't on this engine or trim.",
-            carDataSummaryText(CarDataSummary(0, 2, 0, 0), values = 0),
+            carDataSummaryText(CarDataSummary(0, 2, 0, 0), values = 0).inEnglish(),
         )
     }
 

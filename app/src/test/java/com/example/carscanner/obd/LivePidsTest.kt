@@ -25,7 +25,7 @@ class LivePidsTest {
     @Test
     fun everyDashboardPidHasADecoder() {
         DASHBOARD_PIDS.filterNot { it.fromAdapter }.forEach { livePid ->
-            assertNotNull(livePid.label, Pids[livePid.pid])
+            assertNotNull(livePid.name, Pids[livePid.pid])
         }
     }
 
