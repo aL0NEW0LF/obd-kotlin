@@ -11,6 +11,7 @@ USB), built for coroutines and for the quirks of cheap clone adapters.
 | `obd-core` | ELM327 driver, `ObdClient`, reply parser, PID / fault code / readiness / freeze frame decoding, session recording and replay, `WifiConnector` (Wi-Fi adapters, JVM). Kotlin Multiplatform (JVM target today; no `java.*` in common code). |
 | `obd-android` | Android transports: `BluetoothConnector` (Bluetooth Classic, SPP) and `BleConnector` + `BleScanner` (Bluetooth LE). |
 | `obd-simulator` | `SimulatedElm327`: an in-process ELM327 + petrol engine ECU, to develop and test without a car. Gearbox, ABS, airbag, body and instrument cluster modules answer UDS read requests (session, tester present, identification, fault codes) and clearing, once addressed with `AT SH` (and `AT CRA` outside 7E8-7EF); `DemoScenario.moduleAddresses` lists them. |
+| `obd-signalsets` | Reads manufacturer-specific values (odometer, oil temperature, gearbox data…) described by [OBDb](https://github.com/OBDb) signal sets: parses the files, picks the commands for a model year, sends them to the right module and decodes the replies. Contains no OBDb data. |
 
 ## Installation
 
@@ -36,6 +37,7 @@ dependencyResolutionManagement {
 dependencies {
     implementation("io.github.al0new0lf.obd:obd-core:0.3.0")
     implementation("io.github.al0new0lf.obd:obd-android:0.3.0")     // Android Bluetooth transports
+    implementation("io.github.al0new0lf.obd:obd-signalsets:0.3.0")  // OBDb signal sets
     testImplementation("io.github.al0new0lf.obd:obd-simulator:0.3.0")
 }
 ```
@@ -127,6 +129,36 @@ are manufacturer-specific; `ModuleAddress.ENGINE` (7E0 / 7E8) is the only standa
 `readIdentification` leaves out the VIN on purpose. Adapters older than ELM327 v2.1 don't wait for
 modules that answer "response pending", so slow modules may give `NO DATA` on them.
 
+### Manufacturer data (OBDb signal sets)
+
+Beyond standard OBD-II, the [OBDb](https://github.com/OBDb) documents what each make and model's
+modules report: the real odometer, oil temperature, gearbox values and more. Each car has a
+repository whose `signalsets/v3/default.json` (and files for particular model years) lists the
+requests and how to decode their replies. `obd-signalsets` reads those files; it doesn't ship or
+download any, so where an app gets them from is up to it:
+
+```kotlin
+val signalSet = SignalSet.parse(json)            // e.g. OBDb/Seat-Ibiza signalsets/v3/default.json
+for (command in signalSet.commandsFor(modelYear = 2012)) {
+    if (command.address == null) continue        // 29-bit, extended addressing or K-line: not supported yet
+    val values = client.readSignals(command)     // module request, e.g. 714 / 77E 22 22 03
+    values.forEach { println("${it.signal.name}: ${it.text} ${it.signal.unitSymbol}") }  // "Odometer: 15501 km"
+}
+```
+
+Decoding follows the OBDb's rules (bit offset and length, byte order, sign, scaling, limits, values
+marked unavailable, named states) and is checked against replies recorded by OBDb contributors. Only
+read services are sent (01, 21 and 22); a command that needs a diagnostic session gets it first, and
+the client's write guard still refuses the programming session. The VIN identifier (22 F190) is never
+read this way. `SignalCommand.refreshSeconds` says how often a value is worth reading again, and
+`SignalCommand.debug` marks values the OBDb contributors are still verifying.
+
+OBDb data is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) by the OBDb
+contributors. An app that uses it must credit the OBDb, for example on its licenses screen
+("Vehicle signal definitions from the OBDb (https://github.com/OBDb), by OBDb contributors, licensed
+under CC BY-SA 4.0"), and the OBDb maintainers ask to be told before a product using their data
+launches: see https://github.com/OBDb.
+
 ### Recording and replaying sessions
 
 `RecordingTransport` wraps any transport and logs every byte sent and received, with timings.
@@ -194,7 +226,7 @@ reproduce a timeout; in `runTest` they run in virtual time.
 | Command | What it does |
 |---|---|
 | `./gradlew check` | Unit tests, Android lint, and the public API check of the `obd-*` modules |
-| `./gradlew :dokkaGenerate` | API docs for the three modules, in `build/dokka/html` (the latest release's are at <https://al0new0lf.github.io/obd-kotlin/>) |
+| `./gradlew :dokkaGenerate` | API docs for the four modules, in `build/dokka/html` (the latest release's are at <https://al0new0lf.github.io/obd-kotlin/>) |
 | `./gradlew publishToMavenLocal` | All artifacts, POMs and javadoc jars, into `~/.m2` |
 | `./gradlew publishAllPublicationsToGithubPagesRepository` | The release's Maven repository layout, unsigned, into `build/maven-repo` |
 | `./gradlew updateKotlinAbi` | Accepts a public API change (rewrites `obd/*/api/*.api`) |
@@ -206,13 +238,13 @@ Each module's public API is recorded in `obd/<module>/api/<module>.api`. `checkK
 breaks users of the library. If the change is intended, run `updateKotlinAbi` and commit the updated
 `.api` file with the change; the diff makes API changes visible in review.
 
-`obd-core` and `obd-simulator` use Kotlin's built-in ABI validation. `obd-android` uses the
+`obd-core`, `obd-simulator` and `obd-signalsets` use Kotlin's built-in ABI validation. `obd-android` uses the
 standalone binary-compatibility-validator tasks on its release classes, because Kotlin's validation
 doesn't see AGP 9's built-in Kotlin compilation yet. Both produce the same file format.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `check`, builds the sample app and the API docs,
 and publishes the library to a local Maven repository, on every push to `main` and on pull requests. The docs and the debug APK are uploaded as artifacts.
-Pushing a tag `obd-vX.Y.Z` publishes the three modules to the Maven repository and the API docs on
+Pushing a tag `obd-vX.Y.Z` publishes the four modules to the Maven repository and the API docs on
 GitHub Pages (`.github/workflows/release.yml`; see "Releasing" in [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 ## Privacy
@@ -230,4 +262,5 @@ from those documents are copied; fault code descriptions are written in this lib
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). The OBDb test data in `signalsets/src/jvmTest/resources/obdb` is
+CC BY-SA 4.0 (see the README there).
