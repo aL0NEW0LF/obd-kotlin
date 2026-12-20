@@ -32,6 +32,9 @@ later.
 - **Modules**: scans for the car's modules (engine, gearbox, ABS, airbag…) at the standard OBD
   addresses and any address pairs you add, and shows what each one says about itself and its fault
   codes. Reading only.
+- **Car data**: values beyond the OBD standard (oil temperature, gear, battery state…), read with the
+  definitions of the [OBDb](https://github.com/OBDb). Pick your car and its definitions are
+  downloaded from GitHub; nothing is bundled with the app. Reading only.
 - **Trips**: record a trip in the background (foreground service with a Stop button in the
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
@@ -72,8 +75,10 @@ clearing codes.
 
 ## Privacy
 
-Nothing is sent anywhere on its own: the app talks only to the adapter, and diagnostics go only
-where you send them. The VIN is personal data in the EU, so redact it when you share logs,
+Nothing is sent anywhere on its own: the app talks to the adapter, and diagnostics go only where you
+send them. The one exception is the Car data tab: when you open the car list, pick a car or update
+its definitions, the app downloads them from GitHub (github.com/OBDb), which sees your IP address and
+which car you picked. Nothing read from the car is sent. The VIN is personal data in the EU, so redact it when you share logs,
 screenshots or trip files. Session logs and diagnostics already have it masked (only the
 manufacturer code is kept); they hold no Bluetooth address.
 

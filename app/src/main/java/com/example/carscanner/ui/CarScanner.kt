@@ -29,6 +29,16 @@ import com.example.carscanner.obd.connectWifiAdapter
 import com.example.carscanner.obd.errorDetail
 import com.example.carscanner.obd.sessionLogFileName
 import com.example.carscanner.obd.sessionLogText
+import com.example.carscanner.obdb.CarDataMemory
+import com.example.carscanner.obdb.CarDataSummary
+import com.example.carscanner.obdb.CarDataValue
+import com.example.carscanner.obdb.HttpStatusException
+import com.example.carscanner.obdb.ObdbStore
+import com.example.carscanner.obdb.ObdbVehicle
+import com.example.carscanner.obdb.modelYearFromVin
+import com.example.carscanner.obdb.readCarData
+import com.example.carscanner.obdb.readableCategories
+import com.example.carscanner.obdb.readableCommands
 import com.example.carscanner.trip.TripCsv
 import com.example.carscanner.trip.TripRecorder
 import com.example.carscanner.trip.TripRecordingService
@@ -53,6 +63,7 @@ import io.github.al0new0lf.obd.scanModules
 import io.github.al0new0lf.obd.android.BleConnector
 import io.github.al0new0lf.obd.android.BleScanner
 import io.github.al0new0lf.obd.android.BluetoothConnector
+import io.github.al0new0lf.obd.signalsets.SignalSet
 import io.github.al0new0lf.obd.simulator.DemoScenario
 import io.github.al0new0lf.obd.simulator.SimulatedElm327
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +83,7 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.Year
 import java.time.OffsetDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
@@ -152,6 +164,36 @@ data class ModulesState(
         get() = (ModuleAddress.OBD_ECUS + demoAddresses + userAddresses).distinct()
 }
 
+data class CarDataState(
+    /** Every car in the OBDb, once the car picker asked for them. */
+    val vehicles: List<ObdbVehicle>? = null,
+    val loadingVehicles: Boolean = false,
+    /** Why the car list couldn't be loaded. */
+    val vehiclesMessage: String? = null,
+    /** The car the user picked (persisted). */
+    val vehicle: ObdbVehicle? = null,
+    /** Its model year (persisted); some definitions only apply to some years. */
+    val modelYear: Int? = null,
+    /** [modelYear] was guessed from the VIN, for the user to check. */
+    val modelYearFromVin: Boolean = false,
+    /** Also read definitions the OBDb marks as unverified (persisted). */
+    val includeUnverified: Boolean = false,
+    /** Categories ("Engine", "Battery"…) the user doesn't want to read now. */
+    val excludedCategories: Set<String> = emptySet(),
+    /** [vehicle]'s definitions, once downloaded. */
+    val signalSet: SignalSet? = null,
+    /** When they were downloaded (epoch ms). */
+    val downloadedAt: Long? = null,
+    val downloading: Boolean = false,
+    val reading: Boolean = false,
+    /** Requests sent so far in the running read, and how many there are. */
+    val done: Int = 0,
+    val total: Int = 0,
+    /** Values of the last read of this connection, in the order they came. */
+    val values: List<CarDataValue> = emptyList(),
+    val message: String? = null,
+)
+
 data class ConsoleLine(val text: String, val kind: Kind) {
     enum class Kind { Sent, Reply, Error }
 }
@@ -179,6 +221,7 @@ data class UiState(
     val history: Map<Int, List<Sample>> = emptyMap(),
     val dtc: DtcState = DtcState(),
     val modules: ModulesState = ModulesState(),
+    val carData: CarDataState = CarDataState(),
     val console: List<ConsoleLine> = emptyList(),
     val consoleBusy: Boolean = false,
     /** Non-null while a trip is being recorded. */
@@ -241,6 +284,11 @@ class CarScanner(private val app: Application) {
     private var connectJob: Job? = null
     private var pollJob: Job? = null
     private var moduleScanJob: Job? = null
+    private var carDataJob: Job? = null
+    private var downloadJob: Job? = null
+
+    /** What the car showed it doesn't have; reset for each connection, since it may be another car. */
+    private var carDataMemory = CarDataMemory()
 
     /** Set by [connectDemo]: the simulated car's module addresses, for the module scan. */
     private var demoModules: List<ModuleAddress> = emptyList()
@@ -256,6 +304,8 @@ class CarScanner(private val app: Application) {
     private val prefs = DashboardPrefs(app)
     private val wifiPrefs = WifiAdapterPrefs(app)
     private val modulePrefs = ModulePrefs(app)
+    private val carDataPrefs = CarDataPrefs(app)
+    private val obdb = ObdbStore(File(app.filesDir, "obdb"))
 
     private val _state = MutableStateFlow(
         UiState(
@@ -265,12 +315,18 @@ class CarScanner(private val app: Application) {
             wifiHost = wifiPrefs.host,
             wifiPort = wifiPrefs.port,
             modules = ModulesState(userAddresses = modulePrefs.addresses),
+            carData = CarDataState(
+                vehicle = carDataPrefs.vehicle,
+                modelYear = carDataPrefs.modelYear,
+                includeUnverified = carDataPrefs.includeUnverified,
+            ),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
         refreshTrips()
+        carDataPrefs.vehicle?.let(::loadCachedSignalSet)
     }
 
     // ---- UI attachment ----
@@ -413,6 +469,7 @@ class CarScanner(private val app: Application) {
                 val connected = newLink.connect { step -> setConnection(ConnectionState.Connecting(name, step)) }
                 keepSessionLog(attempt, newLink)
                 session = connected.client
+                carDataMemory = CarDataMemory()
                 attempt.outcome = SessionOutcome.Connected(connected.info.adapterVersion, connected.info.protocol)
                 publishAttempt()
                 _state.update {
@@ -430,6 +487,7 @@ class CarScanner(private val app: Application) {
                             message = null,
                             demoAddresses = demoModules,
                         ),
+                        carData = it.carData.withYearFromVin(connected.info.vin).copy(values = emptyList(), message = null),
                         console = emptyList(),
                     )
                 }
@@ -462,6 +520,7 @@ class CarScanner(private val app: Application) {
         connectJob?.cancel()
         reconnectJob?.cancel()
         moduleScanJob?.cancel()
+        carDataJob?.cancel()
         finishRecording()
         cancelPolling()
         session = null
@@ -893,6 +952,155 @@ class CarScanner(private val app: Application) {
         _state.update { it.copy(modules = it.modules.change()) }
     }
 
+    // ---- Car data (OBDb signal sets, downloaded on demand) ----
+
+    /** Loads the list of OBDb cars for the car picker: from storage when recent, else from GitHub. */
+    fun loadVehicles(refresh: Boolean = false) {
+        val current = _state.value.carData
+        if (current.loadingVehicles || (current.vehicles != null && !refresh)) return
+        updateCarData { copy(loadingVehicles = true, vehiclesMessage = null) }
+        scope.launch {
+            try {
+                val vehicles = withContext(Dispatchers.IO) { obdb.vehicles(refresh) }
+                updateCarData { copy(vehicles = vehicles) }
+            } catch (e: IOException) {
+                updateCarData { copy(vehiclesMessage = downloadErrorMessage(e, what = "the list of cars")) }
+            } finally {
+                updateCarData { copy(loadingVehicles = false) }
+            }
+        }
+    }
+
+    /** The user picked their car: its definitions are downloaded now, unless they already were. */
+    fun chooseVehicle(vehicle: ObdbVehicle) {
+        if (vehicle == _state.value.carData.vehicle) return
+        carDataJob?.cancel()
+        downloadJob?.cancel()
+        carDataPrefs.vehicle = vehicle
+        updateCarData { copy(vehicle = vehicle, signalSet = null, downloadedAt = null, values = emptyList(), message = null) }
+        loadCachedSignalSet(vehicle, downloadIfMissing = true)
+    }
+
+    /** Downloads the chosen car's definitions again, for corrections and new values in the OBDb. */
+    fun updateSignalSet() {
+        val vehicle = _state.value.carData.vehicle ?: return
+        downloadSignalSet(vehicle)
+    }
+
+    fun setModelYear(year: Int?) {
+        carDataPrefs.modelYear = year
+        updateCarData { copy(modelYear = year, modelYearFromVin = false) }
+    }
+
+    fun setIncludeUnverified(include: Boolean) {
+        carDataPrefs.includeUnverified = include
+        updateCarData { copy(includeUnverified = include) }
+    }
+
+    private fun loadCachedSignalSet(vehicle: ObdbVehicle, downloadIfMissing: Boolean = false) {
+        scope.launch {
+            val cached = try {
+                withContext(Dispatchers.IO) {
+                    obdb.cachedSignalSet(vehicle)?.let { SignalSet.parse(it) to obdb.downloadedAt(vehicle) }
+                }
+            } catch (_: IllegalArgumentException) {
+                null // written by an older version that read it differently: download it again
+            } catch (_: IOException) {
+                null
+            }
+            if (_state.value.carData.vehicle != vehicle) return@launch
+            when {
+                cached != null -> updateCarData { copy(signalSet = cached.first, downloadedAt = cached.second) }
+                downloadIfMissing -> downloadSignalSet(vehicle)
+            }
+        }
+    }
+
+    private fun downloadSignalSet(vehicle: ObdbVehicle) {
+        if (downloadJob?.isActive == true) return
+        downloadJob = scope.launch {
+            updateCarData { copy(downloading = true, message = null) }
+            try {
+                val (_, set) = withContext(Dispatchers.IO) { obdb.downloadSignalSet(vehicle) }
+                val downloadedAt = withContext(Dispatchers.IO) { obdb.downloadedAt(vehicle) }
+                if (_state.value.carData.vehicle == vehicle) {
+                    updateCarData { copy(signalSet = set, downloadedAt = downloadedAt) }
+                }
+            } catch (e: IOException) {
+                updateCarData { copy(message = downloadErrorMessage(e, what = "the definitions for ${vehicle.displayName}")) }
+            } catch (e: IllegalArgumentException) {
+                updateCarData {
+                    copy(message = "The OBDb file for ${vehicle.displayName} couldn't be read (${e.message}). A newer version of the app may read it.")
+                }
+            } finally {
+                updateCarData { copy(downloading = false) }
+            }
+        }
+    }
+
+    private fun downloadErrorMessage(e: IOException, what: String): String = when {
+        e is HttpStatusException && e.rateLimited ->
+            "GitHub limits how often apps may download from it without an account. Try again in an hour."
+        e is HttpStatusException && e.code == 404 ->
+            "The OBDb has no definitions for this car yet. Its make's shared definitions (\"any model\") may work."
+        else -> "Couldn't download $what from GitHub. Check the internet connection and retry."
+    }
+
+    fun setCategoryIncluded(category: String, included: Boolean) {
+        updateCarData {
+            copy(excludedCategories = if (included) excludedCategories - category else excludedCategories + category)
+        }
+    }
+
+    /** Reads every value the chosen car's definitions describe, in the categories not excluded. Reading only. */
+    fun readCarValues() {
+        val session = session ?: return
+        val current = _state.value.carData
+        val set = current.signalSet ?: return
+        if (carDataJob?.isActive == true) return
+        val categories = readableCategories(set, current.modelYear, current.includeUnverified).keys - current.excludedCategories
+        val commands = readableCommands(set, current.modelYear, current.includeUnverified, categories)
+        if (commands.isEmpty()) return
+        val memory = carDataMemory
+        carDataJob = scope.launch {
+            updateCarData { copy(reading = true, done = 0, total = commands.size, values = emptyList(), message = null) }
+            try {
+                val summary = readCarData(
+                    session,
+                    commands,
+                    memory,
+                    onProgress = { done, total -> updateCarData { copy(done = done, total = total) } },
+                    onValues = { read -> updateCarData { copy(values = values + read) } },
+                )
+                updateCarData { copy(message = carDataSummaryText(summary, values.size)) }
+            } catch (e: CancellationException) {
+                updateCarData { copy(message = "Reading stopped.") }
+                throw e
+            } catch (_: ConnectionLostException) {
+                onConnectionLost(session)
+                updateCarData { copy(message = "Connection lost.") }
+            } catch (_: IllegalStateException) {
+                updateCarData {
+                    copy(message = "These definitions need a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.")
+                }
+            } catch (e: ObdException) {
+                updateCarData {
+                    copy(message = "The adapter refused a command needed to address a single module (${e.message}). Some clone adapters can't do this.")
+                }
+            } finally {
+                updateCarData { copy(reading = false) }
+            }
+        }
+    }
+
+    fun stopCarData() {
+        carDataJob?.cancel()
+    }
+
+    private fun updateCarData(change: CarDataState.() -> CarDataState) {
+        _state.update { it.copy(carData = it.carData.change()) }
+    }
+
     // ---- Console ----
 
     fun sendRaw(text: String) {
@@ -1025,6 +1233,33 @@ class CarScanner(private val app: Application) {
         else -> "Connection failed: ${e.message ?: e.javaClass.simpleName}"
     }
 }
+
+/** The model year guessed from [vin] when the user hasn't given one; the VIN itself is not kept. */
+private fun CarDataState.withYearFromVin(vin: String?): CarDataState {
+    if (modelYear != null) return this
+    val year = modelYearFromVin(vin, latest = Year.now().value + 1) ?: return this
+    return copy(modelYear = year, modelYearFromVin = true)
+}
+
+/** "24 values from 9 requests. 3 requests refused by the car…" after a read. */
+internal fun carDataSummaryText(summary: CarDataSummary, values: Int): String = buildString {
+    if (summary.answered == 0) {
+        append("No values.")
+    } else {
+        append("${plural(values, "value")} from ${plural(summary.answered, "request")}.")
+    }
+    if (summary.refused > 0) {
+        append(" ${plural(summary.refused, "request")} refused by the car: those values aren't on this engine or trim.")
+    }
+    if (summary.noAnswer > 0) {
+        append(" ${plural(summary.noAnswer, "request")} to modules that didn't answer: they may not be in this car.")
+    }
+    if (summary.skipped > 0) {
+        append(" ${plural(summary.skipped, "request")} not sent: to a module that didn't answer, or refused before.")
+    }
+}
+
+private fun plural(count: Int, noun: String): String = if (count == 1) "1 $noun" else "$count ${noun}s"
 
 /** Display text: the library's value, except the run time shown as hh:mm:ss. */
 internal fun liveReading(value: PidValue): LiveReading {

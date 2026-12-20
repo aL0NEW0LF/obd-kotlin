@@ -116,6 +116,12 @@ separator).
 - **Trips**: `TripRecordingService` is a `connectedDevice` foreground service that only keeps the
   process alive; `CarScanner` does the polling and writes rows through `TripRecorder`/`TripCsv` into
   `filesDir/trips` (`TripStore`). Export uses the system "Save as" dialog.
+- **Car data** (`obdb/`): OBDb signal sets are downloaded on demand, never bundled (CC BY-SA data;
+  the screen shows the credit). `ObdbStore` lists the OBDb organisation's repositories through the
+  GitHub API (cached a week) and fetches a car's `signalsets/v3/default.json` from
+  raw.githubusercontent.com into `filesDir/obdb`; `readCarData` reads through `obd-signalsets` and
+  remembers, per connection, modules that don't answer and requests that were refused. These are
+  the app's only network requests besides the adapter's.
 - Screens are in `ui/screens/`, tabs defined by `AppTab` in `CarScannerApp.kt`. Gauges and charts
   keep their math in pure files (`GaugeSpec.kt`, `ChartMath.kt`) that have unit tests.
 - Demo adapters on the Connect screen use `SimulatedElm327(DemoScenario...)`, so the whole app works
