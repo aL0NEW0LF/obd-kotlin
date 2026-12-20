@@ -1,6 +1,7 @@
 package io.github.al0new0lf.obd.simulator
 
 import io.github.al0new0lf.obd.EcuNotRespondingException
+import io.github.al0new0lf.obd.ModuleAddress
 import io.github.al0new0lf.obd.ObdClient
 import io.github.al0new0lf.obd.ObdOptions
 import io.github.al0new0lf.obd.WriteNotAllowedException
@@ -80,6 +81,23 @@ class ObdClientSimulatorTest {
         val after = client.readTroubleCodes()
         assertTrue(after.stored.isEmpty())
         assertTrue(after.pending.isEmpty())
+    }
+
+    @Test
+    fun codesClearedScenarioLooksJustCleared() = runBlocking {
+        val client = client(DemoScenario.CODES_CLEARED).also { it.connect() }
+
+        val codes = client.readTroubleCodes()
+        assertTrue(codes.stored.isEmpty())
+        assertTrue(codes.pending.isEmpty())
+        val readiness = assertNotNull(client.readReadiness())
+        assertFalse(readiness.milOn)
+        assertTrue(readiness.incomplete.isNotEmpty(), "the self-tests start again after a clear")
+        assertEquals(0, readiness.kmSinceClear)
+        assertEquals(0, readiness.warmUpsSinceClear)
+        // Mode 04 only reached the engine: the body module still has its code.
+        val body = client.module(ModuleAddress(0x750, 0x758)).readFaultCodes()
+        assertEquals(listOf("U0100"), body.map { it.code })
     }
 
     @Test
