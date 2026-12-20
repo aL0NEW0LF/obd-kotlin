@@ -111,6 +111,15 @@ val raw = abs.readIdentifier(0xF187)   // any data identifier; abs.request(...) 
 abs.clearFaultCodes()                  // needs ObdOptions(allowWrites = true)
 ```
 
+To find out which modules answer, scan a list of address pairs. By default only the 8 pairs ISO
+15765-4 reserves for emission-related ECUs (7E0 / 7E8 to 7E7 / 7EF) are tried; other modules need
+their manufacturer's addresses. Only the given addresses are contacted, and the scan only reads:
+
+```kotlin
+val found = client.scanModules(ModuleAddress.OBD_ECUS + ModuleAddress(0x760, 0x768)) { checked, total -> }
+found.forEach { println("${it.address} ${it.identification?.systemName}: ${it.faultCodes?.map { c -> c.code }}") }
+```
+
 Module requests can run while live data is polled: the client points the adapter at the module
 (`AT SH`, `AT CRA`, and custom flow control for address pairs that aren't 8 apart) and back at all
 ECUs (7DF) for OBD-II requests, holding the adapter until each request is answered. Module addresses

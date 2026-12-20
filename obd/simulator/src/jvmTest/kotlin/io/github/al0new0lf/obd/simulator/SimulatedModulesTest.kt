@@ -8,6 +8,7 @@ import io.github.al0new0lf.obd.ObdClient
 import io.github.al0new0lf.obd.ObdOptions
 import io.github.al0new0lf.obd.UdsSession
 import io.github.al0new0lf.obd.WriteNotAllowedException
+import io.github.al0new0lf.obd.scanModules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -203,6 +204,28 @@ class SimulatedModulesTest {
     fun aMissingModuleIsNoData() = runBlocking {
         assertFailsWith<NoDataException> { connected().module(ModuleAddress(0x7A0, 0x7A8)).testerPresent() }
         Unit
+    }
+
+    @Test
+    fun scanOfTheStandardAddressesFindsEngineAndGearbox() = runBlocking {
+        val found = connected().scanModules()
+
+        assertEquals(listOf("ENGINE", "GEARBOX"), found.map { it.identification?.systemName })
+        assertEquals(listOf("P0301", "P0171", "P0420"), found[0].faultCodes?.map { it.code })
+        assertEquals(emptyList(), found[1].faultCodes)
+    }
+
+    @Test
+    fun scanWithTheCarsAddressesFindsEveryModule() = runBlocking {
+        val addresses = SimulatedModule.demoCar(SimulatedEcu(0)).map { ModuleAddress(it.requestId, it.responseId) }
+
+        val found = connected().scanModules(ModuleAddress.OBD_ECUS + addresses)
+
+        assertEquals(
+            listOf("ENGINE", "GEARBOX", "ABS ESP", "AIRBAG", "BODY", "CLUSTER"),
+            found.map { it.identification?.systemName },
+        )
+        assertEquals(listOf("C0035"), found.single { it.address == abs }.faultCodes?.map { it.code })
     }
 
     @Test
