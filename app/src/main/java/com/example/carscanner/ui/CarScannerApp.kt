@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -34,12 +34,14 @@ import com.example.carscanner.ui.screens.ConnectScreen
 import com.example.carscanner.ui.screens.ConsoleScreen
 import com.example.carscanner.ui.screens.DashboardScreen
 import com.example.carscanner.ui.screens.DtcScreen
+import com.example.carscanner.ui.screens.ModulesScreen
 import com.example.carscanner.ui.screens.TripsScreen
 
 private enum class AppTab(val title: String, val needsConnection: Boolean) {
     Connect("Connect", false),
     Live("Live", true),
     Codes("Codes", true),
+    Modules("Modules", true),
     Trips("Trips", false),
     Console("Console", true),
 }
@@ -75,7 +77,8 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
         topBar = {
             Column {
                 TopAppBar(title = { Text("Car Scanner") })
-                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                // Scrollable: six tabs don't fit a phone's width with readable labels.
+                PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                     AppTab.entries.forEach { item ->
                         Tab(
                             selected = tab == item,
@@ -129,6 +132,15 @@ fun CarScannerApp(viewModel: CarScannerViewModel = viewModel()) {
                 dtc = state.dtc,
                 onRead = scanner::readTroubleCodes,
                 onClear = scanner::clearTroubleCodes,
+                modifier = contentModifier,
+            )
+            AppTab.Modules -> ModulesScreen(
+                modules = state.modules,
+                connected = state.connection is ConnectionState.Connected,
+                onScan = scanner::scanModules,
+                onStop = scanner::stopModuleScan,
+                onAddAddress = scanner::addModuleAddress,
+                onRemoveAddress = scanner::removeModuleAddress,
                 modifier = contentModifier,
             )
             AppTab.Trips -> TripsScreen(

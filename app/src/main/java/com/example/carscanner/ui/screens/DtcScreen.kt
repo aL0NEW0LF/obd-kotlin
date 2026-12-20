@@ -59,7 +59,7 @@ fun DtcScreen(
         item {
             Text(
                 "Reads fault codes, the freeze frame and the readiness monitors of the engine ECU (standard " +
-                    "OBD-II). ABS, airbag and other modules need VAG-specific protocols.",
+                    "OBD-II). For other modules (gearbox, ABS, airbag…), see the Modules tab.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

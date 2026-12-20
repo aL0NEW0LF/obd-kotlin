@@ -29,6 +29,9 @@ later.
   tiles.
 - **Codes**: stored, pending and permanent fault codes, with descriptions; clearing asks for
   confirmation first.
+- **Modules**: scans for the car's modules (engine, gearbox, ABS, airbag…) at the standard OBD
+  addresses and any address pairs you add, and shows what each one says about itself and its fault
+  codes. Reading only.
 - **Trips**: record a trip in the background (foreground service with a Stop button in the
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
