@@ -122,6 +122,14 @@ separator).
   raw.githubusercontent.com into `filesDir/obdb`; `readCarData` reads through `obd-signalsets` and
   remembers, per connection, modules that don't answer and requests that were refused. These are
   the app's only network requests besides the adapter's.
+- **Settings** (`SettingsScreen`, opened from the top bar, not a tab) persist in `SettingsPrefs` and
+  live in `UiState.settings`. The language is not stored there: it is Android's per-app language
+  (`LocaleManager`), so the system setting and ours agree. Theme and wallpaper colours are applied
+  in `MainActivity`, which also sets the system bar icons to match.
+- **Units**: the library and the OBDb decode to metric, and the state (live values, history, trip
+  CSV) stays metric. Values are converted only when shown, with `Units` (`ui/Units.kt`, pure and
+  unit-tested) read from `LocalUnits`; sentences with a distance take `DistanceUnit.text(km)`, and the
+  used-car check is rebuilt when the distance unit changes. Use these for any new value with a unit.
 - Screens are in `ui/screens/`, tabs defined by `AppTab` in `CarScannerApp.kt`. Gauges and charts
   keep their math in pure files (`GaugeSpec.kt`, `ChartMath.kt`) that have unit tests.
 - Demo adapters on the Connect screen use `SimulatedElm327(DemoScenario...)`, so the whole app works
