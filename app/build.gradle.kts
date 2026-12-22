@@ -17,7 +17,7 @@ fun versionCodeOf(version: String): Int {
 }
 
 android {
-    namespace = "com.example.carscanner"
+    namespace = "io.github.al0new0lf.carscanner"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
