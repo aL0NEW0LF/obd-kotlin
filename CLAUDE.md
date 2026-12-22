@@ -37,7 +37,7 @@ Per-module tests (KMP modules only have a JVM target, so their tests run as `jvm
 
 # single class, or a method with ClassName.methodName (wildcards allowed)
 ./gradlew :obd-core:jvmTest --tests "io.github.al0new0lf.obd.FrameParserTest"
-./gradlew :app:testDebugUnitTest --tests "com.example.carscanner.trip.TripCsvTest"
+./gradlew :app:testDebugUnitTest --tests "io.github.al0new0lf.carscanner.trip.TripCsvTest"
 ```
 
 ## Module layout and boundaries
