@@ -8,9 +8,9 @@
     <string name="check_limits">This check reads what the car\'s electronics report. It can\'t see mechanical wear, rust or accident damage, and it can\'t verify the mileage. Have the car inspected by a mechanic before buying.</string>
     <string name="check_mil_on_title">Check-engine light is on</string>
     <string name="check_mil_on_detail">The engine computer has confirmed a fault.</string>
-    <string name="check_mil_on_driven">The car has been driven %1$s km with the light on.</string>
+    <string name="check_mil_on_driven">The car has been driven %1$s with the light on.</string>
     <string name="check_mil_recent_title">The check-engine light was on recently</string>
-    <string name="check_mil_recent_detail">The car was driven %1$s km with it on. It goes out by itself when a fault stops showing up for a while. Ask the seller what it was.</string>
+    <string name="check_mil_recent_detail">The car was driven %1$s with it on. It goes out by itself when a fault stops showing up for a while. Ask the seller what it was.</string>
     <plurals name="check_stored_codes">
         <item quantity="one">%1$s stored fault code</item>
         <item quantity="other">%1$s stored fault codes</item>
@@ -32,7 +32,6 @@
     <string name="check_not_cleared_recently_detail">Since the last clear: %1$s.</string>
 
     <!-- What happened since the codes were cleared: "1873 km, 112 warm-ups, 3 h 5 min of engine running". -->
-    <string name="check_since_km">%1$s km</string>
     <plurals name="check_since_warm_ups">
         <item quantity="one">%1$s warm-up</item>
         <item quantity="other">%1$s warm-ups</item>

@@ -6,6 +6,11 @@
 
     <!-- Between fault codes with their descriptions, which may contain commas. -->
     <string name="code_list_separator">" ; "</string>
+
+    <!-- A distance in a sentence: "1873 km". Converted to miles when the user picks them in the settings. -->
+    <string name="unit_distance_km">%1$s km</string>
+    <string name="unit_distance_mi">%1$s mi</string>
+
     <string name="vehicle_any_model">%1$s (tous modèles)</string>
     <string name="car_data_other_category">Autre</string>
 

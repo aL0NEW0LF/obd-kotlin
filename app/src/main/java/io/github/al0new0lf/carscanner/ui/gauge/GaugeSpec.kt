@@ -1,5 +1,8 @@
 package io.github.al0new0lf.carscanner.ui.gauge
 
+import io.github.al0new0lf.carscanner.ui.DistanceUnit
+import io.github.al0new0lf.carscanner.ui.Units
+
 /** One tick on a round gauge's scale. [label] is null for minor ticks. */
 data class GaugeTick(val value: Float, val fraction: Float, val label: String?)
 
@@ -57,5 +60,12 @@ data class GaugeSpec(
             // The 70 hp Ibiza tops out around 170 km/h.
             0x0D to GaugeSpec(max = 200f, majorStep = 40f, minorStep = 20f, unit = "km/h"),
         )
+
+        /** The same range as the km/h dial, in round numbers. */
+        private val SPEED_MPH = GaugeSpec(max = 120f, majorStep = 20f, minorStep = 10f, unit = "mph")
+
+        /** [pid]'s gauge in the user's [units], or null if it has none; see [BY_PID]. */
+        fun forPid(pid: Int, units: Units): GaugeSpec? =
+            if (pid == 0x0D && units.distance == DistanceUnit.Miles) SPEED_MPH else BY_PID[pid]
     }
 }

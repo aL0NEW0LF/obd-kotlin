@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings screen, opened with the gear in the top bar. -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_back">رجوع</string>
+
+    <string name="settings_section_language">اللغة</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="settings_language_system">لغة النظام</string>
+
+    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">فاتحة</string>
+    <string name="settings_theme_dark">داكنة</string>
+    <string name="settings_dynamic_color">ألوان خلفية الشاشة</string>
+    <string name="settings_dynamic_color_detail">استخدام ألوان مستمدّة من خلفية الشاشة (Material You).</string>
+
+    <!-- The choices themselves are unit symbols (km, °C, kPa…), the same in every language, like the gauges. -->
+    <string name="settings_section_units">الوحدات</string>
+    <string name="settings_units_distance">المسافة والسرعة</string>
+    <string name="settings_units_temperature">درجة الحرارة</string>
+    <string name="settings_units_pressure">الضغط</string>
+    <string name="settings_units_note">تبقى الرحلات المسجّلة بالوحدات المترية، لتبقى أعمدتها نفسها في كل أداة تقرؤها.</string>
+
+    <string name="settings_section_display">العرض</string>
+    <string name="settings_keep_screen_on">إبقاء الشاشة مضاءة</string>
+    <string name="settings_keep_screen_on_detail">ما دام تبويب «مباشر» مفتوحًا أو كانت رحلة قيد التسجيل، للهاتف المثبّت على حامل في السيارة.</string>
+
+    <string name="settings_section_storage">التخزين</string>
+    <string name="settings_car_data">بيانات السيارات المُنزَّلة</string>
+    <string name="settings_car_data_detail">قائمة السيارات والتعريفات المُنزَّلة من OBDb. تُنزَّل من جديد عندما تحتاج إليها.</string>
+    <string name="settings_car_data_size">الحجم: %1$s</string>
+    <!-- File sizes, in units of 1000 bytes like Android's own settings. -->
+    <string name="settings_size_kb">%1$s كيلوبايت</string>
+    <string name="settings_size_mb">%1$s ميغابايت</string>
+    <string name="settings_delete">حذف</string>
+    <string name="settings_delete_car_data_title">حذف بيانات السيارات المُنزَّلة؟</string>
+    <string name="settings_delete_car_data_text">ستُحذف قائمة السيارات والتعريفات التي نزّلتها. تبقى سيارتك مختارة: اضغط «تنزيل التعريفات» في تبويب «بيانات السيارة» لتنزيلها من جديد.</string>
+    <string name="settings_cancel">إلغاء</string>
+
+    <string name="settings_section_about">حول التطبيق</string>
+    <string name="settings_app_version">إصدار التطبيق</string>
+    <string name="settings_library_version">إصدار مكتبة OBD</string>
+    <string name="settings_source_code">الشيفرة المصدرية</string>
+    <string name="settings_source_code_detail">على GitHub، بموجب رخصة Apache 2.0</string>
+    <string name="settings_obdb">تعريفات المركبات</string>
+    <string name="settings_obdb_detail">من OBDb، بواسطة المساهمين فيه، بموجب رخصة CC BY-SA 4.0</string>
+</resources>
