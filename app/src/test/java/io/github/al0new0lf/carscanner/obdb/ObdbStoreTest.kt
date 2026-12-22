@@ -83,6 +83,28 @@ class ObdbStoreTest {
     }
 
     @Test
+    fun measuresAndDeletesWhatWasDownloaded() {
+        val ibiza = vehicleFromRepo("Seat-Ibiza")!!
+        val http = FakeHttp(mapOf("&page=1" to repoPage("Seat-Ibiza"), "Seat-Ibiza/HEAD" to signalSet))
+        val dir = folder.root.resolve("obdb")
+        val store = ObdbStore(dir, http)
+        assertEquals(0L, store.sizeBytes())
+        store.deleteAll() // nothing downloaded yet: nothing to do
+
+        store.vehicles()
+        store.downloadSignalSet(ibiza)
+        assertEquals(dir.walk().filter { it.isFile }.sumOf { it.length() }, store.sizeBytes())
+        assertTrue(store.sizeBytes() > signalSet.length)
+
+        store.deleteAll()
+        assertEquals(0L, store.sizeBytes())
+        assertNull(store.cachedSignalSet(ibiza))
+        // Downloaded again when next needed.
+        store.vehicles()
+        assertEquals(2, http.requests.count { "api.github.com" in it })
+    }
+
+    @Test
     fun aBrokenDownloadNeverReplacesAWorkingFile() {
         val ibiza = ObdbVehicle("Seat-Ibiza")
         ObdbStore(folder.root, FakeHttp(mapOf("Seat-Ibiza" to signalSet))).downloadSignalSet(ibiza)
