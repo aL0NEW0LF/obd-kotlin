@@ -127,6 +127,14 @@ class ObdbStore(
         return json to set
     }
 
+    /** How much space the downloaded data takes, in bytes. */
+    fun sizeBytes(): Long = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+
+    /** Deletes everything downloaded; it is downloaded again when the user next asks for it. */
+    fun deleteAll() {
+        if (dir.exists() && !dir.deleteRecursively()) throw IOException("Can't delete $dir")
+    }
+
     private fun signalSetFile(vehicle: ObdbVehicle): File {
         // The name comes from GitHub or from storage: never let it leave the folder.
         require(isVehicleRepo(vehicle.repo)) { "Not an OBDb car: ${vehicle.repo}" }

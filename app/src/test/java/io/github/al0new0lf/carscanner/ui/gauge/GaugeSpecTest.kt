@@ -1,5 +1,7 @@
 package io.github.al0new0lf.carscanner.ui.gauge
 
+import io.github.al0new0lf.carscanner.ui.DistanceUnit
+import io.github.al0new0lf.carscanner.ui.Units
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,6 +21,16 @@ class GaugeSpecTest {
         assertNull(ticks[1].label) // 500 rpm is a minor tick
         assertEquals(0f, ticks.first().fraction, 0f)
         assertEquals(1f, ticks.last().fraction, 0f)
+    }
+
+    @Test
+    fun speedDialFollowsTheDistanceUnit() {
+        val mph = GaugeSpec.forPid(0x0D, Units(distance = DistanceUnit.Miles))!!
+        assertEquals("mph", mph.unit)
+        assertEquals(listOf("0", "20", "40", "60", "80", "100", "120"), mph.ticks().mapNotNull { it.label })
+        assertEquals(speed, GaugeSpec.forPid(0x0D, Units()))
+        assertEquals(rpm, GaugeSpec.forPid(0x0C, Units(distance = DistanceUnit.Miles)))
+        assertNull(GaugeSpec.forPid(0x05, Units()))
     }
 
     @Test

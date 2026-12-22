@@ -2,6 +2,7 @@ package io.github.al0new0lf.carscanner.check
 
 import androidx.annotation.StringRes
 import io.github.al0new0lf.carscanner.R
+import io.github.al0new0lf.carscanner.ui.DistanceUnit
 import io.github.al0new0lf.carscanner.ui.StringSource
 import io.github.al0new0lf.carscanner.ui.UiText
 import io.github.al0new0lf.carscanner.ui.dtcStatusLabels
@@ -9,6 +10,7 @@ import io.github.al0new0lf.carscanner.ui.formatModuleAddress
 import io.github.al0new0lf.carscanner.ui.monitorLabel
 import io.github.al0new0lf.carscanner.ui.rawText
 import io.github.al0new0lf.carscanner.ui.resolve
+import io.github.al0new0lf.carscanner.ui.text
 import io.github.al0new0lf.carscanner.ui.uiPlural
 import io.github.al0new0lf.carscanner.ui.uiText
 import io.github.al0new0lf.obd.DtcDescriptions
@@ -60,10 +62,17 @@ enum class Verdict(@param:StringRes val headline: Int) {
     NothingReported(R.string.check_verdict_nothing),
 }
 
-/** A finished check: what was read, what it means, and when. */
-data class UsedCarCheck(val readings: UsedCarReadings, val takenAt: LocalDateTime) {
+/**
+ * A finished check: what was read, what it means, and when. Distances are put in [distanceUnit];
+ * the thresholds stay in km, as the car reports them.
+ */
+data class UsedCarCheck(
+    val readings: UsedCarReadings,
+    val takenAt: LocalDateTime,
+    val distanceUnit: DistanceUnit = DistanceUnit.Kilometers,
+) {
     /** Most serious first. */
-    val findings: List<Finding> = assessUsedCar(readings)
+    val findings: List<Finding> = assessUsedCar(readings, distanceUnit)
 
     val verdict: Verdict
         get() = when {
@@ -74,7 +83,7 @@ data class UsedCarCheck(val readings: UsedCarReadings, val takenAt: LocalDateTim
 }
 
 /** Turns the readings into findings, most serious first. */
-fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
+fun assessUsedCar(r: UsedCarReadings, distanceUnit: DistanceUnit = DistanceUnit.Kilometers): List<Finding> = buildList {
     val codes = r.codes
     val readiness = r.readiness
     val milOn = readiness?.milOn == true
@@ -82,14 +91,14 @@ fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
 
     if (milOn) {
         val confirmed = uiText(R.string.check_mil_on_detail)
-        val detail = kmWithMil?.let { sentences(confirmed, uiText(R.string.check_mil_on_driven, it)) } ?: confirmed
+        val detail = kmWithMil?.let { sentences(confirmed, uiText(R.string.check_mil_on_driven, distanceUnit.text(it))) } ?: confirmed
         add(Finding(Severity.Problem, uiText(R.string.check_mil_on_title), detail))
     } else if (kmWithMil != null) {
         add(
             Finding(
                 Severity.Caution,
                 uiText(R.string.check_mil_recent_title),
-                uiText(R.string.check_mil_recent_detail, kmWithMil),
+                uiText(R.string.check_mil_recent_detail, distanceUnit.text(kmWithMil)),
             ),
         )
     }
@@ -119,17 +128,17 @@ fun assessUsedCar(r: UsedCarReadings): List<Finding> = buildList {
         )
     }
 
-    addAll(clearFindings(r))
+    addAll(clearFindings(r, distanceUnit))
     readiness?.let { addAll(readinessFindings(it)) }
         ?: add(Finding(Severity.Info, uiText(R.string.check_readiness_missing_title), uiText(R.string.check_readiness_missing_detail)))
     addAll(moduleFindings(r))
 }.sortedBy { it.severity.ordinal }
 
-private fun clearFindings(r: UsedCarReadings): List<Finding> {
+private fun clearFindings(r: UsedCarReadings, distanceUnit: DistanceUnit): List<Finding> {
     val km = r.readiness?.kmSinceClear
     val warmUps = r.readiness?.warmUpsSinceClear
     val minutes = r.minutesSinceClear
-    val since = sinceClear(km, warmUps, minutes) ?: return listOf(
+    val since = sinceClear(km, warmUps, minutes, distanceUnit) ?: return listOf(
         Finding(Severity.Info, uiText(R.string.check_clear_unknown_title), uiText(R.string.check_clear_unknown_detail)),
     )
     val recent = (km != null && km < RECENT_CLEAR_KM) ||
@@ -145,8 +154,8 @@ private fun clearFindings(r: UsedCarReadings): List<Finding> {
 }
 
 /** "1873 km, 112 warm-ups"; null if the car reports none of them. */
-internal fun sinceClear(km: Int?, warmUps: Int?, engineMinutes: Int?): UiText? = listOfNotNull(
-    km?.let { uiText(R.string.check_since_km, it) },
+internal fun sinceClear(km: Int?, warmUps: Int?, engineMinutes: Int?, distanceUnit: DistanceUnit): UiText? = listOfNotNull(
+    km?.let { distanceUnit.text(it) },
     warmUps?.let { uiPlural(R.plurals.check_since_warm_ups, it) },
     engineMinutes?.let { uiText(R.string.check_since_engine_time, formatEngineTime(it)) },
 ).takeIf { it.isNotEmpty() }?.let { UiText.Joined(it, uiText(R.string.list_separator)) }
@@ -277,7 +286,7 @@ fun usedCarReportText(check: UsedCarCheck, appVersion: String, strings: StringSo
         appendLine(words(R.string.check_report_self_tests, supported.count { it.status == MonitorStatus.Complete }, supported.size))
         supported.forEach { appendLine("  ${if (it.status == MonitorStatus.Complete) "✓" else "…"} ${words(monitorLabel(it.name))}") }
     }
-    sinceClear(r.readiness?.kmSinceClear, r.readiness?.warmUpsSinceClear, r.minutesSinceClear)?.let {
+    sinceClear(r.readiness?.kmSinceClear, r.readiness?.warmUpsSinceClear, r.minutesSinceClear, check.distanceUnit)?.let {
         appendLine()
         appendLine(words(R.string.check_report_since_clear, it))
     }

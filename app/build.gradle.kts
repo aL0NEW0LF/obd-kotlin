@@ -7,6 +7,9 @@ plugins {
 // APP_VERSION in gradle.properties.
 val appVersion = providers.gradleProperty("APP_VERSION").get()
 
+// The app is built with the library in this repository (obd/), so this is the version it ships with.
+val obdVersion = providers.gradleProperty("OBD_VERSION").get()
+
 // Android only installs an update whose versionCode is higher, so derive it from the version instead
 // of keeping a second number in step by hand: 1.2.3 -> 1_002_003.
 fun versionCodeOf(version: String): Int {
@@ -30,6 +33,7 @@ android {
         targetSdk = 37
         versionCode = versionCodeOf(appVersion)
         versionName = appVersion
+        buildConfigField("String", "OBD_VERSION", "\"$obdVersion\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +75,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // the versions on the Settings screen
     }
 }
 

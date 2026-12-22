@@ -61,6 +61,7 @@ import io.github.al0new0lf.carscanner.obdb.pathLabel
 import io.github.al0new0lf.carscanner.obdb.readableCategories
 import io.github.al0new0lf.carscanner.obdb.readableCommands
 import io.github.al0new0lf.carscanner.ui.CarDataState
+import io.github.al0new0lf.carscanner.ui.LocalUnits
 import io.github.al0new0lf.carscanner.ui.asString
 import java.time.Instant
 import java.time.Year
@@ -301,8 +302,9 @@ private fun ValueGroupCard(label: String, values: List<CarDataValue>) {
                     if (text == null) {
                         Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
+                        val (shown, unit) = LocalUnits.current.show(text, value.unit)
                         Text(
-                            if (value.unit.isEmpty()) text else "$text ${value.unit}",
+                            if (unit.isEmpty()) shown else "$shown $unit",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }

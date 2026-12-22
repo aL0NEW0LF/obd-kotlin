@@ -1,6 +1,7 @@
 package io.github.al0new0lf.carscanner.check
 
 import io.github.al0new0lf.carscanner.R
+import io.github.al0new0lf.carscanner.ui.DistanceUnit
 import io.github.al0new0lf.carscanner.ui.English
 import io.github.al0new0lf.carscanner.ui.XmlStrings
 import io.github.al0new0lf.carscanner.ui.inEnglish
@@ -167,6 +168,20 @@ class UsedCarCheckTest {
         assertTrue(text.contains("  ABS ESP (760/768): C0035 (Not failing now, Stored)\n"))
         assertTrue(text.contains("  GEARBOX (7E1/7E9): no fault codes\n"))
         assertTrue(text.endsWith("${English.string(R.string.check_limits)}\nMade with Car Scanner 0.1.0"))
+    }
+
+    @Test
+    fun distancesFollowTheChosenUnitButThresholdsStayInKm() {
+        val readings = UsedCarReadings(noCodes, readiness(milOn = true, km = 150, warmUps = 100), kmWithMilOn = 37)
+        val result = UsedCarCheck(readings, LocalDateTime.of(2026, 12, 20, 15, 46), DistanceUnit.Miles)
+
+        assertTrue(result.findings.first().detail.inEnglish().contains("driven 23 mi with the light on"))
+        // 150 km is under the 200 km threshold, though 93 mi isn't under 200.
+        val cleared = result.finding("The codes were cleared recently")
+        assertTrue(cleared.detail.inEnglish(), cleared.detail.inEnglish().startsWith("Since then: 93 mi, 100 warm-ups."))
+        assertTrue(usedCarReportText(result, "0.1.0", English).contains("Since the codes were last cleared: 93 mi, 100 warm-ups\n"))
+        // Changing the unit afterwards writes the findings again.
+        assertTrue(result.copy(distanceUnit = DistanceUnit.Kilometers).findings.first().detail.inEnglish().contains("37 km"))
     }
 
     /** Every finding and the report put into words in each language, without a missing argument. */

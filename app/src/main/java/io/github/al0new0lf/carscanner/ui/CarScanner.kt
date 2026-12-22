@@ -265,6 +265,10 @@ data class UiState(
     val diagnostics: DiagnosticsReport? = null,
     /** One-shot: the session log, VIN masked, ready to attach to the diagnostics share. */
     val diagnosticsLog: File? = null,
+    /** The Settings screen's choices (persisted). */
+    val settings: AppSettings = AppSettings(),
+    /** Space taken by the downloaded OBDb data; null until the Settings screen asks for it. */
+    val downloadedCarDataBytes: Long? = null,
 ) {
     /** Supported dashboard PIDs the user chose to show, in display order. */
     val visiblePids: List<LivePid>
@@ -328,6 +332,7 @@ class CarScanner(private val app: Application) {
     private val wifiPrefs = WifiAdapterPrefs(app)
     private val modulePrefs = ModulePrefs(app)
     private val carDataPrefs = CarDataPrefs(app)
+    private val settingsPrefs = SettingsPrefs(app)
     private val obdb = ObdbStore(File(app.filesDir, "obdb"))
 
     /** Adapter reports go to the maintainer in English, whatever the app's language. */
@@ -346,6 +351,7 @@ class CarScanner(private val app: Application) {
             bluetoothSupported = bluetoothAdapter != null,
             hiddenPids = prefs.hiddenPids,
             roundGauges = prefs.roundGauges,
+            settings = settingsPrefs.settings,
             wifiHost = wifiPrefs.host,
             wifiPort = wifiPrefs.port,
             modules = ModulesState(userAddresses = modulePrefs.addresses),
@@ -562,6 +568,45 @@ class CarScanner(private val app: Application) {
         session = null
         closeLink()
         setConnection(ConnectionState.Disconnected)
+    }
+
+    // ---- Settings ----
+
+    fun updateSettings(settings: AppSettings) {
+        settingsPrefs.settings = settings
+        _state.update { state ->
+            // The check's findings are sentences with the distances in them: write them again.
+            val check = state.check.result
+                ?.takeIf { it.distanceUnit != settings.units.distance }
+                ?.let { state.check.copy(result = it.copy(distanceUnit = settings.units.distance)) }
+            state.copy(settings = settings, check = check ?: state.check)
+        }
+    }
+
+    /** Measures the downloaded OBDb data, for the Settings screen. */
+    fun refreshStorage() {
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) { obdb.sizeBytes() }
+            _state.update { it.copy(downloadedCarDataBytes = bytes) }
+        }
+    }
+
+    /**
+     * Deletes the downloaded OBDb data (the list of cars and the definitions). The chosen car stays
+     * chosen: its definitions are downloaded again with Update on the Car data tab.
+     */
+    fun deleteDownloadedCarData() {
+        val carData = _state.value.carData
+        if (carData.downloading || carData.reading || carData.loadingVehicles) return
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { obdb.deleteAll() }
+            } catch (_: IOException) {
+                // Whatever is left is measured below and stays usable.
+            }
+            updateCarData { copy(vehicles = null, signalSet = null, downloadedAt = null, values = emptyList(), message = null) }
+            refreshStorage()
+        }
     }
 
     // ---- Live data ----
@@ -1177,7 +1222,8 @@ class CarScanner(private val app: Application) {
                     modules = modules,
                     moduleScanProblem = moduleScanProblem,
                 )
-                updateCheck { copy(result = UsedCarCheck(readings, LocalDateTime.now())) }
+                val distanceUnit = _state.value.settings.units.distance
+                updateCheck { copy(result = UsedCarCheck(readings, LocalDateTime.now(), distanceUnit)) }
             } catch (e: CancellationException) {
                 updateCheck { copy(message = uiText(R.string.msg_check_stopped)) }
                 throw e

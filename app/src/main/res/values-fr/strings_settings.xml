@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings screen, opened with the gear in the top bar. -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_back">Retour</string>
+
+    <string name="settings_section_language">Langue</string>
+    <string name="settings_language">Langue de l’application</string>
+    <string name="settings_language_system">Langue du système</string>
+
+    <string name="settings_section_appearance">Apparence</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_system">Système</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_dynamic_color">Couleurs du fond d’écran</string>
+    <string name="settings_dynamic_color_detail">Prendre les couleurs de l’application dans votre fond d’écran (Material You).</string>
+
+    <!-- The choices themselves are unit symbols (km, °C, kPa…), the same in every language, like the gauges. -->
+    <string name="settings_section_units">Unités</string>
+    <string name="settings_units_distance">Distance et vitesse</string>
+    <string name="settings_units_temperature">Température</string>
+    <string name="settings_units_pressure">Pression</string>
+    <string name="settings_units_note">Les trajets enregistrés restent en unités métriques, pour que leurs colonnes soient les mêmes pour tous les outils qui les lisent.</string>
+
+    <string name="settings_section_display">Affichage</string>
+    <string name="settings_keep_screen_on">Garder l’écran allumé</string>
+    <string name="settings_keep_screen_on_detail">Tant que l’onglet En direct est ouvert ou qu’un trajet est enregistré, pour un téléphone sur un support voiture.</string>
+
+    <string name="settings_section_storage">Stockage</string>
+    <string name="settings_car_data">Données voiture téléchargées</string>
+    <string name="settings_car_data_detail">La liste des voitures et les définitions téléchargées depuis l’OBDb. Elles sont téléchargées à nouveau quand vous en avez besoin.</string>
+    <string name="settings_car_data_size">Taille\u00A0: %1$s</string>
+    <!-- File sizes, in units of 1000 bytes like Android's own settings. -->
+    <string name="settings_size_kb">%1$s\u00A0ko</string>
+    <string name="settings_size_mb">%1$s\u00A0Mo</string>
+    <string name="settings_delete">Supprimer</string>
+    <string name="settings_delete_car_data_title">Supprimer les données voiture téléchargées\u00A0?</string>
+    <string name="settings_delete_car_data_text">La liste des voitures et les définitions téléchargées sont supprimées. Votre voiture reste choisie\u00A0: touchez Télécharger les définitions dans l’onglet Données voiture pour les récupérer.</string>
+    <string name="settings_cancel">Annuler</string>
+
+    <string name="settings_section_about">À propos</string>
+    <string name="settings_app_version">Version de l’application</string>
+    <string name="settings_library_version">Version de la bibliothèque OBD</string>
+    <string name="settings_source_code">Code source</string>
+    <string name="settings_source_code_detail">Sur GitHub, sous licence Apache 2.0</string>
+    <string name="settings_obdb">Définitions des véhicules</string>
+    <string name="settings_obdb_detail">De l’OBDb, par ses contributeurs, sous licence CC BY-SA 4.0</string>
+</resources>

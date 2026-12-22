@@ -36,9 +36,11 @@ import io.github.al0new0lf.obd.Readiness
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextAlign
 import io.github.al0new0lf.carscanner.ui.DtcState
+import io.github.al0new0lf.carscanner.ui.LocalUnits
 import io.github.al0new0lf.carscanner.ui.asString
 import io.github.al0new0lf.carscanner.ui.liveReading
 import io.github.al0new0lf.carscanner.ui.monitorLabel
+import io.github.al0new0lf.carscanner.ui.text
 
 @Composable
 fun DtcScreen(
@@ -148,8 +150,9 @@ private fun FreezeFrameCard(freezeFrame: FreezeFrame?) {
                     if (freezeFrame.values.isEmpty()) {
                         Muted(stringResource(R.string.codes_freeze_frame_no_values))
                     }
+                    val units = LocalUnits.current
                     freezeFrame.values.forEach { value ->
-                        val reading = liveReading(value)
+                        val reading = units.show(liveReading(value))
                         Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 value.name,
@@ -217,7 +220,7 @@ private fun ReadinessCard(readiness: Readiness) {
             }
 
             val sinceClear = listOfNotNull(
-                readiness.kmSinceClear?.let { "$it km" },
+                readiness.kmSinceClear?.let { LocalUnits.current.distance.text(it).asString() },
                 readiness.warmUpsSinceClear?.let { pluralStringResource(R.plurals.codes_warm_ups, it, it) },
             )
             if (sinceClear.isNotEmpty()) {

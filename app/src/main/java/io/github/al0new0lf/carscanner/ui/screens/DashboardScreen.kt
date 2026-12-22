@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import io.github.al0new0lf.carscanner.ui.LiveReading
+import io.github.al0new0lf.carscanner.ui.LocalUnits
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,9 +111,14 @@ fun DashboardScreen(
     var selectedPid by rememberSaveable { mutableStateOf<Int?>(null) }
     var choosingValues by rememberSaveable { mutableStateOf(false) }
 
+    val units = LocalUnits.current
     val visible = state.visiblePids
-    val gauges = if (state.roundGauges) visible.filter { it.pid in GaugeSpec.BY_PID } else emptyList()
-    val tiles = visible.filter { it !in gauges }
+    val gauges = if (state.roundGauges) {
+        visible.mapNotNull { pid -> GaugeSpec.forPid(pid.pid, units)?.let { pid to it } }
+    } else {
+        emptyList()
+    }
+    val tiles = visible.filter { pid -> gauges.none { it.first == pid } }
     val selected = visible.firstOrNull { it.pid == selectedPid }
     val toggleChart = { pid: Int -> selectedPid = if (selectedPid == pid) null else pid }
 
@@ -162,11 +168,11 @@ fun DashboardScreen(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 ) {
-                    for (pid in gauges) {
+                    for ((pid, spec) in gauges) {
                         RoundGaugeCard(
                             label = stringResource(pid.label),
-                            spec = GaugeSpec.BY_PID.getValue(pid.pid),
-                            reading = state.live[pid.pid],
+                            spec = spec,
+                            reading = state.live[pid.pid]?.let(units::show),
                             selected = pid.pid == selectedPid,
                             onClick = { toggleChart(pid.pid) },
                             modifier = Modifier
@@ -181,10 +187,15 @@ fun DashboardScreen(
         }
         if (selected != null) {
             item(key = "chart", span = { GridItemSpan(maxLineSpan) }) {
+                // History is kept in the car's units, so it stays right when the user changes theirs.
+                val samples = state.history[selected.pid].orEmpty()
+                val shownSamples = remember(samples, units) {
+                    samples.map { it.copy(value = units.convert(it.value.toDouble(), selected.unit).toFloat()) }
+                }
                 LiveChartCard(
                     label = stringResource(selected.label),
-                    unit = state.live[selected.pid]?.unit.orEmpty(),
-                    samples = state.history[selected.pid].orEmpty(),
+                    unit = units.symbol(state.live[selected.pid]?.unit.orEmpty()),
+                    samples = shownSamples,
                     onClose = { selectedPid = null },
                 )
             }
@@ -193,7 +204,8 @@ fun DashboardScreen(
             ReorderableItem(reorderState, key = pid.pid) { dragging ->
                 GaugeCard(
                     label = stringResource(pid.label),
-                    reading = state.live[pid.pid],
+                    reading = state.live[pid.pid]?.let(units::show),
+                    // Not converted: the sparkline scales to its own range, so its shape is the same in any unit.
                     samples = state.history[pid.pid].orEmpty(),
                     selected = pid.pid == selectedPid,
                     dragging = dragging,
@@ -253,6 +265,7 @@ private fun ChooseValuesDialog(
     onSetRoundGauges: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val units = LocalUnits.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.live_choose_values)) },
@@ -294,7 +307,7 @@ private fun ChooseValuesDialog(
                     ) {
                         Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                         Text(stringResource(pid.label), Modifier.weight(1f))
-                        live[pid.pid]?.takeIf { it.available }?.let { reading ->
+                        live[pid.pid]?.takeIf { it.available }?.let(units::show)?.let { reading ->
                             Text(
                                 "${reading.value} ${reading.unit}".trim(),
                                 // A value with its unit reads "12.5 %" in every language, like the gauges.

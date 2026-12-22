@@ -8,9 +8,9 @@
     <string name="check_limits">Ce contrôle lit ce que l’électronique de la voiture signale. Il ne voit ni l’usure mécanique, ni la rouille, ni les dégâts d’accident, et il ne peut pas vérifier le kilométrage. Faites inspecter la voiture par un mécanicien avant d’acheter.</string>
     <string name="check_mil_on_title">Le voyant moteur est allumé</string>
     <string name="check_mil_on_detail">Le calculateur moteur a confirmé un défaut.</string>
-    <string name="check_mil_on_driven">La voiture a roulé %1$s km avec le voyant allumé.</string>
+    <string name="check_mil_on_driven">La voiture a roulé %1$s avec le voyant allumé.</string>
     <string name="check_mil_recent_title">Le voyant moteur était allumé récemment</string>
-    <string name="check_mil_recent_detail">La voiture a roulé %1$s km avec le voyant allumé. Il s’éteint de lui-même quand un défaut ne se manifeste plus pendant un moment. Demandez au vendeur ce que c’était.</string>
+    <string name="check_mil_recent_detail">La voiture a roulé %1$s avec le voyant allumé. Il s’éteint de lui-même quand un défaut ne se manifeste plus pendant un moment. Demandez au vendeur ce que c’était.</string>
     <plurals name="check_stored_codes">
         <item quantity="one">%1$s code défaut mémorisé</item>
         <item quantity="many">%1$s codes défaut mémorisés</item>
@@ -34,7 +34,6 @@
     <string name="check_not_cleared_recently_detail">Depuis le dernier effacement : %1$s.</string>
 
     <!-- What happened since the codes were cleared: "1873 km, 112 warm-ups, 3 h 5 min of engine running". -->
-    <string name="check_since_km">%1$s km</string>
     <plurals name="check_since_warm_ups">
         <item quantity="one">%1$s cycle de chauffe</item>
         <item quantity="many">%1$s cycles de chauffe</item>
