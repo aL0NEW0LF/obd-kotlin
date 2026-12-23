@@ -122,6 +122,14 @@ val found = client.scanModules(ModuleAddress.OBD_ECUS + ModuleAddress(0x760, 0x7
 found.forEach { println("${it.address} ${it.identification?.systemName}: ${it.faultCodes?.map { c -> c.code }}") }
 ```
 
+An address that doesn't answer is asked twice. To know why it was left out, use
+`scanModulesWithReport`: its `unanswered` list has the error of each attempt, so `NO DATA` (nothing
+replied) can be told from a timeout (the adapter didn't finish its reply) or a bus error. `NO DATA`
+doesn't prove the module is missing: it may use another address or sit behind a gateway.
+
+In the same way, when `connect()` gets no answer from the car, `EcuNotRespondingException.attempts`
+lists each protocol tried and its error, such as `BUS INIT: ...ERROR`.
+
 Module requests can run while live data is polled: the client points the adapter at the module
 (`AT SH`, `AT CRA`, and custom flow control for address pairs that aren't 8 apart) and back at all
 ECUs (7DF) for OBD-II requests, holding the adapter until each request is answered. Module addresses
