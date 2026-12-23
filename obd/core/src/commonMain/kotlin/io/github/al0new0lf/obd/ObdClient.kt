@@ -79,7 +79,8 @@ public class ObdClient(
      * Resets and configures the adapter, finds the car's protocol and reads basic vehicle info.
      * [onStep] receives short progress messages for the UI.
      *
-     * @throws EcuNotRespondingException if the adapter works but the car doesn't answer.
+     * @throws EcuNotRespondingException if the adapter works but the car doesn't answer; its
+     *   [attempts][EcuNotRespondingException.attempts] say what happened on each protocol.
      * @throws ConnectionLostException if the link fails.
      */
     public suspend fun connect(onStep: (String) -> Unit = {}): AdapterInfo {
@@ -97,7 +98,9 @@ public class ObdClient(
         // Headers show which ECU sent each reply; needed to tell apart engine, gearbox, ABS… replies.
         headers = sendOrNull("ATH1")?.any { it == "OK" } == true
 
+        val attempts = mutableListOf<ProtocolAttempt>()
         var firstReply: List<String>? = null
+        var answeredOn = ObdProtocol.AUTO
         for (protocol in options.protocols) {
             onStep(
                 if (protocol == ObdProtocol.AUTO) "Searching for the car's protocol…"
@@ -105,17 +108,22 @@ public class ObdClient(
             )
             sendOrNull("ATSP${protocol.elmNumber}")
             val timeout = if (protocol == ObdProtocol.AUTO) options.searchTimeout else options.commandTimeout
-            firstReply = firstPidRange(timeout)
+            firstReply = firstPidRange(timeout) { attempts += ProtocolAttempt(protocol, it) }
             if (firstReply != null) {
                 bus = detectBus(protocol, firstReply)
+                answeredOn = protocol
                 break
             }
         }
-        if (firstReply == null) throw EcuNotRespondingException()
+        if (firstReply == null) throw EcuNotRespondingException(attempts)
 
         val firstResponses = FrameParser.parse(firstReply, bus, headers).filter { it.isPositiveFor(0x01, 0x00) }
         supportedPids = readSupportedPids(firstResponses)
-        if (supportedPids.isEmpty()) throw EcuNotRespondingException()
+        if (supportedPids.isEmpty()) {
+            // Something answered, but not with a list of PIDs (a refusal, for example).
+            val error = AdapterErrorException("0100", "unexpected reply: " + firstReply.joinToString(" / "))
+            throw EcuNotRespondingException(attempts + ProtocolAttempt(answeredOn, error))
+        }
 
         onStep("Reading vehicle info…")
         val description = sendOrNull("ATDP")?.firstOrNull() ?: "Unknown"
@@ -323,11 +331,21 @@ public class ObdClient(
 
     // ---- Internals ----
 
-    /** First "PIDs supported" request; null if no ECU answered. Retried once, clones sometimes miss it. */
-    private suspend fun firstPidRange(timeout: Duration): List<String>? {
+    /**
+     * First "PIDs supported" request; null if no ECU answered. Retried once, clones sometimes miss it.
+     * [onFailure] receives the reason of each failed attempt.
+     */
+    private suspend fun firstPidRange(timeout: Duration, onFailure: (ObdException) -> Unit): List<String>? {
         repeat(2) {
-            val lines = sendOrNull("0100", timeout) ?: return@repeat
-            if (lines.any { line -> line.filterNot { it == ' ' }.let { it.isHex() && it.length >= 6 } }) return lines
+            try {
+                val lines = send("0100", timeout, Target.AllEcus)
+                if (lines.any { line -> line.filterNot { it == ' ' }.let { it.isHex() && it.length >= 6 } }) return lines
+                onFailure(errorFor("0100", lines))
+            } catch (e: ConnectionLostException) {
+                throw e
+            } catch (e: ObdException) {
+                onFailure(e)
+            }
         }
         return null
     }
