@@ -3,6 +3,8 @@
 * text=auto
 gradlew text eol=lf
 *.sh text eol=lf
+# updateKotlinAbi writes these with LF on every platform.
+*.api text eol=lf
 *.bat text eol=crlf
 *.webp binary
 *.png binary
