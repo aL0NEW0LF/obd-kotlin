@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- This module was also published with a richer model, Gradle metadata,  -->
+  <!-- which should be used instead. Do not delete the following line which  -->
+  <!-- is to indicate to Gradle or any Gradle module metadata file consumer  -->
+  <!-- that they should prefer consuming it instead. -->
+  <!-- do_not_remove: published-with-gradle-metadata -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.al0new0lf.obd</groupId>
+  <artifactId>obd-simulator-jvm</artifactId>
+  <version>0.4.0</version>
+  <name>obd-simulator</name>
+  <description>Simulated ELM327 adapter and petrol engine ECU, to develop and test OBD apps without a car.</description>
+  <url>https://github.com/aL0NEW0LF/obd-kotlin</url>
+  <inceptionYear>2026</inceptionYear>
+  <licenses>
+    <license>
+      <name>The Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>aL0NEW0LF</id>
+      <name>aL0NEW0LF</name>
+      <url>https://github.com/aL0NEW0LF</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/aL0NEW0LF/obd-kotlin.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/aL0NEW0LF/obd-kotlin.git</developerConnection>
+    <url>https://github.com/aL0NEW0LF/obd-kotlin</url>
+  </scm>
+  <issueManagement>
+    <system>GitHub Issues</system>
+    <url>https://github.com/aL0NEW0LF/obd-kotlin/issues</url>
+  </issueManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.al0new0lf.obd</groupId>
+      <artifactId>obd-core-jvm</artifactId>
+      <version>0.4.0</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-stdlib</artifactId>
+      <version>2.5.0</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlinx</groupId>
+      <artifactId>kotlinx-coroutines-core-jvm</artifactId>
+      <version>1.11.0</version>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+</project>
