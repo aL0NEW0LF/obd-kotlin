@@ -18,13 +18,13 @@ before work starts; comment there if you want to take it on.
 
 ## Already there
 
-Library `0.3.0`, app `0.1.0`: Bluetooth Classic, Bluetooth LE and Wi-Fi adapters; protocol
+Library `0.4.0`, app `0.1.0`: Bluetooth Classic, Bluetooth LE and Wi-Fi adapters; protocol
 detection; live data with multi-PID requests; stored, pending and permanent fault codes with
 descriptions; freeze frame; readiness monitors; battery voltage; automatic reconnection; trip
 recording to CSV; a raw console; session recording and replay; and a simulator, so everything works
 without a car.
 
-On `main`, for the next release:
+New in library `0.4.0`; the app parts are on `main`, for its next release:
 
 - **UDS building blocks** (`obd-core`): diagnostic session control, tester present, read data by
   identifier (`22`) and read DTC information (`19`). Read-only.
