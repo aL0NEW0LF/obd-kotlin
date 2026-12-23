@@ -66,6 +66,38 @@ class ModuleScanTest {
     }
 
     @Test
+    fun theReportTellsNoDataFromAnAdapterThatDoesNotReply() = runTest {
+        val body = ModuleAddress(0x740, 0x748)
+        val adapter = ScriptedAdapter(
+            car,
+            firstReplies = mapOf("740 3E00" to listOf(null, listOf("CAN ERROR"))),
+        )
+
+        val report = ObdClient(adapter).scanModulesWithReport(listOf(abs, ModuleAddress(0x7E2, 0x7EA), body))
+
+        assertEquals(listOf(abs), report.found.map { it.address })
+        val (absent, unclear) = report.unanswered
+        assertEquals(ModuleAddress(0x7E2, 0x7EA), absent.address)
+        assertEquals(2, absent.attempts.size)
+        assertTrue(absent.attempts.all { it is NoDataException })
+        assertEquals(body, unclear.address)
+        assertTrue(unclear.attempts[0] is ObdTimeoutException)
+        assertEquals("CAN ERROR", (unclear.attempts[1] as AdapterErrorException).reply)
+    }
+
+    @Test
+    fun aModuleThatMissesTheFirstProbeIsStillFound() = runTest {
+        for (miss in listOf(null, listOf("NO DATA"))) {
+            val adapter = ScriptedAdapter(car, firstReplies = mapOf("760 3E00" to listOf(miss)))
+
+            val report = ObdClient(adapter).scanModulesWithReport(listOf(abs))
+
+            assertEquals(listOf(abs), report.found.map { it.address })
+            assertEquals(emptyList(), report.unanswered)
+        }
+    }
+
+    @Test
     fun anAdapterThatRefusesTheSetupIsAnErrorNotAnEmptyCar() = runTest {
         val adapter = ScriptedAdapter(car, rejected = setOf("ATCRA7E8"))
 

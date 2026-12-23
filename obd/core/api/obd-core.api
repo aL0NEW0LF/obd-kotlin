@@ -88,6 +88,9 @@ public final class io/github/al0new0lf/obd/DtcStatus {
 
 public final class io/github/al0new0lf/obd/EcuNotRespondingException : io/github/al0new0lf/obd/ObdException {
 	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAttempts ()Ljava/util/List;
 }
 
 public final class io/github/al0new0lf/obd/EcuResponse {
@@ -169,6 +172,21 @@ public final class io/github/al0new0lf/obd/ModuleIdentification {
 public final class io/github/al0new0lf/obd/ModuleScanKt {
 	public static final fun scanModules (Lio/github/al0new0lf/obd/ObdClient;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun scanModules$default (Lio/github/al0new0lf/obd/ObdClient;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun scanModulesWithReport (Lio/github/al0new0lf/obd/ObdClient;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun scanModulesWithReport$default (Lio/github/al0new0lf/obd/ObdClient;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class io/github/al0new0lf/obd/ModuleScanReport {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lio/github/al0new0lf/obd/ModuleScanReport;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/ModuleScanReport;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/ModuleScanReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFound ()Ljava/util/List;
+	public final fun getUnanswered ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class io/github/al0new0lf/obd/ModuleScanResult {
@@ -322,6 +340,19 @@ public final class io/github/al0new0lf/obd/Pids$Spec {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPid ()I
 	public final fun getUnit ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/ProtocolAttempt {
+	public fun <init> (Lio/github/al0new0lf/obd/ObdProtocol;Lio/github/al0new0lf/obd/ObdException;)V
+	public final fun component1 ()Lio/github/al0new0lf/obd/ObdProtocol;
+	public final fun component2 ()Lio/github/al0new0lf/obd/ObdException;
+	public final fun copy (Lio/github/al0new0lf/obd/ObdProtocol;Lio/github/al0new0lf/obd/ObdException;)Lio/github/al0new0lf/obd/ProtocolAttempt;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/ProtocolAttempt;Lio/github/al0new0lf/obd/ObdProtocol;Lio/github/al0new0lf/obd/ObdException;ILjava/lang/Object;)Lio/github/al0new0lf/obd/ProtocolAttempt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lio/github/al0new0lf/obd/ObdException;
+	public final fun getProtocol ()Lio/github/al0new0lf/obd/ObdProtocol;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class io/github/al0new0lf/obd/Readiness {
@@ -478,6 +509,19 @@ public final class io/github/al0new0lf/obd/UdsTroubleCode {
 	public final fun getCode ()Ljava/lang/String;
 	public final fun getFailureType ()I
 	public final fun getStatus ()Lio/github/al0new0lf/obd/DtcStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/al0new0lf/obd/UnansweredModule {
+	public fun <init> (Lio/github/al0new0lf/obd/ModuleAddress;Ljava/util/List;)V
+	public final fun component1 ()Lio/github/al0new0lf/obd/ModuleAddress;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lio/github/al0new0lf/obd/ModuleAddress;Ljava/util/List;)Lio/github/al0new0lf/obd/UnansweredModule;
+	public static synthetic fun copy$default (Lio/github/al0new0lf/obd/UnansweredModule;Lio/github/al0new0lf/obd/ModuleAddress;Ljava/util/List;ILjava/lang/Object;)Lio/github/al0new0lf/obd/UnansweredModule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Lio/github/al0new0lf/obd/ModuleAddress;
+	public final fun getAttempts ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

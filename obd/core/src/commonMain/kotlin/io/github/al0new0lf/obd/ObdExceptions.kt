@@ -46,9 +46,26 @@ public class NegativeResponseException(public val service: Int, public val code:
     }
 }
 
-/** The adapter works, but no ECU answered on any protocol tried. Usually the ignition is off. */
-public class EcuNotRespondingException :
-    ObdException("The adapter answered but no ECU did. Is the ignition on?")
+/**
+ * One attempt by [ObdClient.connect] to reach the car: the protocol selected and why it failed, e.g.
+ * [NoDataException] (no ECU replied), [AdapterErrorException] (`BUS INIT: ...ERROR`,
+ * `UNABLE TO CONNECT`…) or [ObdTimeoutException] (the adapter itself didn't finish its reply).
+ */
+public data class ProtocolAttempt(val protocol: ObdProtocol, val error: ObdException)
+
+/**
+ * The adapter works, but no ECU gave a usable answer on any protocol tried. Usually the ignition is
+ * off.
+ *
+ * @property attempts every attempt made, in order, to tell a silent car from a bus that failed to
+ *   initialise. A protocol is tried more than once.
+ */
+public class EcuNotRespondingException(public val attempts: List<ProtocolAttempt> = emptyList()) :
+    ObdException(
+        "The adapter answered but no ECU did. Is the ignition on?" +
+            attempts.map { "${it.protocol.displayName}: ${it.error.message}" }.distinct()
+                .joinToString("; ").let { if (it.isEmpty()) "" else " ($it)" },
+    )
 
 /**
  * A request that changes the car's state (clearing fault codes, writing data, running routines…)

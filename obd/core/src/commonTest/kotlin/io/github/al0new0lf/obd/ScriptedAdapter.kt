@@ -6,11 +6,16 @@ package io.github.al0new0lf.obd
  *
  * A key `"760 3E00"` answers a request only while the header is 760 (set with `AT SH`); a key
  * `"3E00"` answers it whatever the header.
+ *
+ * [firstReplies] are used up one by one before [replies], with the same keys; a null one is silence:
+ * not even a prompt.
  */
 internal class ScriptedAdapter(
     private val replies: Map<String, List<String>> = emptyMap(),
     private val rejected: Set<String> = emptySet(),
+    firstReplies: Map<String, List<List<String>?>> = emptyMap(),
 ) : ObdTransport {
+    private val firstReplies = firstReplies.mapValues { ArrayDeque(it.value) }
     val sent = mutableListOf<String>()
     private val pending = ArrayDeque<Byte>()
     private var header = "7DF"
@@ -18,7 +23,9 @@ internal class ScriptedAdapter(
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().trimEnd('\r')
         sent += command
+        val first = firstReplies["$header $command"] ?: firstReplies[command]
         val lines = when {
+            !first.isNullOrEmpty() -> first.removeFirst() ?: return
             command in rejected -> listOf("?")
             command.startsWith("AT") -> {
                 if (command.startsWith("ATSH")) header = command.removePrefix("ATSH")
