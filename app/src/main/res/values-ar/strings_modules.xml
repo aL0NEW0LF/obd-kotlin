@@ -33,6 +33,10 @@
     <string name="modules_manufacturer_specific">رمز خاص بالشركة المصنّعة: يعتمد معناه على صانع السيارة.</string>
     <string name="modules_no_description">لا يوجد وصف في القائمة المحفوظة على الجهاز.</string>
 
+    <string name="modules_unanswered_title">عناوين بلا استجابة</string>
+    <string name="modules_unanswered_help">لا يعني هذا أن وحدة التحكم غير موجودة في السيارة: فقد تستخدم عنوانًا آخر، أو لا يمكن الوصول إليها إلا عبر وحدة تحكم أخرى.</string>
+    <string name="modules_unanswered_reason">السبب: %1$s</string>
+
     <string name="modules_more_addresses">عناوين إضافية</string>
     <string name="modules_more_addresses_help">تستخدم وحدات التحكم الأخرى عناوين يختارها صانع السيارة. لا تُضف زوجًا (طلب / رد، مثل 760/768) إلا إذا كنت تعلم أنه يخص هذه السيارة، من وثائقها أو من OBDb: فالبحث يرسل إليه طلبات.</string>
     <string name="modules_remove">إزالة</string>

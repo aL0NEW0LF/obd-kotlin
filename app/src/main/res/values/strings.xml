@@ -84,6 +84,13 @@
     <string name="msg_ble_none_found">No Bluetooth LE adapter found. Check it\'s plugged in and the ignition is on.</string>
     <string name="msg_ble_scan_failed">Scan failed: %1$s</string>
     <string name="msg_connect_car_silent">The adapter works, but the car didn\'t answer. Turn the ignition ON (or start the engine) and retry.</string>
+    <string name="msg_connect_adapter_unfinished">The adapter answers, but it didn\'t finish its replies when asked to reach the car. Unplug it, plug it back in and retry. If it keeps happening, try another adapter.</string>
+    <string name="msg_connect_car_not_reached">The adapter works, but it couldn\'t reach the car. Turn the ignition ON (or start the engine) and retry.</string>
+    <!-- What was tried, from msg_connect_attempt: "automatic search: no answer; …". -->
+    <string name="msg_connect_attempts">What was tried: %1$s.</string>
+    <!-- %1$s: protocol, %2$s: one of the msg_reason_ texts. -->
+    <string name="msg_connect_attempt">%1$s: %2$s</string>
+    <string name="msg_connect_automatic_search">automatic search</string>
     <string name="msg_connect_ble_failed">Couldn\'t connect to %1$s over Bluetooth LE: %2$s. Check that it is plugged in, the ignition is ON, and no other app is connected to it.</string>
     <string name="msg_connect_no_wifi">The phone isn\'t connected to Wi-Fi. Join the adapter\'s Wi-Fi network (often called \"WiFi_OBDII\" or \"V-LINK\") and retry.</string>
     <string name="msg_connect_wifi_unreachable">No adapter answered at %1$s. Check that the phone is on the adapter\'s Wi-Fi network, the adapter is plugged in with the ignition ON, no other app is connected to it, and the address (usually 192.168.0.10, port 35000).</string>
@@ -99,6 +106,10 @@
     <string name="msg_reconnect_last_error">Last error: %1$s.</string>
     <string name="msg_reconnect_failed_hint">Check that the adapter is plugged in and the ignition is ON, then connect again.</string>
     <string name="msg_reason_car_silent">the car didn\'t answer (ignition off?)</string>
+    <string name="msg_reason_no_answer">no answer</string>
+    <string name="msg_reason_adapter_unfinished">the adapter didn\'t finish its reply</string>
+    <!-- %1$s: the adapter's own words, such as CAN ERROR. -->
+    <string name="msg_reason_adapter_replied">the adapter replied \"%1$s\"</string>
     <string name="msg_reason_dropped_again">the connection dropped again</string>
     <string name="msg_trip_start_failed">Couldn\'t start recording: %1$s</string>
     <string name="msg_trip_write_failed">Recording stopped: %1$s</string>
@@ -116,6 +127,7 @@
     <string name="msg_car_refused_the_request">The car refused the request: %1$s</string>
     <string name="msg_car_refused_a_request">The car refused a request: %1$s</string>
     <string name="msg_modules_none_answered">No module answered. Check that the ignition is ON. Modules outside the standard addresses need their address pair added below.</string>
+    <string name="msg_modules_not_checked">The addresses couldn\'t be checked: the adapter gave errors or unfinished replies. Disconnect, unplug the adapter, plug it back in and scan again.</string>
     <string name="msg_scan_stopped">Scan stopped.</string>
     <string name="msg_module_scan_needs_can">The module scan needs a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.</string>
     <string name="msg_definitions_need_can">These definitions need a car on 11-bit CAN (most cars since about 2008). This car uses another protocol.</string>

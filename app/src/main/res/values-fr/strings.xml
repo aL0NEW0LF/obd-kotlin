@@ -82,6 +82,11 @@
     <string name="msg_ble_none_found">Aucun adaptateur Bluetooth LE trouvé. Vérifiez qu’il est branché et que le contact est mis.</string>
     <string name="msg_ble_scan_failed">Échec de la recherche : %1$s</string>
     <string name="msg_connect_car_silent">L’adaptateur fonctionne, mais la voiture n’a pas répondu. Mettez le contact (ou démarrez le moteur) et réessayez.</string>
+    <string name="msg_connect_adapter_unfinished">L’adaptateur répond, mais il n’a pas terminé ses réponses quand il a fallu joindre la voiture. Débranchez-le, rebranchez-le et réessayez. Si cela se reproduit, essayez un autre adaptateur.</string>
+    <string name="msg_connect_car_not_reached">L’adaptateur fonctionne, mais il n’a pas pu joindre la voiture. Mettez le contact (ou démarrez le moteur) et réessayez.</string>
+    <string name="msg_connect_attempts">Essais effectués\u00A0: %1$s.</string>
+    <string name="msg_connect_attempt">%1$s\u00A0: %2$s</string>
+    <string name="msg_connect_automatic_search">recherche automatique</string>
     <string name="msg_connect_ble_failed">Impossible de se connecter à %1$s en Bluetooth LE : %2$s. Vérifiez qu’il est branché, que le contact est mis et qu’aucune autre application n’y est connectée.</string>
     <string name="msg_connect_no_wifi">Le téléphone n’est pas connecté au Wi-Fi. Rejoignez le réseau Wi-Fi de l’adaptateur (souvent appelé « WiFi_OBDII » ou « V-LINK ») et réessayez.</string>
     <string name="msg_connect_wifi_unreachable">Aucun adaptateur n’a répondu à %1$s. Vérifiez que le téléphone est sur le réseau Wi-Fi de l’adaptateur, que l’adaptateur est branché avec le contact mis, qu’aucune autre application n’y est connectée, et l’adresse (en général 192.168.0.10, port 35000).</string>
@@ -98,6 +103,9 @@
     <string name="msg_reconnect_last_error">Dernière erreur : %1$s.</string>
     <string name="msg_reconnect_failed_hint">Vérifiez que l’adaptateur est branché et que le contact est mis, puis reconnectez-vous.</string>
     <string name="msg_reason_car_silent">la voiture n’a pas répondu (contact coupé ?)</string>
+    <string name="msg_reason_no_answer">pas de réponse</string>
+    <string name="msg_reason_adapter_unfinished">l’adaptateur n’a pas terminé sa réponse</string>
+    <string name="msg_reason_adapter_replied">l’adaptateur a répondu «\u00A0%1$s\u00A0»</string>
     <string name="msg_reason_dropped_again">la connexion a de nouveau été coupée</string>
     <string name="msg_trip_start_failed">Impossible de démarrer l’enregistrement : %1$s</string>
     <string name="msg_trip_write_failed">Enregistrement arrêté : %1$s</string>
@@ -116,6 +124,7 @@
     <string name="msg_car_refused_the_request">La voiture a refusé la requête : %1$s</string>
     <string name="msg_car_refused_a_request">La voiture a refusé une requête : %1$s</string>
     <string name="msg_modules_none_answered">Aucun calculateur n’a répondu. Vérifiez que le contact est mis. Les calculateurs hors des adresses standard doivent avoir leur paire d’adresses ajoutée ci-dessous.</string>
+    <string name="msg_modules_not_checked">Les adresses n’ont pas pu être vérifiées\u00A0: l’adaptateur a renvoyé des erreurs ou des réponses incomplètes. Déconnectez-vous, débranchez l’adaptateur, rebranchez-le et relancez la recherche.</string>
     <string name="msg_scan_stopped">Recherche arrêtée.</string>
     <string name="msg_module_scan_needs_can">La recherche de calculateurs nécessite une voiture en CAN 11 bits (la plupart des voitures depuis 2008 environ). Cette voiture utilise un autre protocole.</string>
     <string name="msg_definitions_need_can">Ces définitions nécessitent une voiture en CAN 11 bits (la plupart des voitures depuis 2008 environ). Cette voiture utilise un autre protocole.</string>

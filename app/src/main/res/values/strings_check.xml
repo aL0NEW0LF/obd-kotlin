@@ -57,6 +57,9 @@
     <string name="check_module_scan_not_run">The module scan didn\'t run.</string>
     <string name="check_no_other_module_title">No other module answered</string>
     <string name="check_no_other_module_detail">Modules outside the standard OBD addresses need their address added on the Modules tab.</string>
+    <string name="check_modules_unchecked_title">Some addresses couldn\'t be checked</string>
+    <!-- %1$s: address pairs, such as 7E1/7E9. -->
+    <string name="check_modules_unchecked_detail">The adapter gave errors or unfinished replies at %1$s. A module there may have fault codes that this check didn\'t see: run it again.</string>
 
     <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
     <plurals name="check_module_codes">

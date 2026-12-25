@@ -77,6 +77,8 @@
     <string name="check_module_scan_not_run">لم يُجرَ البحث عن وحدات التحكم.</string>
     <string name="check_no_other_module_title">لم تستجب أي وحدة تحكم أخرى</string>
     <string name="check_no_other_module_detail">وحدات التحكم خارج عناوين OBD القياسية تحتاج إلى إضافة عنوانها في تبويب «وحدات التحكم».</string>
+    <string name="check_modules_unchecked_title">تعذّر فحص بعض العناوين</string>
+    <string name="check_modules_unchecked_detail">أرسل المحوّل أخطاء أو ردودًا غير مكتملة عند %1$s. قد توجد هناك وحدة تحكم لها رموز أعطال لم يرها هذا الفحص: أعد تشغيله.</string>
 
     <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
     <plurals name="check_module_codes">

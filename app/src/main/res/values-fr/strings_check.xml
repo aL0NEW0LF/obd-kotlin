@@ -62,6 +62,8 @@
     <string name="check_module_scan_not_run">La recherche de calculateurs n’a pas eu lieu.</string>
     <string name="check_no_other_module_title">Aucun autre calculateur n’a répondu</string>
     <string name="check_no_other_module_detail">Les calculateurs hors des adresses OBD standard doivent avoir leur adresse ajoutée dans l’onglet Calculateurs.</string>
+    <string name="check_modules_unchecked_title">Certaines adresses n’ont pas pu être vérifiées</string>
+    <string name="check_modules_unchecked_detail">L’adaptateur a renvoyé des erreurs ou des réponses incomplètes pour %1$s. Un calculateur à cet endroit peut avoir des codes défaut que ce contrôle n’a pas vus\u00A0: relancez-le.</string>
 
     <!-- %1$s: module name, %2$s: number of fault codes (also picks the plural). -->
     <plurals name="check_module_codes">

@@ -44,7 +44,7 @@ New in library `0.4.0`; the app parts are on `main`, for its next release:
 |---|---|---|
 | **Real-car validation** | Run the app on as many car and adapter combinations as possible and turn the session logs into test fixtures. Every report helps, including "it works". | Yes: use the adapter report template |
 | **Adapter compatibility list** | A table in the docs of tested adapters (clones, vLinker, OBDLink…) and cars, with what works, built from those reports. | Yes |
-| **Translations** | French and Arabic first (including right-to-left layout checks), then any other language, through a translation platform. | Yes |
+| **More translations** | The app speaks English, French and Arabic. Next: corrections from native speakers, and any other language, through a translation platform. | Yes |
 | **Distribution** | Publish the app on IzzyOnDroid, then F-Droid. | |
 | **Wider phone support** | The app needs Android 16 today. Find out what lowering `minSdk` would cost, so it runs on older phones. | |
 
@@ -127,6 +127,6 @@ These are out of scope. Proposals to change that need an issue and agreement fir
 - **Work with a professional diagnostic tool and a CAN logger?** Recordings of workshop functions
   on real cars help the research track. Redact the VIN, and note the car and the module's part and
   software numbers.
-- **Speak another language?** Help with translations once they are set up.
+- **Speak another language?** Correct the French or Arabic texts, or add a language.
 - **Want to code?** Pick an item above, comment on its issue, and read
   [CONTRIBUTING.md](CONTRIBUTING.md) first.

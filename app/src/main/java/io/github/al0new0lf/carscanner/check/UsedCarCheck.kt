@@ -20,6 +20,7 @@ import io.github.al0new0lf.obd.MonitorStatus
 import io.github.al0new0lf.obd.Readiness
 import io.github.al0new0lf.obd.TroubleCodes
 import io.github.al0new0lf.obd.UdsTroubleCode
+import io.github.al0new0lf.obd.UnansweredModule
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -45,6 +46,8 @@ data class UsedCarReadings(
     /** The modules found by the module scan; null if it couldn't run, see [moduleScanProblem]. */
     val modules: List<ModuleScanResult>? = null,
     val moduleScanProblem: UiText? = null,
+    /** Addresses the adapter failed to check: there may be a module with fault codes there. */
+    val uncheckedModules: List<UnansweredModule> = emptyList(),
 )
 
 enum class Severity(val symbol: String) {
@@ -196,10 +199,23 @@ private fun moduleFindings(r: UsedCarReadings): List<Finding> {
             r.moduleScanProblem ?: uiText(R.string.check_module_scan_not_run),
         ),
     )
+    val unchecked = r.uncheckedModules.map { it.address }.filter { it != ModuleAddress.ENGINE }
+    val uncheckedFinding = if (unchecked.isEmpty()) {
+        null
+    } else {
+        Finding(
+            Severity.Info,
+            uiText(R.string.check_modules_unchecked_title),
+            uiText(R.string.check_modules_unchecked_detail, list(unchecked.map { rawText(formatModuleAddress(it)) })),
+        )
+    }
     // The engine's codes are the OBD ones above.
     val others = modules.filter { it.address != ModuleAddress.ENGINE }
     if (others.isEmpty()) {
-        return listOf(Finding(Severity.Info, uiText(R.string.check_no_other_module_title), uiText(R.string.check_no_other_module_detail)))
+        return listOfNotNull(
+            Finding(Severity.Info, uiText(R.string.check_no_other_module_title), uiText(R.string.check_no_other_module_detail)),
+            uncheckedFinding,
+        )
     }
     val withCodes = others.filter { !it.faultCodes.isNullOrEmpty() }
     val clean = others.filter { it.faultCodes?.isEmpty() == true }
@@ -225,6 +241,7 @@ private fun moduleFindings(r: UsedCarReadings): List<Finding> {
                 ),
             )
         }
+        uncheckedFinding?.let(::add)
     }
 }
 
