@@ -89,10 +89,16 @@ jobs:
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
           apk="carscanner-$APP_VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          # Not piped into tee: the step would go on after a failed verification.
+          "$apksigner" verify --print-certs "$apk" > certs.txt || { cat certs.txt; exit 1; }
+          cat certs.txt
           sha256sum "$apk" > "$apk.sha256"
-          digest="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' certs.txt)"
-          if [ -z "$digest" ]; then echo "::error::The APK is not signed."; exit 1; fi
+          # "Signer #1 certificate…" or, since build-tools 37, "V2 Signer: certificate…", once per scheme.
+          digest="$(sed -nE 's/^(V[0-9.]+ )?Signer.* certificate SHA-256 digest: //p' certs.txt | sort -u)"
+          if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Expected one signing certificate, found: ${digest:-none}"
+            exit 1
+          fi
           echo "CERT_SHA256=$digest" >> "$GITHUB_ENV"
 
       - name: Publish the GitHub Release
