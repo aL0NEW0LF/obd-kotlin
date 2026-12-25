@@ -82,6 +82,11 @@
     <string name="msg_ble_none_found">لم يُعثر على أي محوّل Bluetooth LE. تحقق من أنه موصول وأن الإشعال في وضع التشغيل.</string>
     <string name="msg_ble_scan_failed">فشل البحث: %1$s</string>
     <string name="msg_connect_car_silent">المحوّل يعمل، لكن السيارة لم تستجب. شغّل الإشعال (أو شغّل المحرك) ثم أعد المحاولة.</string>
+    <string name="msg_connect_adapter_unfinished">المحوّل يستجيب، لكنه لم يُكمل ردوده عند محاولة الوصول إلى السيارة. افصله ثم أعد توصيله وحاول مجددًا. إذا تكرر ذلك، فجرّب محوّلًا آخر.</string>
+    <string name="msg_connect_car_not_reached">المحوّل يعمل، لكنه لم يتمكن من الوصول إلى السيارة. شغّل الإشعال (أو شغّل المحرك) ثم أعد المحاولة.</string>
+    <string name="msg_connect_attempts">المحاولات: %1$s.</string>
+    <string name="msg_connect_attempt">%1$s: %2$s</string>
+    <string name="msg_connect_automatic_search">البحث التلقائي</string>
     <string name="msg_connect_ble_failed">تعذّر الاتصال بـ %1$s عبر Bluetooth LE: %2$s. تحقق من أنه موصول، وأن الإشعال في وضع التشغيل، وأنه لا يوجد تطبيق آخر متصل به.</string>
     <string name="msg_connect_no_wifi">الهاتف غير متصل بشبكة Wi-Fi. انضم إلى شبكة Wi-Fi الخاصة بالمحوّل (تُسمّى غالبًا «WiFi_OBDII» أو «V-LINK») ثم أعد المحاولة.</string>
     <string name="msg_connect_wifi_unreachable">لم يستجب أي محوّل على العنوان %1$s. تحقق من أن الهاتف على شبكة Wi-Fi الخاصة بالمحوّل، وأن المحوّل موصول والإشعال في وضع التشغيل، وأنه لا يوجد تطبيق آخر متصل به، ومن العنوان (عادةً 192.168.0.10، المنفذ 35000).</string>
@@ -101,6 +106,9 @@
     <string name="msg_reconnect_last_error">آخر خطأ: %1$s.</string>
     <string name="msg_reconnect_failed_hint">تحقق من أن المحوّل موصول وأن الإشعال في وضع التشغيل، ثم اتصل من جديد.</string>
     <string name="msg_reason_car_silent">لم تستجب السيارة (هل الإشعال مطفأ؟)</string>
+    <string name="msg_reason_no_answer">لا استجابة</string>
+    <string name="msg_reason_adapter_unfinished">لم يُكمل المحوّل رده</string>
+    <string name="msg_reason_adapter_replied">ردّ المحوّل بـ «%1$s»</string>
     <string name="msg_reason_dropped_again">انقطع الاتصال مرة أخرى</string>
     <string name="msg_trip_start_failed">تعذّر بدء التسجيل: %1$s</string>
     <string name="msg_trip_write_failed">توقف التسجيل: %1$s</string>
@@ -122,6 +130,7 @@
     <string name="msg_car_refused_the_request">رفضت السيارة الطلب: %1$s</string>
     <string name="msg_car_refused_a_request">رفضت السيارة أحد الطلبات: %1$s</string>
     <string name="msg_modules_none_answered">لم تستجب أي وحدة تحكم. تحقق من أن الإشعال في وضع التشغيل. وحدات التحكم خارج العناوين القياسية تحتاج إلى إضافة زوج عناوينها أدناه.</string>
+    <string name="msg_modules_not_checked">تعذّر فحص العناوين: أرسل المحوّل أخطاء أو ردودًا غير مكتملة. اقطع الاتصال، وافصل المحوّل ثم أعد توصيله، وابحث من جديد.</string>
     <string name="msg_scan_stopped">توقف البحث.</string>
     <string name="msg_module_scan_needs_can">يتطلب البحث عن وحدات التحكم سيارة تعمل بـ CAN بعناوين 11 بت (معظم السيارات منذ نحو 2008). هذه السيارة تستخدم بروتوكولًا آخر.</string>
     <string name="msg_definitions_need_can">تتطلب هذه التعريفات سيارة تعمل بـ CAN بعناوين 11 بت (معظم السيارات منذ نحو 2008). هذه السيارة تستخدم بروتوكولًا آخر.</string>

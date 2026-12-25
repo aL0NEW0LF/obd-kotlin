@@ -65,7 +65,8 @@ import io.github.al0new0lf.obd.PidValue
 import io.github.al0new0lf.obd.Readiness
 import io.github.al0new0lf.obd.RecordingTransport
 import io.github.al0new0lf.obd.TroubleCodes
-import io.github.al0new0lf.obd.scanModules
+import io.github.al0new0lf.obd.UnansweredModule
+import io.github.al0new0lf.obd.scanModulesWithReport
 import io.github.al0new0lf.obd.android.BleConnector
 import io.github.al0new0lf.obd.android.BleScanner
 import io.github.al0new0lf.obd.android.BluetoothConnector
@@ -165,6 +166,8 @@ data class ModulesState(
     val total: Int = 0,
     /** The modules that answered the last scan of this connection; null before one completes. */
     val results: List<ModuleScanResult>? = null,
+    /** The addresses of that scan where nothing answered, and why. */
+    val unanswered: List<UnansweredModule> = emptyList(),
     val message: UiText? = null,
     /** Address pairs the user added (persisted). */
     val userAddresses: List<ModuleAddress> = emptyList(),
@@ -524,6 +527,7 @@ class CarScanner(private val app: Application) {
                             checked = 0,
                             total = 0,
                             results = null,
+                            unanswered = emptyList(),
                             message = null,
                             demoAddresses = demoModules,
                         ),
@@ -977,21 +981,21 @@ class CarScanner(private val app: Application) {
         val candidates = _state.value.modules.candidates
         moduleScanJob = scope.launch {
             updateModules {
-                copy(scanning = true, checked = 0, total = candidates.size, results = null, message = null)
+                copy(
+                    scanning = true,
+                    checked = 0,
+                    total = candidates.size,
+                    results = null,
+                    unanswered = emptyList(),
+                    message = null,
+                )
             }
             try {
-                val found = session.scanModules(candidates) { checked, total ->
+                val report = session.scanModulesWithReport(candidates) { checked, total ->
                     updateModules { copy(checked = checked, total = total) }
                 }
                 updateModules {
-                    copy(
-                        results = found,
-                        message = if (found.isEmpty()) {
-                            uiText(R.string.msg_modules_none_answered)
-                        } else {
-                            null
-                        },
-                    )
+                    copy(results = report.found, unanswered = report.unanswered, message = moduleScanMessage(report))
                 }
             } catch (e: CancellationException) {
                 updateModules { copy(message = uiText(R.string.msg_scan_stopped)) }
@@ -1202,8 +1206,8 @@ class CarScanner(private val app: Application) {
                 val readiness = session.readReadiness()
                 val counters = session.readPids(CLEAR_COUNTER_PIDS.filter { it in session.supportedPids })
                 var moduleScanProblem: UiText? = null
-                val modules = try {
-                    session.scanModules(candidates) { checked, total ->
+                val moduleScan = try {
+                    session.scanModulesWithReport(candidates) { checked, total ->
                         updateCheck { copy(step = uiText(R.string.msg_check_step_modules, checked.coerceAtLeast(1), total)) }
                     }
                 } catch (_: IllegalStateException) {
@@ -1219,7 +1223,8 @@ class CarScanner(private val app: Application) {
                     readiness = readiness,
                     kmWithMilOn = counters[KM_WITH_MIL_ON_PID]?.value?.toInt(),
                     minutesSinceClear = counters[MINUTES_SINCE_CLEAR_PID]?.value?.toInt(),
-                    modules = modules,
+                    modules = moduleScan?.found,
+                    uncheckedModules = moduleScan?.unanswered.orEmpty().filter { it.notChecked },
                     moduleScanProblem = moduleScanProblem,
                 )
                 val distanceUnit = _state.value.settings.units.distance
@@ -1347,7 +1352,7 @@ class CarScanner(private val app: Application) {
     )
 
     private fun shortReason(e: Exception): UiText = when (e) {
-        is EcuNotRespondingException -> uiText(R.string.msg_reason_car_silent)
+        is EcuNotRespondingException -> carNotReachedReason(e)
         is ConnectionLostException -> uiText(R.string.msg_reason_dropped_again)
         else -> rawText(e.message ?: e.javaClass.simpleName)
     }
@@ -1369,7 +1374,7 @@ class CarScanner(private val app: Application) {
     }
 
     private fun connectErrorMessage(deviceName: String, e: Exception): UiText = when (e) {
-        is EcuNotRespondingException -> uiText(R.string.msg_connect_car_silent)
+        is EcuNotRespondingException -> carNotReachedMessage(e)
         is BleConnectException -> uiText(R.string.msg_connect_ble_failed, deviceName, e.message.orEmpty())
         is NoWifiNetworkException -> uiText(R.string.msg_connect_no_wifi)
         is WifiAdapterUnreachableException -> uiText(R.string.msg_connect_wifi_unreachable, "${e.host}:${e.port}")

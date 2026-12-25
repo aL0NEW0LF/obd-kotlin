@@ -28,6 +28,11 @@
     <string name="modules_manufacturer_specific">Manufacturer-specific code: its meaning depends on the car maker.</string>
     <string name="modules_no_description">No description in the offline list.</string>
 
+    <string name="modules_unanswered_title">Addresses without an answer</string>
+    <string name="modules_unanswered_help">This doesn\'t mean the car lacks a module: it may use another address, or be reachable only through another module.</string>
+    <!-- %1$s: one or more of the msg_reason_ texts. -->
+    <string name="modules_unanswered_reason">Reason: %1$s</string>
+
     <string name="modules_more_addresses">More addresses</string>
     <string name="modules_more_addresses_help">Other modules use addresses chosen by the car maker. Add a pair (request / reply, e.g. 760/768) only if you know it belongs to this car, from its documentation or OBDb: the scan sends requests to it.</string>
     <string name="modules_remove">Remove</string>

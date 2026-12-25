@@ -27,6 +27,10 @@
     <string name="modules_manufacturer_specific">Code propre au constructeur\u00A0: sa signification dépend de la marque.</string>
     <string name="modules_no_description">Pas de description dans la liste hors ligne.</string>
 
+    <string name="modules_unanswered_title">Adresses sans réponse</string>
+    <string name="modules_unanswered_help">Cela ne veut pas dire que la voiture n’a pas ce calculateur\u00A0: il peut utiliser une autre adresse, ou n’être joignable qu’à travers un autre calculateur.</string>
+    <string name="modules_unanswered_reason">Raison\u00A0: %1$s</string>
+
     <string name="modules_more_addresses">Autres adresses</string>
     <string name="modules_more_addresses_help">Les autres calculateurs utilisent des adresses choisies par le constructeur. N’ajoutez une paire (requête / réponse, p.\u00A0ex. 760/768) que si vous savez qu’elle appartient à cette voiture, d’après sa documentation ou l’OBDb\u00A0: la recherche lui envoie des requêtes.</string>
     <string name="modules_remove">Retirer</string>

@@ -37,9 +37,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.al0new0lf.carscanner.R
 import io.github.al0new0lf.carscanner.ui.ModulesState
+import io.github.al0new0lf.carscanner.ui.UnansweredGroup
 import io.github.al0new0lf.carscanner.ui.asString
 import io.github.al0new0lf.carscanner.ui.dtcStatusLabels
 import io.github.al0new0lf.carscanner.ui.formatModuleAddress
+import io.github.al0new0lf.carscanner.ui.groupByReason
 import io.github.al0new0lf.carscanner.ui.parseModuleAddress
 import io.github.al0new0lf.obd.DtcDescriptions
 import io.github.al0new0lf.obd.ModuleAddress
@@ -106,6 +108,10 @@ fun ModulesScreen(
             items(results, key = { formatModuleAddress(it.address) }) { ModuleCard(it) }
         }
 
+        if (modules.unanswered.isNotEmpty()) {
+            item { UnansweredCard(groupByReason(modules.unanswered)) }
+        }
+
         item { AddressesCard(modules.userAddresses, onAddAddress, onRemoveAddress) }
     }
 }
@@ -142,6 +148,26 @@ private fun ModuleCard(module: ModuleScanResult) {
                 else -> {
                     Text(stringResource(R.string.modules_fault_codes_title, codes.size), style = MaterialTheme.typography.titleSmall)
                     codes.forEach { ModuleCodeRow(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnansweredCard(groups: List<UnansweredGroup>) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.modules_unanswered_title), style = MaterialTheme.typography.titleMedium)
+            Muted(stringResource(R.string.modules_unanswered_help))
+            groups.forEach { group ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.modules_unanswered_reason, group.reason.asString()), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        group.addresses.joinToString("  ") { formatModuleAddress(it) },
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodyMedium.ltr(),
+                    )
                 }
             }
         }
