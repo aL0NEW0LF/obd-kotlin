@@ -9,9 +9,11 @@ import io.github.al0new0lf.obd.DtcStatus
 import io.github.al0new0lf.obd.ModuleAddress
 import io.github.al0new0lf.obd.ModuleIdentification
 import io.github.al0new0lf.obd.ModuleScanResult
+import io.github.al0new0lf.obd.ObdTimeoutException
 import io.github.al0new0lf.obd.Readiness
 import io.github.al0new0lf.obd.TroubleCodes
 import io.github.al0new0lf.obd.UdsTroubleCode
+import io.github.al0new0lf.obd.UnansweredModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -139,6 +141,20 @@ class UsedCarCheckTest {
         assertTrue(result.finding("ABS ESP").detail.inEnglish().contains("C0035"))
         assertFalse(result.findings.any { it.title.inEnglish().startsWith("ENGINE") })
         assertEquals("GEARBOX", result.finding("1 other module without fault codes").detail.inEnglish())
+    }
+
+    @Test
+    fun addressesTheAdapterFailedToCheckAreMentioned() {
+        val failed = listOf(0x7E0, 0x7E2).map {
+            UnansweredModule(ModuleAddress(it, it + 8), listOf(ObdTimeoutException("3E00")))
+        }
+        for (found in listOf(emptyList(), listOf(gearbox))) {
+            val result = check(UsedCarReadings(noCodes, readiness(), modules = found, uncheckedModules = failed))
+            val finding = result.finding("Some addresses couldn't be checked")
+            assertEquals(Severity.Info, finding.severity)
+            // The engine answered the OBD requests, so it was checked.
+            assertTrue(finding.detail.inEnglish().contains("at 7E2/7EA."))
+        }
     }
 
     @Test
