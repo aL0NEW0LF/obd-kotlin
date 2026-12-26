@@ -286,7 +286,7 @@ public class ObdClient(
     private suspend fun requestTo(to: Target, bytes: IntArray, timeout: Duration): List<EcuResponse> {
         require(bytes.isNotEmpty() && bytes.all { it in 0..0xFF }) { "Request bytes must be 0..255" }
         val command = bytes.joinToString("") { it.toHex2() }
-        checkWriteAllowed(bytes.toList(), command)
+        if (!options.allowWrites && isWrite(bytes.toList())) throw WriteNotAllowedException(command)
 
         val lines = send(command, timeout, to)
         val responses = FrameParser.parse(lines, bus, headers)
@@ -308,19 +308,20 @@ public class ObdClient(
      * Requests go to all ECUs, as with [request], even after a module request. A header or filter set
      * here, e.g. `ATSH7E0`, stays in effect until a module request or [connect].
      *
-     * @throws IllegalArgumentException for AT commands that would change settings this client relies
-     *   on (reset, headers off, protocol, formatting); reconnect instead.
+     * @throws IllegalArgumentException for adapter commands that would change settings this client
+     *   relies on (reset, headers off, protocol, formatting, several commands per line): reconnect
+     *   instead. Also for characters that no command contains, such as control characters.
+     * @throws WriteNotAllowedException for a command that changes the car's state, unless [ObdOptions.allowWrites] is set.
      */
     public suspend fun sendRaw(text: String, timeout: Duration = options.commandTimeout): String {
-        val command = text.filterNot { it.isWhitespace() }.uppercase()
+        val command = normalise(text)
         require(command.isNotEmpty()) { "Empty command" }
-        if (command.startsWith("AT")) {
-            require(command !in UNSAFE_AT && UNSAFE_AT_PREFIXES.none { command.startsWith(it) }) {
-                "$command changes adapter settings this session relies on; reconnect instead"
-            }
-        } else if (command.length >= 2 && command.isHex()) {
-            checkWriteAllowed(hexBytes(command.take(command.length / 2 * 2)).orEmpty(), command)
+        // Adapters skip control characters, so one inside a command would hide it from the checks below.
+        require(command.all { it in '!'..'~' }) { "Commands can only contain plain ASCII characters" }
+        require(command !in UNSAFE_COMMANDS && UNSAFE_PREFIXES.none { command.startsWith(it) }) {
+            "$command changes adapter settings this session relies on; reconnect instead"
         }
+        if (!options.allowWrites && isWrite(command)) throw WriteNotAllowedException(command)
         val setsTarget = TARGET_AT_PREFIXES.any { command.startsWith(it) }
         return targetLock.withLock {
             // A module request leaves its header and receive filter in the adapter. A request must not go
@@ -330,6 +331,13 @@ public class ObdClient(
             if (setsTarget) target = Target.Custom
             elm.send(command, timeout)
         }.joinToString("\n")
+    }
+
+    /** Whether [text], a command as typed for [sendRaw], changes the car's state. */
+    private fun isWrite(text: String): Boolean {
+        val command = normalise(text)
+        if (TRANSMIT_COMMANDS.any { command.startsWith(it) }) return true
+        return command.isHex() && isWrite(hexBytes(command.take(command.length / 2 * 2)).orEmpty())
     }
 
     /** Closes the transport. */
@@ -533,11 +541,14 @@ public class ObdClient(
         }
     }
 
-    private fun checkWriteAllowed(bytes: List<Int>, command: String) {
-        if (options.allowWrites) return
-        val service = bytes.firstOrNull() ?: return
-        val programmingSession = service == 0x10 && bytes.getOrNull(1) == 0x02
-        if (service in WRITE_SERVICES || programmingSession) throw WriteNotAllowedException(command)
+    /** A typed command the way adapters read it: spaces and case don't matter. */
+    private fun normalise(text: String): String = text.filterNot { it.isWhitespace() }.uppercase()
+
+    private fun isWrite(request: List<Int>): Boolean {
+        val service = request.firstOrNull() ?: return false
+        // Bit 80 of the session only asks the ECU not to confirm it.
+        val programmingSession = service == 0x10 && request.getOrNull(1)?.and(0x7F) == 0x02
+        return service in WRITE_SERVICES || programmingSession
     }
 
     private companion object {
@@ -551,16 +562,33 @@ public class ObdClient(
         const val MAX_GROUPING_STRIKES = 3
 
         /**
-         * Services that change the car's state: OBD clear codes (04) and on-board tests (08); UDS
-         * ECU reset (11), clear DTCs (14), security access (27), communication control (28),
-         * write data (2E), I/O control (2F), routines (31), downloads/uploads (34-37), write memory
-         * (3D) and DTC settings (85).
+         * Services that change the car's state: OBD clear codes (04) and on-board tests (08); UDS and
+         * KWP2000 ECU reset (11), clear DTCs (14), security access (27), communication control (28),
+         * write data (2E, 3B), I/O control (2F, 30), routines (31, 32, 38, 39), downloads, uploads and
+         * file transfer (34-38), write memory (3D) and DTC settings (85).
          */
-        val WRITE_SERVICES = setOf(0x04, 0x08, 0x11, 0x14, 0x27, 0x28, 0x2E, 0x2F, 0x31, 0x34, 0x35, 0x36, 0x37, 0x3B, 0x3D, 0x85)
+        val WRITE_SERVICES = setOf(
+            0x04, 0x08, 0x11, 0x14, 0x27, 0x28, 0x2E, 0x2F, 0x30, 0x31, 0x32,
+            0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3B, 0x3D, 0x85,
+        )
 
-        /** AT commands that would break this client's assumptions about the adapter's settings. */
-        val UNSAFE_AT = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATCAF0", "ATR0")
-        val UNSAFE_AT_PREFIXES = listOf("ATSP", "ATTP", "ATPP")
+        /**
+         * Adapter commands that carry a message for the car: the keep-alive message (ATWM), flow control
+         * data that is a request of its own (single frames start with 0), and OBDLink's commands to send
+         * any message once (STPX), repeatedly (STPPMA) or to open a K-line connection (STIFI). They count
+         * as writes whatever the message: the guard doesn't read it.
+         */
+        val TRANSMIT_COMMANDS = listOf("ATWM", "ATFCSD0", "STPX", "STPPMA", "STIFI")
+
+        /**
+         * Adapter commands that would break this client's assumptions about the adapter's settings. The
+         * write guard relies on those too: it would misread several commands on one line (STBC), and what
+         * is sent as raw CAN frames or J1939 (ATCAF0 and these STP protocols).
+         */
+        val UNSAFE_COMMANDS = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATCAF0", "ATR0")
+        val UNSAFE_PREFIXES = listOf(
+            "ATSP", "ATTP", "ATPP", "STBC", "STP31", "STP32", "STP4", "STP51", "STP52", "STP61", "STP62",
+        )
 
         /** AT commands that change where requests go or which replies are shown. */
         val TARGET_AT_PREFIXES = listOf("ATSH", "ATCRA", "ATAR", "ATCF", "ATCM", "ATCP", "ATFC", "ATCEA", "ATTA", "ATSR", "ATRA")
