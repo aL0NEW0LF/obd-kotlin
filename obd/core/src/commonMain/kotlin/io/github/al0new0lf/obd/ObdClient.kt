@@ -311,7 +311,7 @@ public class ObdClient(
      * @throws IllegalArgumentException for adapter commands that would change settings this client
      *   relies on (reset, headers off, protocol, formatting, several commands per line): reconnect
      *   instead. Also for characters that no command contains, such as control characters.
-     * @throws WriteNotAllowedException for a command that changes the car's state, unless [ObdOptions.allowWrites] is set.
+     * @throws WriteNotAllowedException for a command that [isWrite], unless [ObdOptions.allowWrites] is set.
      */
     public suspend fun sendRaw(text: String, timeout: Duration = options.commandTimeout): String {
         val command = normalise(text)
@@ -333,8 +333,13 @@ public class ObdClient(
         }.joinToString("\n")
     }
 
-    /** Whether [text], a command as typed for [sendRaw], changes the car's state. */
-    private fun isWrite(text: String): Boolean {
+    /**
+     * Whether [text], a command as typed for [sendRaw], changes the car's state: `04` clears the fault
+     * codes, for example. Also true for adapter commands that carry a message of their own, such as
+     * `ATWM`, whatever the message. An app that sets [ObdOptions.allowWrites] can use this to ask the
+     * user before sending it.
+     */
+    public fun isWrite(text: String): Boolean {
         val command = normalise(text)
         if (TRANSMIT_COMMANDS.any { command.startsWith(it) }) return true
         return command.isHex() && isWrite(hexBytes(command.take(command.length / 2 * 2)).orEmpty())
