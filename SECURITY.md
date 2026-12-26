@@ -20,7 +20,7 @@ normal issue.
 
 ## How to report
 
-Use GitHub's private vulnerability reporting: on the repository page, go to **Security** >
+Use GitHub's private vulnerability reporting: on the repository page, go to **Security and quality** >
 **Report a vulnerability**. Don't open a public issue for these.
 
 Please include the affected module (`app`, `obd-core`, `obd-android`, `obd-simulator`, `obd-signalsets`), the version
