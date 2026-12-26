@@ -88,9 +88,14 @@ clearing codes.
 Nothing is sent anywhere on its own: the app talks to the adapter, and diagnostics go only where you
 send them. The one exception is the Car data tab: when you open the car list, pick a car or update
 its definitions, the app downloads them from GitHub (github.com/OBDb), which sees your IP address and
-which car you picked. Nothing read from the car is sent. The VIN is personal data in the EU, so redact it when you share logs,
-screenshots or trip files. Session logs and diagnostics already have it masked (only the
-manufacturer code is kept); they hold no Bluetooth address.
+which car you picked. Nothing read from the car is sent.
+
+Android's cloud backup skips the app, so recorded trips and settings stay on the phone. They only move
+along when you copy your data directly to a new phone.
+
+The VIN is personal data in the EU, so redact it when you share logs, screenshots or trip files. Session
+logs and diagnostics already have it masked (only the manufacturer code is kept); they hold no Bluetooth
+address.
 
 ## Contributing
 

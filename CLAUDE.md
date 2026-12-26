@@ -116,6 +116,9 @@ separator).
 - **Trips**: `TripRecordingService` is a `connectedDevice` foreground service that only keeps the
   process alive; `CarScanner` does the polling and writes rows through `TripRecorder`/`TripCsv` into
   `filesDir/trips` (`TripStore`). Export uses the system "Save as" dialog.
+- **Backup**: `res/xml/data_extraction_rules.xml` keeps all of the app's data out of Android's cloud
+  backup, because the README promises that nothing leaves the phone on its own (`BackupRulesTest`). A
+  direct copy to a new phone takes everything.
 - **Car data** (`obdb/`): OBDb signal sets are downloaded on demand, never bundled (CC BY-SA data;
   the screen shows the credit). `ObdbStore` lists the OBDb organisation's repositories through the
   GitHub API (cached a week) and fetches a car's `signalsets/v3/default.json` from
