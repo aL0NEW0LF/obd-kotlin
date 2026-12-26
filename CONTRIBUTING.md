@@ -115,7 +115,7 @@ Don't bump versions in your pull request; that is done when changes are merged a
 - Open the pull request against `main` and fill in the template: what changed and why, and the
   linked issue.
 - Say how you tested it: unit tests, simulator, or a real car and adapter (which ones).
-- CI must pass: `./gradlew check` and the app build.
+- CI must pass: `./gradlew check`, the app build, and the start of the release build on emulators.
 - Keep pull requests focused. Unrelated clean-ups go in a separate pull request.
 
 ## Releasing the app (maintainers)
@@ -125,9 +125,9 @@ Pushing a tag starts it:
 
 1. On `main`, set `APP_VERSION` in `gradle.properties` to the release version (`X.Y.Z`). The
    `versionCode` is derived from it (`1.2.3` → `1002003`), so it always goes up with the version.
-2. Start the release build of that commit on a phone or an emulator (signed locally, see below).
-   Only this build goes through the code optimiser (R8), so CI and the debug build can pass while it
-   crashes at launch, as `0.1.0` did.
+2. Wait for CI to pass on that commit. It also starts the release build on emulators: only this build
+   goes through the code optimiser (R8), so everything else can pass while it crashes at launch, as
+   `0.1.0` did.
 3. Tag that commit and push the tag:
 
    ```shell
@@ -136,9 +136,14 @@ Pushing a tag starts it:
    ```
 
 The workflow checks that the tag matches `APP_VERSION`, runs `./gradlew check`, builds and signs the
-release APK, verifies the signature, and creates the GitHub Release with `carscanner-X.Y.Z.apk`, its
-SHA-256 checksum, the signing certificate's SHA-256 digest, and notes generated from the changes
-since the previous release.
+release APK, verifies the signature, starts the APK on Android 12 and 17 emulators, and creates the
+GitHub Release with `carscanner-X.Y.Z.apk`, its SHA-256 checksum, the signing certificate's SHA-256
+digest, and notes generated from the changes since the previous release.
+
+The emulators only show that the app opens. After a change that the optimiser can break further in, such
+as a new library or new keep rules, also try the release build by hand.
+`bash .github/scripts/start-app.sh <apk>` runs the same check on a phone or an emulator connected to
+your computer.
 
 ### One-time setup
 
