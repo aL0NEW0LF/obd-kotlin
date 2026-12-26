@@ -227,6 +227,17 @@ class SimulatedModulesTest {
     }
 
     @Test
+    fun consoleRequestsReachTheEngineAfterAScan() = runBlocking {
+        val client = connected()
+        client.scanModules(DemoScenario.IBIZA_RUNNING.moduleAddresses)
+        assertEquals("7E803410D", client.sendRaw("010D").take(9))
+
+        client.scanModules(DemoScenario.IBIZA_RUNNING.moduleAddresses)
+        client.sendRaw("ATSH7E0")
+        assertEquals("7E803410D", client.sendRaw("010D").take(9), "with a header typed after the scan")
+    }
+
+    @Test
     fun liveDataAndModuleRequestsDoNotMix() = runBlocking {
         val client = connected()
         // Live data polled while modules are read, as when the dashboard is open during a scan.
