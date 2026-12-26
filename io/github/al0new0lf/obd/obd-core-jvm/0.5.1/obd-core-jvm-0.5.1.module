@@ -1,0 +1,109 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../obd-core/0.5.1/obd-core-0.5.1.module",
+    "group": "io.github.al0new0lf.obd",
+    "module": "obd-core",
+    "version": "0.5.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "jvmApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "obd-core-jvm-0.5.1.jar",
+          "url": "obd-core-jvm-0.5.1.jar",
+          "size": 306071,
+          "sha512": "7a304c64f0beb3d5d4cf457578ef4dbf8c7b78aafd72be5523d21e9867b31efe6bf4edc44518b48650da700517fb6ddc86402934a3fd4a6b6cca5bb99e90e4ec",
+          "sha256": "98c8626ad014d70b1ea65f1962b85e8096a87da11773e47262dd59704eaff7cf",
+          "sha1": "2856c8f39d20a0d15cab062a7a4da192ddfe4e5d",
+          "md5": "a2cef4a6e3da10dcaca8b9c921f98c67"
+        }
+      ]
+    },
+    {
+      "name": "jvmRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "obd-core-jvm-0.5.1.jar",
+          "url": "obd-core-jvm-0.5.1.jar",
+          "size": 306071,
+          "sha512": "7a304c64f0beb3d5d4cf457578ef4dbf8c7b78aafd72be5523d21e9867b31efe6bf4edc44518b48650da700517fb6ddc86402934a3fd4a6b6cca5bb99e90e4ec",
+          "sha256": "98c8626ad014d70b1ea65f1962b85e8096a87da11773e47262dd59704eaff7cf",
+          "sha1": "2856c8f39d20a0d15cab062a7a4da192ddfe4e5d",
+          "md5": "a2cef4a6e3da10dcaca8b9c921f98c67"
+        }
+      ]
+    },
+    {
+      "name": "jvmSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "obd-core-jvm-0.5.1-sources.jar",
+          "url": "obd-core-jvm-0.5.1-sources.jar",
+          "size": 49497,
+          "sha512": "59a0555f0a812884d4b1ea8cace4268e8bd4b880b4817ab0b054382ff89f78106a90ccf4b839443e597c932c778b3634878dfbbef73d5a1653aba5889b946cce",
+          "sha256": "364e051f60b1272a6ad312effd4e703e1d91acf35d0f7bd3b17495acd6428df2",
+          "sha1": "9243845f846dddf7c93d9f0de5a48f2a86780a46",
+          "md5": "13ef29d1da271d23fbc2d81d4e015680"
+        }
+      ]
+    }
+  ]
+}
