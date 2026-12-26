@@ -216,10 +216,12 @@ reproduce a timeout; in `runTest` they run in virtual time.
   separator, whatever the phone's language.
 - **Read-only by default.** Requests that change the car's state (clearing codes, mode 08, UDS
   writes, routines, resets, security access) throw `WriteNotAllowedException` unless
-  `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way, and
-  `client.isWrite("04")` tells an app that allows writes when to ask the user first.
+  `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) and the adapter driver (`client.elm`)
+  are guarded the same way, and `client.isWrite("04")` tells an app that allows writes when to ask the
+  user first. Only an `Elm327` you create yourself, without a client, has no guard.
 - **Low-level access** when you need it: `client.request(0x22, 0xF1, 0x90)` returns each ECU's
-  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines. `client.request` and
+  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines, and also takes settings
+  that `sendRaw` refuses because the client relies on them, such as `ATZ`. `client.request` and
   requests sent with `sendRaw` go to all ECUs (7DF) after a module request; a header set with
   `sendRaw("ATSH…")` stays in effect until a module request or a reconnect.
 
