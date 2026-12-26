@@ -125,7 +125,10 @@ Pushing a tag starts it:
 
 1. On `main`, set `APP_VERSION` in `gradle.properties` to the release version (`X.Y.Z`). The
    `versionCode` is derived from it (`1.2.3` → `1002003`), so it always goes up with the version.
-2. Tag that commit and push the tag:
+2. Start the release build of that commit on a phone or an emulator (signed locally, see below).
+   Only this build goes through the code optimiser (R8), so CI and the debug build can pass while it
+   crashes at launch, as `0.1.0` did.
+3. Tag that commit and push the tag:
 
    ```shell
    git tag -a app-v1.0.0 -m "Car Scanner 1.0.0"
