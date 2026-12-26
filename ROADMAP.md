@@ -18,7 +18,7 @@ before work starts; comment there if you want to take it on.
 
 ## Already there
 
-Library `0.5.1`, app `0.2.1`: Bluetooth Classic, Bluetooth LE and Wi-Fi adapters; protocol
+Library `0.5.1`, app `0.2.2`: Bluetooth Classic, Bluetooth LE and Wi-Fi adapters; protocol
 detection; live data with multi-PID requests; stored, pending and permanent fault codes with
 descriptions; freeze frame; readiness monitors; battery voltage; automatic reconnection; trip
 recording to CSV; a raw console; session recording and replay; and a simulator, so everything works
