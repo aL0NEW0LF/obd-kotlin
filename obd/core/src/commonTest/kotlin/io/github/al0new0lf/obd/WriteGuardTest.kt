@@ -28,6 +28,12 @@ class WriteGuardTest {
         "STDI", "STPRS", "STP 53",
     )
 
+    /** After these the guard would misread what follows: `0100|04`, or `0104` as a raw frame, clears the codes. */
+    private val settingsThatHideWrites = listOf(
+        "AT CAF0", "AT SP B", "AT SP AC", "AT TP A", "AT PP 2C SV 81", "AT PP FF ON",
+        "STBC 1", "STP 31", "STP 41", "STP 52", "STP 61",
+    )
+
     @Test
     fun commandsThatChangeTheCarAreRefusedByDefault() = runTest {
         for (command in writes) {
@@ -36,6 +42,7 @@ class WriteGuardTest {
 
             assertTrue(client.isWrite(command), command)
             assertFailsWith<WriteNotAllowedException>(command) { client.sendRaw(command) }
+            assertFailsWith<WriteNotAllowedException>(command) { client.elm.send(command) }
             assertEquals(emptyList(), adapter.sent, command)
         }
     }
@@ -48,7 +55,8 @@ class WriteGuardTest {
 
             assertTrue(client.isWrite(command), "$command is still a write") // so an app can ask first
             client.sendRaw(command)
-            assertEquals(1, adapter.sent.size, command)
+            client.elm.send(command)
+            assertEquals(2, adapter.sent.size, command)
         }
     }
 
@@ -60,7 +68,8 @@ class WriteGuardTest {
 
             assertFalse(client.isWrite(command), command)
             client.sendRaw(command)
-            assertEquals(1, adapter.sent.size, command)
+            client.elm.send(command)
+            assertEquals(2, adapter.sent.size, command)
         }
     }
 
@@ -74,16 +83,48 @@ class WriteGuardTest {
         assertEquals(emptyList(), adapter.sent)
     }
 
-    /** After these the guard would misread what follows: `0100|04`, or `0104` as a raw frame, clears the codes. */
     @Test
     fun settingsThatWouldHideAWriteAreRefused() = runTest {
-        for (command in listOf("AT CAF0", "STBC 1", "STP 31", "STP 41", "STP 52", "STP 61")) {
+        for (command in settingsThatHideWrites) {
             val adapter = ScriptedAdapter()
             val client = ObdClient(adapter, ObdOptions(allowWrites = true))
 
             assertFailsWith<IllegalArgumentException>(command) { client.sendRaw(command) }
             assertEquals(emptyList(), adapter.sent, command)
         }
+    }
+
+    @Test
+    fun theDriverTakesThemOnlyWhenWritesAreAllowed() = runTest {
+        for (command in settingsThatHideWrites) {
+            val adapter = ScriptedAdapter()
+
+            assertFailsWith<WriteNotAllowedException>(command) { ObdClient(adapter).elm.send(command) }
+            assertEquals(emptyList(), adapter.sent, command)
+
+            ObdClient(adapter, ObdOptions(allowWrites = true)).elm.send(command)
+            assertEquals(1, adapter.sent.size, command)
+        }
+    }
+
+    /** That is what direct access is for: [ObdClient.sendRaw] refuses most of these. */
+    @Test
+    fun theDriverTakesOtherSettings() = runTest {
+        for (command in listOf("ATZ", "AT D", "AT H0", "AT CAF1", "AT SP 0", "AT SP A6", "AT SP 6A", "AT TP 7", "AT PPS")) {
+            val adapter = ScriptedAdapter()
+
+            ObdClient(adapter).elm.send(command)
+            assertEquals(1, adapter.sent.size, command)
+        }
+    }
+
+    /** The options belong to a client. */
+    @Test
+    fun aDriverWithoutAClientHasNoGuard() = runTest {
+        val adapter = ScriptedAdapter()
+
+        Elm327(adapter).send("04")
+        assertEquals(listOf("04"), adapter.sent)
     }
 
     /** Adapters skip control characters: with one inside, the guard wouldn't see what they carry out. */
@@ -93,6 +134,7 @@ class WriteGuardTest {
             val adapter = ScriptedAdapter()
 
             assertFailsWith<IllegalArgumentException> { ObdClient(adapter).sendRaw(command) }
+            assertFailsWith<IllegalArgumentException> { ObdClient(adapter).elm.send(command) }
             assertEquals(emptyList(), adapter.sent)
         }
     }
