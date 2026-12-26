@@ -39,7 +39,8 @@ later.
   downloaded from GitHub; nothing is bundled with the app. Reading only.
 - **Trips**: record a trip in the background (foreground service with a Stop button in the
   notification) and share it as CSV.
-- **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
+- **Console**: send raw ELM327 / OBD requests (e.g. `010C`). One that changes the car, such as `04`,
+  asks for confirmation first.
 - **Settings** (the gear in the top bar): language (Android 13 or later), theme and wallpaper
   colours, units (km or miles, °C or °F, kPa, bar or psi), keeping the screen on, the downloaded car
   data and the versions. Recorded trips stay in metric units whatever you choose.
