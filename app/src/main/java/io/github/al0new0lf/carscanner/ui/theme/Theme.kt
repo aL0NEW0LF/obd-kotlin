@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Material 3 theme. With [dynamicColor], colours come from the wallpaper (Material You, always
- * available at minSdk 36); without, Material's baseline colours.
+ * Material 3 theme. With [dynamicColor], colours come from the wallpaper (Material You, which every
+ * version the app runs on has); without, Material's baseline colours.
  */
 @Composable
 fun CarScannerTheme(

@@ -50,7 +50,7 @@ Gradle project paths don't match directories: `:obd-core` → `obd/core`, `:obd-
   `git subtree split --prefix=obd` and keeps its own `LICENSE` and `README.md`.
 - **`obd-core`** is Kotlin Multiplatform (JVM target only for now). `commonMain` must not use
   `java.*` or Android APIs; JVM-only code (e.g. `StreamTransport`) goes in `jvmMain`.
-- **`obd-android`** is an Android library with `minSdk 23` (the app is `minSdk 36`); don't raise it
+- **`obd-android`** is an Android library with `minSdk 23` (the app is `minSdk 31`); don't raise it
   casually. It depends on `obd-core` via `api`.
 - **`obd-simulator`** is KMP and exposes `obd-core` via `api`.
 - **`obd-signalsets`** is KMP, exposes `obd-core` via `api`, and reads OBDb signal sets (JSON tree
@@ -124,7 +124,8 @@ separator).
   the app's only network requests besides the adapter's.
 - **Settings** (`SettingsScreen`, opened from the top bar, not a tab) persist in `SettingsPrefs` and
   live in `UiState.settings`. The language is not stored there: it is Android's per-app language
-  (`LocaleManager`), so the system setting and ours agree. Theme and wallpaper colours are applied
+  (`LocaleManager`), so the system setting and ours agree. Android 12 doesn't have it: the setting is
+  hidden there and the app follows the phone's language. Theme and wallpaper colours are applied
   in `MainActivity`, which also sets the system bar icons to match.
 - **Units**: the library and the OBDb decode to metric, and the state (live values, history, trip
   CSV) stays metric. Values are converted only when shown, with `Units` (`ui/Units.kt`, pure and

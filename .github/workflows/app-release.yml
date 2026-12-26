@@ -106,7 +106,7 @@ jobs:
           {
             echo "Signing certificate SHA-256: \`$CERT_SHA256\`"
             echo
-            echo "Requires Android 16 or later. To install, download \`carscanner-$APP_VERSION.apk\` on the"
+            echo "Requires Android 12 or later. To install, download \`carscanner-$APP_VERSION.apk\` on the"
             echo "phone and open it; Android asks to allow installs from that app first."
           } > notes.md
           gh release create "$GITHUB_REF_NAME" \

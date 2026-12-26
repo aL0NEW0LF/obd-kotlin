@@ -46,7 +46,7 @@ New in library `0.4.0`; the app parts are on `main`, for its next release:
 | **Adapter compatibility list** | A table in the docs of tested adapters (clones, vLinker, OBDLink…) and cars, with what works, built from those reports. | Yes |
 | **More translations** | The app speaks English, French and Arabic. Next: corrections from native speakers, and any other language, through a translation platform. | Yes |
 | **Distribution** | Publish the app on IzzyOnDroid, then F-Droid. | |
-| **Wider phone support** | The app needs Android 16 today. Find out what lowering `minSdk` would cost, so it runs on older phones. | |
+| **Wider phone support** | The app runs on Android 12 and later, but has only been tried on emulators below Android 16: reports from real phones with Android 12 to 15 help. Android 8 to 11 would also need the older Bluetooth and location permissions. | Yes: use the adapter report template |
 
 ## Next: deeper reading
 
