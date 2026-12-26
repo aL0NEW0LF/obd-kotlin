@@ -87,8 +87,35 @@ class DiagnosticModuleTest {
 
         client.sendRaw("AT SH 7E0")
         client.request(0x01, 0x0D)
+        client.sendRaw("010D")
 
-        assertEquals(listOf("ATSH7E0", "010D"), adapter.sent)
+        assertEquals(listOf("ATSH7E0", "010D", "010D"), adapter.sent)
+    }
+
+    @Test
+    fun rawRequestsGoToAllEcusAfterAModule() = runTest {
+        val adapter = ScriptedAdapter(replies + ("7DF 04" to listOf("44")))
+        val client = ObdClient(adapter, ObdOptions(allowWrites = true))
+
+        client.module(abs).testerPresent()
+        client.sendRaw("ATRV") // about the adapter itself: nothing to set back for it
+        // The worst case: codes cleared on the module contacted last instead of the engine.
+        assertEquals("44", client.sendRaw("04"))
+
+        assertEquals(listOf("ATSH760", "ATCRA768", "3E00", "ATRV", "ATSH7DF", "ATAR", "04"), adapter.sent)
+    }
+
+    @Test
+    fun aHeaderSetFromTheConsoleDoesNotKeepTheModulesFilter() = runTest {
+        val adapter = ScriptedAdapter(replies)
+        val client = ObdClient(adapter)
+
+        client.module(abs).testerPresent()
+        client.sendRaw("ATSH7E0")
+        client.sendRaw("010D")
+
+        // Without ATAR, the adapter would still only show replies from 768.
+        assertEquals(listOf("ATSH760", "ATCRA768", "3E00", "ATSH7DF", "ATAR", "ATSH7E0", "010D"), adapter.sent)
     }
 
     @Test
