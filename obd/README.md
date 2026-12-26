@@ -218,9 +218,9 @@ reproduce a timeout; in `runTest` they run in virtual time.
   writes, routines, resets, security access) throw `WriteNotAllowedException` unless
   `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way.
 - **Low-level access** when you need it: `client.request(0x22, 0xF1, 0x90)` returns each ECU's
-  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines. `client.request` goes
-  to all ECUs (7DF) after a module request; a header set with `sendRaw("ATSH…")` stays in effect
-  until a module request or a reconnect.
+  positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines. `client.request` and
+  requests sent with `sendRaw` go to all ECUs (7DF) after a module request; a header set with
+  `sendRaw("ATSH…")` stays in effect until a module request or a reconnect.
 
 ## Protocol support
 
