@@ -40,15 +40,15 @@ later.
 - **Trips**: record a trip in the background (foreground service with a Stop button in the
   notification) and share it as CSV.
 - **Console**: send raw ELM327 / OBD requests (e.g. `010C`).
-- **Settings** (the gear in the top bar): language, theme and wallpaper colours, units (km or miles,
-  °C or °F, kPa, bar or psi), keeping the screen on, the downloaded car data and the versions.
-  Recorded trips stay in metric units whatever you choose.
+- **Settings** (the gear in the top bar): language (Android 13 or later), theme and wallpaper
+  colours, units (km or miles, °C or °F, kPa, bar or psi), keeping the screen on, the downloaded car
+  data and the versions. Recorded trips stay in metric units whatever you choose.
 
-The app is in English, French and Arabic. It follows the phone's language; the Settings screen, or
-Android's per-app language setting, can choose another. Fault code descriptions and the OBDb's value
-names are in English for now.
+The app is in English, French and Arabic. It follows the phone's language; from Android 13 on, the
+Settings screen, or Android's per-app language setting, can choose another. Fault code descriptions
+and the OBDb's value names are in English for now.
 
-Requirements: Android 16 (API 36) or later and an ELM327-compatible adapter, Bluetooth or Wi-Fi (or
+Requirements: Android 12 (API 31) or later and an ELM327-compatible adapter, Bluetooth or Wi-Fi (or
 a demo adapter).
 
 ### Installing
