@@ -1,6 +1,6 @@
 # OBD library for ELM327 adapters (Kotlin)
 
-> Work in progress, `0.4.0` (see [Installation](#installation)). Tested against the built-in simulator;
+> Work in progress, `0.5.0` (see [Installation](#installation)). Tested against the built-in simulator;
 > real-car testing is next. Maven group and package: `io.github.al0new0lf.obd`.
 
 A Kotlin library for talking to cars through ELM327-compatible OBD-II adapters (Bluetooth, Wi-Fi,
@@ -35,10 +35,10 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.al0new0lf.obd:obd-core:0.4.0")
-    implementation("io.github.al0new0lf.obd:obd-android:0.4.0")     // Android Bluetooth transports
-    implementation("io.github.al0new0lf.obd:obd-signalsets:0.4.0")  // OBDb signal sets
-    testImplementation("io.github.al0new0lf.obd:obd-simulator:0.4.0")
+    implementation("io.github.al0new0lf.obd:obd-core:0.5.0")
+    implementation("io.github.al0new0lf.obd:obd-android:0.5.0")     // Android Bluetooth transports
+    implementation("io.github.al0new0lf.obd:obd-signalsets:0.5.0")  // OBDb signal sets
+    testImplementation("io.github.al0new0lf.obd:obd-simulator:0.5.0")
 }
 ```
 
