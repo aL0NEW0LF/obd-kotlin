@@ -63,9 +63,10 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("release")
+            // The whole app, not only some packages (packageScope): that mode is experimental, and it
+            // produced a 0.1.0 that crashed at launch.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
