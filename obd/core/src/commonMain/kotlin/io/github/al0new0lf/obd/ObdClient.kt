@@ -41,8 +41,13 @@ public class ObdClient(
     internal val options: ObdOptions = ObdOptions(),
 ) : AutoCloseable {
 
-    /** The underlying driver, for raw adapter access. */
-    public val elm: Elm327 = Elm327(transport)
+    /**
+     * The underlying driver, for raw adapter access. Unlike [sendRaw], it accepts commands that change
+     * settings this client relies on, such as `ATZ`: reconnect after those. Commands that can change the
+     * car's state still need [ObdOptions.allowWrites], and so do settings after which the write guard would
+     * misread requests, such as `ATCAF0`.
+     */
+    public val elm: Elm327 = Elm327(transport, guard = ::checkWriteAllowed)
 
     private var bus = Bus.CAN_11
     private var headers = false
@@ -258,7 +263,7 @@ public class ObdClient(
      * @throws ObdTimeoutException if the adapter doesn't answer in time.
      * @throws ConnectionLostException if the link fails.
      */
-    public suspend fun readBatteryVoltage(): Double? = parseVoltage(elm.send("ATRV", options.commandTimeout))
+    public suspend fun readBatteryVoltage(): Double? = parseVoltage(elm.sendUnguarded("ATRV", options.commandTimeout))
 
     /**
      * Sends any OBD / UDS request, e.g. `request(0x01, 0x0C)` or `request(0x22, 0xF1, 0x90)`, and
@@ -316,12 +321,12 @@ public class ObdClient(
     public suspend fun sendRaw(text: String, timeout: Duration = options.commandTimeout): String {
         val command = normalise(text)
         require(command.isNotEmpty()) { "Empty command" }
-        // Adapters skip control characters, so one inside a command would hide it from the checks below.
-        require(command.all { it in '!'..'~' }) { "Commands can only contain plain ASCII characters" }
-        require(command !in UNSAFE_COMMANDS && UNSAFE_PREFIXES.none { command.startsWith(it) }) {
+        requirePlainAscii(command)
+        val unsafe = command in UNSAFE_COMMANDS || UNSAFE_PREFIXES.any { command.startsWith(it) }
+        require(!unsafe && !HIDES_WRITES.matches(command)) {
             "$command changes adapter settings this session relies on; reconnect instead"
         }
-        if (!options.allowWrites && isWrite(command)) throw WriteNotAllowedException(command)
+        checkWriteAllowed(command)
         val setsTarget = TARGET_AT_PREFIXES.any { command.startsWith(it) }
         return targetLock.withLock {
             // A module request leaves its header and receive filter in the adapter. A request must not go
@@ -329,7 +334,7 @@ public class ObdClient(
             // adapter itself, such as ATRV, depend on neither.
             if (setsTarget || !command.startsWith("AT")) pointAt(Target.AllEcus)
             if (setsTarget) target = Target.Custom
-            elm.send(command, timeout)
+            elm.sendUnguarded(command, timeout)
         }.joinToString("\n")
     }
 
@@ -487,7 +492,7 @@ public class ObdClient(
     /** Points the adapter at [to] if needed, then sends [command], as one step. */
     private suspend fun send(command: String, timeout: Duration, to: Target): List<String> = targetLock.withLock {
         pointAt(to)
-        elm.send(command, timeout)
+        elm.sendUnguarded(command, timeout)
     }
 
     /** Called with [targetLock] held. */
@@ -529,7 +534,7 @@ public class ObdClient(
 
     /** Sends an AT command that must be accepted. */
     private suspend fun setUp(command: String) {
-        val lines = elm.send(command, options.commandTimeout)
+        val lines = elm.sendUnguarded(command, options.commandTimeout)
         if (lines.none { it.trim() == "OK" }) {
             throw AdapterErrorException(command, lines.joinToString(" / ").ifEmpty { "(empty reply)" })
         }
@@ -538,7 +543,7 @@ public class ObdClient(
     /** Sends an AT command that older or clone adapters may not know. */
     private suspend fun setUpOptional(command: String) {
         try {
-            elm.send(command, options.commandTimeout)
+            elm.sendUnguarded(command, options.commandTimeout)
         } catch (e: ConnectionLostException) {
             throw e
         } catch (_: ObdException) {
@@ -548,6 +553,19 @@ public class ObdClient(
 
     /** A typed command the way adapters read it: spaces and case don't matter. */
     private fun normalise(text: String): String = text.filterNot { it.isWhitespace() }.uppercase()
+
+    /** The write guard for typed commands, from [sendRaw] and [elm]. */
+    private fun checkWriteAllowed(text: String) {
+        if (options.allowWrites) return
+        val command = normalise(text)
+        requirePlainAscii(command)
+        if (isWrite(command) || HIDES_WRITES.matches(command)) throw WriteNotAllowedException(command)
+    }
+
+    /** Adapters skip control characters, so one inside a command would hide it from the write guard. */
+    private fun requirePlainAscii(command: String) {
+        require(command.all { it in '!'..'~' }) { "Commands can only contain plain ASCII characters" }
+    }
 
     private fun isWrite(request: List<Int>): Boolean {
         val service = request.firstOrNull() ?: return false
@@ -585,15 +603,16 @@ public class ObdClient(
          */
         val TRANSMIT_COMMANDS = listOf("ATWM", "ATFCSD0", "STPX", "STPPMA", "STIFI")
 
+        /** Adapter commands that would break this client's assumptions about the adapter's settings. */
+        val UNSAFE_COMMANDS = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATR0")
+        val UNSAFE_PREFIXES = listOf("ATSP", "ATTP", "ATPP")
+
         /**
-         * Adapter commands that would break this client's assumptions about the adapter's settings. The
-         * write guard relies on those too: it would misread several commands on one line (STBC), and what
-         * is sent as raw CAN frames or J1939 (ATCAF0 and these STP protocols).
+         * Adapter settings after which the write guard would misread requests: several commands on one line
+         * (STBC), raw CAN frames or J1939 (ATCAF0, protocols A to C, and OBDLink's STP presets for them),
+         * and new defaults, which can turn those on (ATPP and a number; ATPPS only lists them).
          */
-        val UNSAFE_COMMANDS = setOf("ATZ", "ATWS", "ATD", "ATH0", "ATCAF0", "ATR0")
-        val UNSAFE_PREFIXES = listOf(
-            "ATSP", "ATTP", "ATPP", "STBC", "STP31", "STP32", "STP4", "STP51", "STP52", "STP61", "STP62",
-        )
+        val HIDES_WRITES = Regex("STBC.*|ATCAF0|AT[ST]PA?[ABC]A?|STP(31|32|4|51|52|61|62).*|ATPP[0-9A-F].*")
 
         /** AT commands that change where requests go or which replies are shown. */
         val TARGET_AT_PREFIXES = listOf("ATSH", "ATCRA", "ATAR", "ATCF", "ATCM", "ATCP", "ATFC", "ATCEA", "ATTA", "ATSR", "ATRA")
