@@ -147,8 +147,9 @@ separator).
 - **Releases**: signed APKs on GitHub Releases, built by `.github/workflows/app-release.yml` from a
   tag `app-vX.Y.Z` matching `APP_VERSION` in `gradle.properties` (`versionCode` is derived from it).
   The signing key only comes from secrets / Gradle properties; never commit a keystore. Only the
-  release build goes through R8 (rules in `app/src/main/keepRules`): start it on a device or an
-  emulator before tagging, since CI and the debug build don't cover it.
+  release build goes through R8 (rules in `app/src/main/keepRules`), so CI and the release workflow
+  start it on Android 12 and 17 emulators (`start-app.yml`, which runs `.github/scripts/start-app.sh`).
+  That covers the first screen only: try the rest by hand when a change could break under R8.
 
 ## Conventions
 
