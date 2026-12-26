@@ -82,8 +82,9 @@ data class DiagnosticsReport(val info: SessionLogInfo, val outcome: SessionOutco
         add("Date" to info.date.toString())
     }
 
-    // URLEncoder writes spaces as "+", which isn't a space everywhere in a query.
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+    // URLEncoder writes spaces as "+", which isn't a space everywhere in a query. The charset goes by
+    // name: the overload that takes a Charset needs Android 13.
+    private fun encode(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }
 
 private val BLUETOOTH_ADDRESS = Regex("\\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\\b")

@@ -3,7 +3,9 @@ package io.github.al0new0lf.carscanner.ui.screens
 import android.app.LocaleConfig
 import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
 import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -68,23 +70,14 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(Unit) { onRefreshStorage() }
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val languages = remember { supportedLanguages(context) }
-    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { SectionHeader(R.string.settings_section_language) }
-        item {
-            // Android keeps the choice (per-app language), so it is read from there, not from our settings.
-            val current = appLanguage(context, languages)
-            ListItem(
-                supportingContent = {
-                    Text(current?.let { languageName(it, languages) } ?: stringResource(R.string.settings_language_system))
-                },
-                modifier = Modifier.clickable(enabled = languages.isNotEmpty()) { choosingLanguage = true },
-            ) { Text(stringResource(R.string.settings_language)) }
+        // Android 12 has no per-app language: there, the app follows the phone's.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            item { SectionHeader(R.string.settings_section_language) }
+            item { LanguageSetting() }
         }
 
         item { SectionHeader(R.string.settings_section_appearance) }
@@ -205,19 +198,6 @@ fun SettingsScreen(
         }
     }
 
-    if (choosingLanguage) {
-        LanguageDialog(
-            languages = languages,
-            current = appLanguage(context, languages),
-            onChoose = { locale ->
-                choosingLanguage = false
-                // The activity is recreated in the new language; this screen stays open.
-                setAppLanguage(context, locale)
-            },
-            onDismiss = { choosingLanguage = false },
-        )
-    }
-
     if (confirmingDelete) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
@@ -232,6 +212,35 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
+        )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageSetting() {
+    val context = LocalContext.current
+    val languages = remember { supportedLanguages(context) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    // Android keeps the choice (per-app language), so it is read from there, not from our settings.
+    val current = appLanguage(context, languages)
+    ListItem(
+        supportingContent = {
+            Text(current?.let { languageName(it, languages) } ?: stringResource(R.string.settings_language_system))
+        },
+        modifier = Modifier.clickable(enabled = languages.isNotEmpty()) { choosing = true },
+    ) { Text(stringResource(R.string.settings_language)) }
+
+    if (choosing) {
+        LanguageDialog(
+            languages = languages,
+            current = current,
+            onChoose = { locale ->
+                choosing = false
+                // The activity is recreated in the new language; the Settings screen stays open.
+                setAppLanguage(context, locale)
+            },
+            onDismiss = { choosing = false },
         )
     }
 }
@@ -268,12 +277,14 @@ private fun LanguageDialog(
 }
 
 /** The languages the app is translated into, from the locale config Gradle generates from res/values-*. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun supportedLanguages(context: Context): List<Locale> {
-    val list = LocaleConfig.fromContextIgnoringOverride(context).supportedLocales ?: return emptyList()
+    val list = LocaleConfig(context).supportedLocales ?: return emptyList()
     return (0 until list.size()).map { list[it] }
 }
 
 /** The language picked for this app, matched to one of [languages]; null to follow the system. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun appLanguage(context: Context, languages: List<Locale>): Locale? {
     val chosen = context.getSystemService(LocaleManager::class.java).applicationLocales
     if (chosen.isEmpty) return null
@@ -284,6 +295,7 @@ private fun appLanguage(context: Context, languages: List<Locale>): Locale? {
 }
 
 /** Also what Android's own per-app language setting changes, so the two always agree. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun setAppLanguage(context: Context, locale: Locale?) {
     context.getSystemService(LocaleManager::class.java).applicationLocales =
         locale?.let { LocaleList(it) } ?: LocaleList.getEmptyLocaleList()

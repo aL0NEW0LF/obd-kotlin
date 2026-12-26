@@ -39,6 +39,7 @@ import io.github.al0new0lf.carscanner.ui.LiveReading
 import io.github.al0new0lf.carscanner.ui.LocalUnits
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -341,9 +342,16 @@ private fun RecordingBar(
         }
         OutlinedButton(
             onClick = {
-                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                // Android 12 has no such permission: a request for it is dropped without calling back,
+                // so with notifications turned off the recording would never start.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
-                if (granted) onStart() else askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                ) {
+                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    onStart()
+                }
             },
             enabled = canRecord,
         ) { Text(stringResource(R.string.live_record_trip)) }
