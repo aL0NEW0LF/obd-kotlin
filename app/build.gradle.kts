@@ -29,7 +29,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.al0new0lf.carscanner"
-        minSdk = 36
+        // Android 12, the first version with the Bluetooth permissions the app asks for.
+        minSdk = 31
         targetSdk = 37
         versionCode = versionCodeOf(appVersion)
         versionName = appVersion
