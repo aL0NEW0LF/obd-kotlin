@@ -305,6 +305,9 @@ public class ObdClient(
      * Sends a command typed by a user, e.g. `ATRV` or `0902`, and returns the adapter's reply lines
      * joined with '\n'. Requests that change the car's state need [ObdOptions.allowWrites].
      *
+     * Requests go to all ECUs, as with [request], even after a module request. A header or filter set
+     * here, e.g. `ATSH7E0`, stays in effect until a module request or [connect].
+     *
      * @throws IllegalArgumentException for AT commands that would change settings this client relies
      *   on (reset, headers off, protocol, formatting); reconnect instead.
      */
@@ -318,8 +321,13 @@ public class ObdClient(
         } else if (command.length >= 2 && command.isHex()) {
             checkWriteAllowed(hexBytes(command.take(command.length / 2 * 2)).orEmpty(), command)
         }
+        val setsTarget = TARGET_AT_PREFIXES.any { command.startsWith(it) }
         return targetLock.withLock {
-            if (TARGET_AT_PREFIXES.any { command.startsWith(it) }) target = Target.Custom
+            // A module request leaves its header and receive filter in the adapter. A request must not go
+            // to that module, and a header typed here must not keep its filter. AT commands about the
+            // adapter itself, such as ATRV, depend on neither.
+            if (setsTarget || !command.startsWith("AT")) pointAt(Target.AllEcus)
+            if (setsTarget) target = Target.Custom
             elm.send(command, timeout)
         }.joinToString("\n")
     }
