@@ -1,0 +1,70 @@
+name: Start the app
+
+# Starts a signed release APK on two emulators: the oldest Android version the app runs on, and the one it
+# targets. CI and the app release call this. Only the release build goes through the code optimiser (R8), so
+# every other check can pass while it crashes at launch, as the published 0.1.0 did.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The uploaded artifact that holds the APK
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Android ${{ matrix.android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - android: 12
+            image: system-images;android-31;default;x86_64
+          - android: 17
+            image: system-images;android-37.0;default;x86_64
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: apk
+
+      - name: Create the emulator
+        run: |
+          # avdmanager and the emulator don't agree on a default folder.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$tools/sdkmanager" --install emulator "$IMAGE" > sdkmanager.log || { cat sdkmanager.log; exit 1; }
+          "$tools/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_6
+        env:
+          IMAGE: ${{ matrix.image }}
+
+      - name: Boot it
+        run: |
+          # Hardware virtualisation, which this user may not use by default. It can't boot in time without.
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect > emulator.log 2>&1 &
+          deadline=$((SECONDS + 300))
+          until [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
+            if ! kill -0 $! || [ $SECONDS -gt $deadline ]; then
+              echo "::error::The emulator didn't boot."
+              cat emulator.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Start the app
+        run: bash .github/scripts/start-app.sh apk/*.apk

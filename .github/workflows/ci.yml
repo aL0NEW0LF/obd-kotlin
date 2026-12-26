@@ -70,3 +70,48 @@ jobs:
           path: |
             **/build/reports/
             **/build/test-results/
+
+  release-apk:
+    name: Build the release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Reuses the cache of the job above.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      - run: chmod +x gradlew
+
+      # Android only installs signed APKs. This key exists for this run only: the APK is not for users.
+      - name: Create a throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias throwaway -keyalg RSA \
+            -dname CN=Throwaway -storepass throwaway -keypass throwaway
+
+      - name: Build the release APK
+        run: |
+          ./gradlew :app:assembleRelease -PappSigningStoreFile="$RUNNER_TEMP/throwaway.jks" \
+            -PappSigningStorePassword=throwaway -PappSigningKeyAlias=throwaway -PappSigningKeyPassword=throwaway
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-throwaway-key
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  start-release-apk:
+    name: Start the release APK
+    needs: release-apk
+    uses: ./.github/workflows/start-app.yml
+    with:
+      artifact: app-release-throwaway-key
