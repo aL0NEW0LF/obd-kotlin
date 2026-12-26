@@ -68,8 +68,8 @@ public class EcuNotRespondingException(public val attempts: List<ProtocolAttempt
     )
 
 /**
- * A request that changes the car's state (clearing fault codes, writing data, running routines…)
- * was blocked because [ObdOptions.allowWrites] is false.
+ * A command that can change the car's state (clearing fault codes, writing data, running routines…), or
+ * an adapter setting that would hide one, was blocked because [ObdOptions.allowWrites] is false.
  */
 public class WriteNotAllowedException(public val command: String) :
-    ObdException("$command changes the car's state; enable ObdOptions.allowWrites to send it")
+    ObdException("$command can change the car's state; enable ObdOptions.allowWrites to send it")

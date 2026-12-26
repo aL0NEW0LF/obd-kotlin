@@ -87,7 +87,8 @@ Layers, bottom to top:
 
 **Write guard:** state-changing services (clear codes, mode 08, UDS writes/routines/resets/security
 access) and unsafe AT commands throw `WriteNotAllowedException` unless
-`ObdOptions(allowWrites = true)`. `sendRaw` goes through the same guard. Anything new that changes
+`ObdOptions(allowWrites = true)`. `sendRaw` and `client.elm` go through the same guard (an `Elm327`
+created without a client has none). Anything new that changes
 the car's state must stay behind this guard and must ask the user in the app. Bypasses are treated
 as security issues (`SECURITY.md`).
 

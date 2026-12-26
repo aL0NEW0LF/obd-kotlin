@@ -7,7 +7,8 @@ anything that could change a car's state without the user meaning to.
 
 - A way to bypass the library's write guard: a request that changes the car's state (clearing
   codes, mode 08, UDS writes, routines, resets, security access) that gets sent without
-  `ObdOptions(allowWrites = true)`, for example through `sendRaw`, `request` or the adapter driver.
+  `ObdOptions(allowWrites = true)`, for example through `sendRaw`, `request` or the client's adapter
+  driver (`client.elm`). An `Elm327` created without a client has no guard, so that isn't a bypass.
 - The app sending a state-changing request without asking the user first.
 - A way for another app on the phone to reach the adapter connection, the trip files or other
   data through this app's components.
@@ -19,7 +20,7 @@ normal issue.
 
 ## How to report
 
-Use GitHub's private vulnerability reporting: on the repository page, go to **Security** >
+Use GitHub's private vulnerability reporting: on the repository page, go to **Security and quality** >
 **Report a vulnerability**. Don't open a public issue for these.
 
 Please include the affected module (`app`, `obd-core`, `obd-android`, `obd-simulator`, `obd-signalsets`), the version

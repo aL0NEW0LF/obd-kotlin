@@ -21,9 +21,16 @@ import kotlin.time.Duration.Companion.seconds
  * - **Timeout recovery:** if the prompt doesn't arrive in time, a late reply is swallowed before the
  *   next command is sent.
  *
- * Most apps use [ObdClient], which builds on this class.
+ * Most apps use [ObdClient], which builds on this class and checks what its own driver, [ObdClient.elm],
+ * sends. A driver created without a client has no write guard: it sends whatever it is given.
  */
-public class Elm327(private val transport: ObdTransport) : AutoCloseable {
+public class Elm327 internal constructor(
+    private val transport: ObdTransport,
+    /** Throws if [send] must not send this command. */
+    private val guard: (command: String) -> Unit,
+) : AutoCloseable {
+
+    public constructor(transport: ObdTransport) : this(transport, guard = {})
 
     private val mutex = Mutex()
     private val buffer = ByteArray(512)
@@ -39,8 +46,16 @@ public class Elm327(private val transport: ObdTransport) : AutoCloseable {
      *
      * @throws ObdTimeoutException if the reply isn't complete within [timeout].
      * @throws ConnectionLostException if the link is gone.
+     * @throws WriteNotAllowedException from [ObdClient.elm], for a command that can change the car's
+     *   state, unless [ObdOptions.allowWrites] is set.
      */
     public suspend fun send(command: String, timeout: Duration = DEFAULT_TIMEOUT): List<String> {
+        guard(command)
+        return sendUnguarded(command, timeout)
+    }
+
+    /** For [ObdClient], which checks requests itself and has to set the adapter up. */
+    internal suspend fun sendUnguarded(command: String, timeout: Duration): List<String> {
         require(command.none { it == '\r' || it == '\n' }) { "Send one command at a time, without CR" }
         return mutex.withLock {
             withContext(NonCancellable) { exchange(command, timeout) }
