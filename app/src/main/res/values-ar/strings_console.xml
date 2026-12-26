@@ -3,4 +3,7 @@
     <string name="console_hint">أرسل أوامر ELM327 / OBD الخام. تعرض الردود ترويسة CAN (7E8 = وحدة التحكم في المحرك). تُرفض الأوامر التي قد تُفسد الجلسة (ATZ، ATSP، ATH0، ATCAF0…)؛ أعد الاتصال بدلًا من ذلك.</string>
     <string name="console_input_hint">مثال: 010C</string>
     <string name="console_send">إرسال</string>
+    <string name="console_confirm_title">إرسال هذا الأمر؟</string>
+    <string name="console_confirm_text">قد يغيّر الأمر %1$s شيئًا في السيارة، مثل رموز الأعطال أو الإعدادات. لا ترسله إلا إذا كنت تعرف ما يفعله.</string>
+    <string name="console_cancel">إلغاء</string>
 </resources>

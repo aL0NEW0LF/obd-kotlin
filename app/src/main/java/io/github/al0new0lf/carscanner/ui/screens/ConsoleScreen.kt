@@ -14,11 +14,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -41,26 +43,30 @@ import io.github.al0new0lf.carscanner.ui.asString
 
 private val QUICK_COMMANDS = listOf("ATRV", "ATDP", "ATI", "0100", "0101", "0902")
 
-/** Developer console: send raw AT / OBD commands and see the adapter's raw reply. */
+/**
+ * Developer console: send raw AT / OBD commands and see the adapter's raw reply. [onSend] returns false
+ * for a command that changes the car, which it only sends once the user has confirmed it.
+ */
 @Composable
 fun ConsoleScreen(
     lines: List<ConsoleLine>,
     busy: Boolean,
-    onSend: (String) -> Unit,
+    onSend: (command: String, confirmed: Boolean) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var input by rememberSaveable { mutableStateOf("") }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(lines.size) {
         if (lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
     }
 
-    fun send() {
-        if (input.isNotBlank()) {
-            onSend(input)
-            input = ""
-        }
+    fun send(confirmed: Boolean = false) {
+        if (input.isBlank()) return
+        confirming = !onSend(input, confirmed)
+        // Otherwise it stays in the field, to correct it after cancelling.
+        if (!confirming) input = ""
     }
 
     // Commands and replies read left to right in every language; hints and buttons follow the user's.
@@ -107,7 +113,7 @@ fun ConsoleScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 QUICK_COMMANDS.forEach { command ->
-                    AssistChip(onClick = { onSend(command) }, enabled = !busy, label = { Text(command) })
+                    AssistChip(onClick = { onSend(command, false) }, enabled = !busy, label = { Text(command) })
                 }
             }
         }
@@ -143,5 +149,19 @@ fun ConsoleScreen(
                 Text(stringResource(R.string.console_send))
             }
         }
+    }
+
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.console_confirm_title)) },
+            text = { Text(stringResource(R.string.console_confirm_text, ltr(input.trim().uppercase()))) },
+            confirmButton = {
+                TextButton(onClick = { send(confirmed = true) }) { Text(stringResource(R.string.console_send)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.console_cancel)) }
+            },
+        )
     }
 }

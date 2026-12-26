@@ -565,7 +565,7 @@ private fun SetupInstructions() {
 
 // Bidi isolates: an address, version or protocol keeps its left-to-right order inside an Arabic
 // sentence without changing the direction of the sentence around it.
-private fun ltr(text: String): String = "\u2066$text\u2069"
+internal fun ltr(text: String): String = "\u2066$text\u2069"
 
 // A device name takes its direction from its own letters, isolated from the sentence around it.
 private fun isolated(text: String): String = "\u2068$text\u2069"
