@@ -503,7 +503,7 @@ class CarScanner(private val app: Application) {
         val attempt = ConnectionAttempt(adapter = name, link = link, date = LocalDate.now())
         this.attempt = attempt
         publishAttempt()
-        // Clearing codes is allowed: the Codes tab asks for confirmation first.
+        // Changing the car is allowed: the Codes tab and the Console ask for confirmation first.
         val newLink = AdapterLink(ObdOptions(allowWrites = true), maxLogEvents = SESSION_LOG_MAX_EVENTS, open = open)
         this.link = newLink
         deviceName = name
@@ -1257,10 +1257,15 @@ class CarScanner(private val app: Application) {
 
     // ---- Console ----
 
-    fun sendRaw(text: String) {
-        val session = session ?: return
+    /**
+     * Sends a command typed on the Console tab. One that changes the car (`04` clears the fault codes)
+     * is only sent once the user [confirmed] it: until then, returns false.
+     */
+    fun sendRaw(text: String, confirmed: Boolean): Boolean {
+        val session = session ?: return true
         val command = text.trim().uppercase()
-        if (command.isEmpty() || _state.value.consoleBusy) return
+        if (command.isEmpty() || _state.value.consoleBusy) return true
+        if (!confirmed && session.isWrite(command)) return false
 
         scope.launch {
             appendConsole(ConsoleLine(rawText("> $command"), ConsoleLine.Kind.Sent), busy = true)
@@ -1277,6 +1282,7 @@ class CarScanner(private val app: Application) {
             }
             appendConsole(line, busy = false)
         }
+        return true
     }
 
     private fun appendConsole(line: ConsoleLine, busy: Boolean) {

@@ -216,7 +216,8 @@ reproduce a timeout; in `runTest` they run in virtual time.
   separator, whatever the phone's language.
 - **Read-only by default.** Requests that change the car's state (clearing codes, mode 08, UDS
   writes, routines, resets, security access) throw `WriteNotAllowedException` unless
-  `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way.
+  `ObdOptions(allowWrites = true)`. The raw console (`sendRaw`) is guarded the same way, and
+  `client.isWrite("04")` tells an app that allows writes when to ask the user first.
 - **Low-level access** when you need it: `client.request(0x22, 0xF1, 0x90)` returns each ECU's
   positive reply; `client.elm.send("ATRV")` returns the adapter's raw lines. `client.request` and
   requests sent with `sendRaw` go to all ECUs (7DF) after a module request; a header set with

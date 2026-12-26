@@ -3,4 +3,8 @@
     <string name="console_hint">Send raw ELM327 / OBD commands. Replies show the CAN header (7E8 = engine ECU). Commands that would break the session (ATZ, ATSP, ATH0, ATCAF0…) are refused: reconnect instead.</string>
     <string name="console_input_hint">e.g. 010C</string>
     <string name="console_send">Send</string>
+    <!-- Asked before a command that changes the car; %1$s: the command, e.g. 04. -->
+    <string name="console_confirm_title">Send this command?</string>
+    <string name="console_confirm_text">%1$s can change something in the car, such as its fault codes or its settings. Only send it if you know what it does.</string>
+    <string name="console_cancel">Cancel</string>
 </resources>
